@@ -1,6 +1,147 @@
 # Flood Susceptibility Mapping Using Machine Learning
 
-## 1. Project Overview
+The project began with a flood susceptibility study of four Indian events. The follow-up
+study asked whether Extra Trees models trained on Indian floods could classify
+flood and non-flood samples in other countries. The two released transfer
+models, A and E, each use **150,000 India-only training rows**.
+
+[Download Model A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-A-150k.joblib) ·
+[Download Model E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-E-150k.joblib) ·
+[Research code and results](research/flood-transfer/README.md) ·
+[Original M21 maps](#8-susceptibility-maps)
+
+## From four Indian floods to the 150k transfer models
+
+### 1. Start with four Indian flood events
+
+The original dataset had **32,000 rows**, with 8,000 each from Kerala 2018,
+Assam 2020, Assam 2022, and Bihar 2020. It used Sentinel-1-derived flood labels
+and the **21 predictors** used by M21, the original Extra Trees mapping model.
+
+The archived comparison used spatial blocks and whole-event holdouts.
+**H2 Soft-Voting** led the combined spatial leaderboard by mean ROC-AUC
+(0.9125), and **M21 Extra Trees** led the combined event leaderboard (0.8673).
+Those are different validation questions. Whole-event results motivated
+taking Extra Trees into the transfer study. The repository also has separate
+M21 summary files with slightly different scores, as documented in the
+[manuscript audit](research/flood-transfer/outputs/flood_manuscript_review.pdf).
+[Spatial leaderboard](outputs/final_evaluation/combined_block_leaderboard.csv) ·
+[Event leaderboard](outputs/final_evaluation/combined_event_leaderboard.csv)
+
+### 2. Test outside India and see where the model misses
+
+An early test retrained Extra Trees on the two shared terrain predictors,
+elevation and slope. The India-trained fit reached **38.00% in Yangon** and
+**50.26% in Laos**. In Laos it caught just **2 of 194** flood points.
+With 11 harmonized predictors and the same 0.50 cutoff, it reached **56.19%**
+and caught **26 of 194**. Its ROC-AUC was already **0.8817**, revealing that
+the scores ranked sites better than the 0.50 flood calls suggested.
+[Yangon results](research/flood-transfer/work/yangon_transfer/transfer_scores.csv) ·
+[Laos results](research/flood-transfer/work/laos_shared/results/laos_transfer_comparison.csv)
+
+### 3. Harmonize predictors and choose cutoffs in India
+
+We tested **2, 7, 11, and 15 predictor families**. The shared layers covered
+terrain, drainage, vegetation, land cover, rainfall, and soil. The 15-family
+set added height above drainage, 300 m relative elevation, 300 m local relief,
+and the fraction of nearby cells containing a drainage channel.
+
+A location is classified as flooded when its model score exceeds the cutoff.
+We tested **91 cutoffs from 0.05 to 0.95** and picked them by mean flood F1
+on Indian holdouts before scoring abroad. At its locked 0.26 cutoff, the
+15-family fit reached **73.97% in Laos** and **81.26% in Yeoju**. The
+11-family fit at its own locked 0.16 cutoff scored **79.90% in Laos** and
+**60.36% in Yeoju**, so the effect of adding predictors varied by site. A separate **26-model rerun** on the common 15-family
+inputs ranked H2 highest by mean India event ROC-AUC (0.8597). Extra Trees
+scored 0.8488 in that comparison and remained the configuration used for
+A and E. [Predictor and cutoff experiment](research/flood-transfer/work/locked_transfer/README.md) ·
+[26-model rerun](research/flood-transfer/work/all_model_india/README.md)
+
+### 4. Add more Indian flood events
+
+We expanded the training set in stages using public flood maps and
+Sentinel-1-based flood and dry samples from additional Indian basins. The
+150k stage added **50,000 rows from 14 Indian flood events** to the 100k
+cohort. In these expansion runs, Assam's two original years were held out
+together. Bihar and Kerala were the other cutoff-selection regions.
+
+| Indian training rows | Laos accuracy with 15 predictor families | Run |
+| ---: | ---: | --- |
+| 38,082 | 70.62% | [Three additional drainage areas](research/flood-transfer/work/india_basin_expansion/results/external_scores.csv) |
+| 46,988 | 74.48% | [Additional river basins](research/flood-transfer/work/more_india_events/results/external_scores.csv) |
+| 63,186 | 79.38% | [Third expansion](research/flood-transfer/work/india_events_round3/results/external_scores.csv) |
+| 81,922 | 79.64% | [Fourth expansion](research/flood-transfer/work/india_events_round4/README.md) |
+| 100,000 | 82.22% | [100k run](research/flood-transfer/work/india_events_100k/README.md) |
+| 150,000 | 83.51% | [150k run](research/flood-transfer/work/india_events_150k/README.md) |
+
+Each row uses its own India-selected cutoff. More rows helped Laos across
+these expansion runs. In Yeoju, the 15-family **100k run reached 85.74%**,
+and the corresponding 15-family **150k run reached 83.67%**.
+[Expansion results](research/flood-transfer/work/india_events_150k/results/external_scores.csv)
+
+### 5. Build A and E on the same 150k rows
+
+| Released model | Predictor families | India-selected cutoff | Predictor changes |
+| --- | ---: | ---: | --- |
+| **A** | 17 | 0.24 | Added the fraction of low ground within 1 km and the largest upstream drainage area within 1 km to the 15-family set. |
+| **E** | 19 | 0.25 | Added stream order, runoff curve number, distance to permanent water, drainage density, and topsoil hydraulic conductivity to A. Removed long-term annual rainfall, aspect, and curvature. |
+
+A uses two directional columns for its single aspect family. The
+[model manifest](research/flood-transfer/models.json) lists the exact input columns,
+cutoffs, and checkpoint hashes. On the 388-point Laos sample, A caught
+**135 of 194** labeled floods with two false alarms. E caught **138 of 194**
+with one false alarm. [River predictor experiment](research/flood-transfer/work/river_predictor_trial/README.md) ·
+[Full A and E results](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
+
+### 6. Check which tuning changes transfer
+
+We screened predictor variants across [12 external sites](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
+and focused later comparisons on Laos, Yeoju, England, and São Paulo.
+We tested [built-up fraction](research/flood-transfer/work/built_fraction/),
+[recent rainfall](research/flood-transfer/work/recent_rainfall/),
+[ponding](research/flood-transfer/outputs/india_150k_A_ponding_4_sites.csv),
+and [additional urban flood examples](research/flood-transfer/outputs/india_150k_A_far_urban_4_sites.csv).
+We also tested **eight Extra Trees settings** using four leaf sizes and two
+split-feature settings. The tuned candidate reached 86.75% in England and
+83.25% in Laos. An **852-rule** India-only search for when E should override
+an A dry call recovered zero additional Laos floods on the external test.
+[Tree tuning](research/flood-transfer/outputs/india_150k_A_tuned_4_sites.csv) ·
+[Second-opinion trial](research/flood-transfer/work/india_ae_second_opinion/india_rule_lock.json)
+
+A final expansion tested both models on **200,000 Indian rows**. We added
+40,000 Laos-like and 10,000 Yeoju-like rows from matched Indian flood and
+nearby dry locations. A fell to **83.76% in Laos**. E stayed at **85.31% in
+Laos** and rose from **82.45% to 83.91% in Yeoju**. Of the four 150k and
+200k fits in this experiment, original A retained the highest mean accuracy.
+[200k comparison](research/flood-transfer/outputs/india_200k_terrain_A_E_four_sites.csv) ·
+[Added events and sample counts](research/flood-transfer/work/india_200k_terrain/selected_supplement_events.csv)
+
+## A vs E vs published benchmarks
+
+The A and E scores use the same test points within each site. Both models
+were trained only on Indian flood data. The external labels were used to
+evaluate the predictions.
+
+| Test site | Model A · 150k | Model E · 150k | Published benchmark |
+| --- | ---: | ---: | --- |
+| Nam Ngum, Laos | 84.28% | **85.31%** | 95.70% · Random Forest, [Mangkhaseum et al.](https://doi.org/10.1080/19475705.2024.2357650) |
+| Yeoju, South Korea | **84.01%** | 82.45% | 84.93% · Random Forest mean balanced accuracy, [Han et al. reproducibility archive](https://data.kigam.re.kr/data/PA-132) |
+| Lower Severn, England | **86.17%** | 84.58% | 80.00% · XGBoost, [Dawson et al., Table 2](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
+| São Paulo, Brazil | **78.14%** | 77.05% | 72.48% · Random Forest, [Alcântara et al.](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
+
+**A averaged 83.15% across the four sites.** Both India-trained models scored
+above the published figures for England and São Paulo on our samples. A was
+6.17 percentage points above the England figure and 5.66 points above the São
+Paulo figure. The England paper evaluated a country-scale dataset, while our
+sample comes from the Lower Severn. Our São Paulo sample uses one dated flood
+and local controls. The papers use different samples or validation designs.
+We revisited the external sites in multiple experiments, so the results are
+exploratory cross-region benchmarks.
+[Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
+
+## Original M21 mapping workflow
+
+### 1. Project Overview
 
 This project develops a machine-learning pipeline for mapping flood
 susceptibility across four historical flood events in India:
@@ -20,7 +161,7 @@ The project includes spatial block cross-validation, event-held-out
 evaluation, model comparisons, sensitivity analysis, feature importance,
 raster validation, and a Streamlit dashboard.
 
-## 2. Project Status
+### 2. Project Status
 
 Completed:
 - Four-event dataset construction and preprocessing
@@ -35,13 +176,13 @@ Completed:
 - Research figure generation
 - Streamlit dashboard
 
-Pending:
-- Independent validation against external flood observations
+Pending for the original M21 mapping workflow:
+- Independent validation of the four original susceptibility maps
 - Fair re-evaluation of competing models using identical corrected data
   and validation splits
 - Final model selection after the fair comparison
 
-## 3. Dataset and Labels
+### 3. Dataset and Labels
 
 The processed dataset is located at:
 
@@ -52,7 +193,7 @@ features, alongside event identifiers, labels, and other metadata.
 
 The binary target is named `flooded`.
 
-### Important label limitation
+#### Important label limitation
 
 The target is derived from Sentinel-1 radar backscatter changes and is a
 weak label, not independently verified flood ground truth.
@@ -69,7 +210,7 @@ ESA WorldCover 2021 is used in the processing workflow. Because the study
 includes historical events, the temporal mismatch between this land-cover
 product and the event dates is a limitation.
 
-## 4. Predictor Variables
+### 4. Predictor Variables
 
 The M21 model uses 21 predictors spanning the following categories:
 
@@ -90,7 +231,7 @@ are event-specific projected coordinate systems.
 See `config.py` and the processing scripts for the precise predictor
 definitions and event configurations.
 
-## 5. Model
+### 5. Model
 
 The final M21 model is an Extra Trees classifier.
 
@@ -105,9 +246,9 @@ pipeline.
 The model artifact and associated metadata should be treated as the
 reproducible outputs of the current training run.
 
-## 6. Validation Methodology
+### 6. Validation Methodology
 
-### Spatial block cross-validation
+#### Spatial block cross-validation
 
 Spatial block cross-validation evaluates the model using geographically
 separated groups of observations. This reduces the optimistic estimates
@@ -123,7 +264,7 @@ Current M21 results:
 | Intersection over Union | 0.7168 |
 | Accuracy | 0.8244 |
 
-### Event-held-out cross-validation
+#### Event-held-out cross-validation
 
 Event-held-out evaluation tests transfer to a flood event excluded from
 training. It is a more demanding test of generalization across events,
@@ -145,7 +286,7 @@ across events.
 These results are internal evaluations against the constructed labels.
 Independent validation remains necessary.
 
-## 7. Interpretability and Sensitivity Analysis
+### 7. Interpretability and Sensitivity Analysis
 
 The project includes:
 
@@ -163,9 +304,18 @@ cross-validation performance.
 Feature importance describes model reliance, not necessarily causal
 relationships with flooding.
 
-## 8. Susceptibility Maps
+### 8. Susceptibility Maps
 
-Susceptibility GeoTIFFs are stored in:
+The existing susceptibility maps were generated with **M21 Extra Trees, 21
+predictors, and the original 32,000 rows from four Indian events**. The
+150k research update added A and E checkpoints and point-based external
+tests. Generating A/E susceptibility maps requires exporting the raster
+layers in each model's own feature order, running raster inference, and
+validating the resulting maps.
+
+![M21 susceptibility maps for the four original Indian events](outputs/figures/m21_susceptibility_all_events.png)
+
+The original susceptibility GeoTIFFs are stored in
 
 `outputs/susceptibility/`
 
@@ -189,7 +339,7 @@ Raster validation is performed by:
 
 `08_validate_rasters.py`
 
-## 9. Dashboard
+### 9. Dashboard
 
 The Streamlit dashboard is defined in `app.py`.
 
@@ -207,4 +357,5 @@ To launch the dashboard:
 ```bash
 source .venv/bin/activate
 python -m pip install -r requirements_streamlit.txt
-streamlit run app.py# Indian-Flood-Analysis
+streamlit run app.py
+```
