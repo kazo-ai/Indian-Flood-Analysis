@@ -1,3 +1,6 @@
+# Dashboard dependencies for the root Streamlit entry point
+-r requirements_streamlit.txt
+
 # Core scientific Python
 numpy
 pandas
