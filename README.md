@@ -8,6 +8,7 @@ models, A and E, each use **150,000 India-only training rows**.
 [Download Model A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-A-150k.joblib) ·
 [Download Model E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-E-150k.joblib) ·
 [Research code and results](research/flood-transfer/README.md) ·
+[New A/E maps](#150k-a-and-e-susceptibility-maps) ·
 [Original M21 maps](#8-susceptibility-maps)
 
 ## From four Indian floods to the 150k transfer models
@@ -138,6 +139,62 @@ and local controls. The papers use different samples or validation designs.
 We revisited the external sites in multiple experiments, so the results are
 exploratory cross-region benchmarks.
 [Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
+
+## 150k A and E susceptibility maps
+
+The released Extra Trees checkpoints were run across the **Assam, Bihar, and
+Kerala study areas** on a common **3 arc-second grid** (about 90 m).
+A uses its original 17 predictor families and E its original 19, with
+feature order and preprocessing from the saved pipelines. The Assam 2020
+and 2022 study areas share the same bounds, so each model has one Assam
+panel. The years identify the original study areas. The maps use historical
+predictor layers and show relative susceptibility across those areas.
+
+![Flood susceptibility scores from A and E across Assam, Bihar, and Kerala](outputs/figures/ae_susceptibility_india.png)
+
+Both rows use the same 0–1 color scale. Gray marks persistent water in the
+1984–1999 reference layer or cells missing terrain coverage. Predictor
+layers retain their original source detail, so a 90 m output cell can contain
+values from coarser inputs. The saved pipelines fill gaps in individual
+predictors where terrain coverage is available. Read the scores as relative
+susceptibility across each map.
+
+![Where A and E exceed their India-selected cutoffs across Assam, Bihar, and Kerala](outputs/figures/ae_cutoff_agreement_india.png)
+
+The agreement map applies the locked India cutoffs **above 0.24 for A** and
+**above 0.25 for E**. It shows where the two models make the same or
+different calls. Map coverage overlaps the India training regions. The
+external point tests above provide the transfer evaluation.
+
+The raster run checked checkpoint hashes and feature columns, compared
+raster cells with direct predictor samples, and verified equal grids and
+valid-pixel masks for A and E. E's stream-order layer uses the nearest
+[HydroRIVERS v1.0](https://www.hydrosheds.org/products/hydrorivers) reach
+with the same local UTM distance rule as the point experiments.
+[Map generator](research/flood-transfer/map_ae.py) ·
+[Raster validation record](research/flood-transfer/outputs/ae_map_validation.json)
+
+<details>
+<summary>Reproduce the A and E maps</summary>
+
+Place the release checkpoints at the paths in the [model manifest](research/flood-transfer/models.json).
+Install [the transfer dependencies](research/flood-transfer/requirements.txt)
+plus `earthengine-api`, `geopandas`, `matplotlib`, `pyarrow`, `pyogrio`,
+`pyproj`, and `rasterio`. Use an authenticated Earth Engine session, an
+Earth Engine project you can access, and the HydroRIVERS Asia shapefile ZIP.
+
+```bash
+python research/flood-transfer/map_ae.py \
+  --project "$FLOOD_GEE_PROJECT" \
+  --hydrorivers /path/to/HydroRIVERS_v10_as_shp.zip \
+  --output /path/to/ae_maps
+```
+
+The output folder contains the six score GeoTIFFs, both figures, and the
+validation record. Keep the cached predictor tiles if you need to re-render
+without querying Earth Engine again.
+
+</details>
 
 ## Original M21 mapping workflow
 
@@ -306,12 +363,9 @@ relationships with flooding.
 
 ### 8. Susceptibility Maps
 
-The existing susceptibility maps were generated with **M21 Extra Trees, 21
-predictors, and the original 32,000 rows from four Indian events**. The
-150k research update added A and E checkpoints and point-based external
-tests. Generating A/E susceptibility maps requires exporting the raster
-layers in each model's own feature order, running raster inference, and
-validating the resulting maps.
+These archived maps use **M21 Extra Trees, 21 predictors, and the original
+32,000 rows from four Indian events**. The [150k transfer-model maps](#150k-a-and-e-susceptibility-maps)
+use the released A and E checkpoints.
 
 ![M21 susceptibility maps for the four original Indian events](outputs/figures/m21_susceptibility_all_events.png)
 
