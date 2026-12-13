@@ -12,6 +12,7 @@ models, A and E, each use **150,000 India-only training rows**.
 [External maps](#a-and-e-susceptibility-maps-outside-india) ·
 [GeoTIFF downloads](#download-the-external-geotiffs) ·
 [Study figures](#study-figures-and-diagnostics) ·
+[Interactive dashboard](#interactive-dashboard) ·
 [Original M21 maps](#8-susceptibility-maps)
 
 ## From four Indian floods to the 150k transfer models
@@ -336,6 +337,33 @@ Feature importance refers to M21, the 21-predictor Extra Trees model.
 | Generalization by event | [Finalists by event](outputs/figures/07_finalists_by_event.png) · [Event AUC variability](outputs/figures/08_event_auc_variability.png) · [Generalization gap](outputs/figures/09_generalization_gap.png) · [Finalist event profiles](outputs/figures/10_finalist_event_profiles.png) |
 | Classification and cutoff | [Confusion matrices](outputs/figures/11_event_confusion_matrices.png) · [ROC curves](outputs/figures/12_event_roc_curves.png) · [Precision–recall curves](outputs/figures/13_event_precision_recall_curves.png) · [Threshold sensitivity](outputs/figures/14_threshold_sensitivity.png) · [Calibration](outputs/figures/15_event_calibration.png) |
 
+## Interactive dashboard
+
+Install the dashboard dependencies and run Streamlit from the project root.
+
+```bash
+python -m pip install -r requirements_streamlit.txt
+python -m streamlit run app.py
+```
+
+- **Compare sites** opens one of the four external benchmarks with A and E
+  score maps, cutoff agreement, evaluation metrics, and full-resolution
+  GeoTIFF links. The interactive maps use sampled previews from the
+  validated rasters.
+- **Model selection** ranks all 26 models from each saved evaluation run.
+  Change the protocol, metric, or number of models shown to see how
+  rankings change.
+- **Predictors and cutoffs** traces the predictor trials and compares A
+  and E inputs. Move a trial cutoff to see the effect on India holdout
+  flood F1, missed floods, and false alarms.
+- **Research figures** groups the saved maps, charts, and PDF figures by
+  topic. **Original India study** contains the earlier dataset and
+  validation views.
+
+The dashboard uses the tracked evaluation data and previews. The cutoff
+slider uses saved India holdout predictions and leaves the released A
+and E cutoffs fixed. [Dashboard asset generator](dashboard/prepare_data.py)
+
 ## Original M21 mapping workflow
 
 ### 1. Project Overview
@@ -532,24 +560,3 @@ The plotting script is:
 Raster validation is performed by:
 
 `08_validate_rasters.py`
-
-### 9. Dashboard
-
-The Streamlit dashboard is defined in `app.py`.
-
-It provides six sections:
-
-1. Overview
-2. Model comparison
-3. Event generalization
-4. Out-of-fold diagnostics
-5. Dataset explorer
-6. Research figures
-
-To launch the dashboard:
-
-```bash
-source .venv/bin/activate
-python -m pip install -r requirements_streamlit.txt
-streamlit run app.py
-```

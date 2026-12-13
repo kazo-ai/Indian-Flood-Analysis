@@ -1,0 +1,102 @@
+"""Smoke tests for the dashboard's published data and Streamlit controls."""
+
+from pathlib import Path
+import unittest
+
+from streamlit.testing.v1 import AppTest
+import pandas as pd
+
+from dashboard.data_sources import FIGURES, MODEL_MANIFEST, SITES, TRANSFER, raster_download
+from dashboard.figures import catalog
+from dashboard.methods import RERUN, cutoff_curve, leaderboard
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DashboardTest(unittest.TestCase):
+    def assert_page_loads(self, app):
+        self.assertFalse(app.exception, [element.message for element in app.exception])
+        self.assertFalse(app.error, [element.value for element in app.error])
+
+    def test_site_picker_uses_each_sites_published_scores_and_downloads(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
+        for site in SITES:
+            app.selectbox(key="study_area").select(site).run()
+            self.assert_page_loads(app)
+            self.assertEqual(app.subheader[0].value, SITES[site])
+            self.assertEqual(app.metric[0].value, f"{reference.loc[(site, 'A'), 'accuracy']:.2%}")
+            self.assertEqual(app.metric[1].value, f"{reference.loc[(site, 'E'), 'accuracy']:.2%}")
+            self.assertEqual([button.proto.url for button in app.get("link_button")],
+                             [raster_download(site, model) for model in ("A", "E")])
+        for mode in ("Cutoff agreement", "Published figure"):
+            app.radio(key="map_view").set_value(mode).run()
+            self.assert_page_loads(app)
+        self.assertTrue(app.get("image") or app.get("imgs"))
+
+    def test_rankings_use_distinct_protocols(self):
+        for protocol, leader in (
+            ("Original · Held-out events", "M21 Extra Trees"),
+            ("Original · Spatial blocks", "H2 Soft-Voting (RF+XGB+MLP)"),
+            (RERUN, "H2 soft voting"),
+        ):
+            table = leaderboard(protocol)
+            self.assertEqual(len(table), 26)
+            self.assertEqual(table.loc[table.auc.idxmax(), "model"], leader)
+
+        app = AppTest.from_string("from dashboard.methods import render_models\nrender_models()").run()
+        self.assert_page_loads(app)
+        app.selectbox(key="model_protocol").select(RERUN).run()
+        app.slider(key="ranking_limit").set_value(26).run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.metric[0].value, "26")
+        self.assertEqual(app.metric[1].value, "#5")
+
+    def test_cutoff_controls_preserve_the_model_specific_locks(self):
+        app = AppTest.from_string("from dashboard.methods import render_predictors\nrender_predictors()").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.slider(key="trial_cutoff_A").value, 0.24)
+        for stage in app.selectbox(key="predictor_stage").options:
+            app.selectbox(key="predictor_stage").select(stage).run()
+            self.assert_page_loads(app)
+
+        app.slider(key="trial_cutoff_A").set_value(0.50).run()
+        self.assert_page_loads(app)
+        expected = cutoff_curve("A", "All holdout regions").loc[50]
+        self.assertEqual(app.metric[0].value, f"{expected['Flood F1']:.3f}")
+        self.assertEqual(app.metric[3].value, f"{int(expected.false_alarms):,} / {int(expected.actual_dry):,}")
+        app.radio(key="cutoff_model").set_value("E").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.slider(key="trial_cutoff_E").value, 0.25)
+        app.selectbox(key="cutoff_region").select("Bihar").run()
+        self.assert_page_loads(app)
+        self.assertIn("/ 4,000", app.metric[1].value)
+
+    def test_gallery_covers_the_published_figure_files(self):
+        files = {
+            path for directory in (FIGURES, TRANSFER / "outputs" / "figures")
+            for path in directory.iterdir() if path.suffix in (".png", ".pdf")
+        }
+        groups = catalog()
+        catalog_files = {file for group in groups.values() for formats in group.values() for file in formats.values()}
+        self.assertEqual(catalog_files, files)
+        app = AppTest.from_string("from dashboard.figures import render_figures\nrender_figures()").run()
+        for group in groups:
+            app.selectbox(key="figure_section").select(group).run()
+            self.assert_page_loads(app)
+            self.assertEqual(app.selectbox(key=f"figure_{group}").options, list(groups[group]))
+        app.selectbox(key="figure_section").select("Training data and validation").run()
+        app.selectbox(key="figure_Training data and validation").select("External studies · Sampling windows").run()
+        self.assert_page_loads(app)
+        self.assertTrue(app.get("download_button"))
+
+    def test_original_india_study_is_accessible(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.switch_page("dashboard/original.py").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.title[0].value, "Original India study")
+        self.assertIn("Dataset explorer", [tab.label for tab in app.tabs])
+
+
+if __name__ == "__main__":
+    unittest.main()
