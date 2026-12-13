@@ -10,6 +10,8 @@ models, A and E, each use **150,000 India-only training rows**.
 [Research code and results](research/flood-transfer/README.md) ·
 [India maps](#150k-a-and-e-susceptibility-maps) ·
 [External maps](#a-and-e-susceptibility-maps-outside-india) ·
+[GeoTIFF downloads](#download-the-external-geotiffs) ·
+[Study figures](#study-figures-and-diagnostics) ·
 [Original M21 maps](#8-susceptibility-maps)
 
 ## From four Indian floods to the 150k transfer models
@@ -224,6 +226,35 @@ E uses the nearest HydroRIVERS reach from
 the Asia, Europe and Middle East, or South America archive, as appropriate.
 [External raster validation and map bounds](research/flood-transfer/outputs/ae_external_map_validation.json)
 
+### Download the external GeoTIFFs
+
+Each GeoTIFF contains one continuous susceptibility score raster on the
+EPSG:4326 map grid. For a cutoff map, use scores above 0.24 for A and
+above 0.25 for E. The detailed views below pair both score maps with
+their cutoff agreement map.
+
+| Study area | Model A GeoTIFF | Model E GeoTIFF | Detailed maps |
+| --- | --- | --- | --- |
+| Nam Ngum, Laos | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/laos_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/laos_model_e.tif) | [Open figure](outputs/figures/ae_external_laos.png) |
+| Yeoju, South Korea | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/yeoju_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/yeoju_model_e.tif) | [Open figure](outputs/figures/ae_external_yeoju.png) |
+| Lower Severn, England | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/england_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/england_model_e.tif) | [Open figure](outputs/figures/ae_external_england.png) |
+| São Paulo, Brazil | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/sao_paulo_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/sao_paulo_model_e.tif) | [Open figure](outputs/figures/ae_external_sao_paulo.png) |
+
+[GitHub release with the checkpoints and GeoTIFFs](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/tag/flood-transfer-models-v1)
+
+<details>
+<summary>View detailed susceptibility and agreement maps for all four sites</summary>
+
+![Nam Ngum, Laos susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_laos.png)
+
+![Yeoju, South Korea susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_yeoju.png)
+
+![Lower Severn, England susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_england.png)
+
+![São Paulo, Brazil susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_sao_paulo.png)
+
+</details>
+
 <details>
 <summary>Reproduce the four external maps</summary>
 
@@ -242,6 +273,68 @@ python research/flood-transfer/map_ae.py \
 ```
 
 </details>
+
+## Study figures and diagnostics
+
+### Training data coverage
+
+The released A and E models share a training roster of **150,000 rows
+across 45 Indian flood-event groups**, with 75,000 flood and 75,000 dry
+reference labels. The map shows where samples were taken, and the line
+tracks the expansion from the original four events.
+
+![Indian training sample locations and growth from 32,000 to 150,000 rows](outputs/figures/ae_india_training_coverage.png)
+
+### External model performance and errors
+
+Accuracy and flood F1 use the locked cutoffs. ROC-AUC measures how well
+the scores rank flood points ahead of dry points across possible cutoffs.
+
+![Accuracy, ROC-AUC, and flood F1 for A and E on the four external test samples](outputs/figures/ae_external_benchmark_metrics.png)
+
+Missed floods are shown as a share of labeled floods, and false alarms
+as a share of labeled dry points. Each marker also gives the underlying
+count and sample total.
+
+![Missed floods and false alarms for A and E, shown as rates and counts](outputs/figures/ae_external_error_rates.png)
+
+[Source scores and counts](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv) ·
+[Figure generator](research/flood-transfer/plot_ae_figures.py)
+
+<details>
+<summary>São Paulo point errors and the archived A/E blend experiment</summary>
+
+This exploratory map locates the missed floods and false alarms for the
+original A and E checkpoints and a trial blend on the labeled São Paulo
+sample. The trial blend has its own India-selected settings.
+[Blend experiment settings](research/flood-transfer/work/india_ae_blend/india_blend_lock.json)
+
+![São Paulo point classification errors for A, E, and the trial blend](research/flood-transfer/outputs/figures/sao_paulo_model_errors.png)
+
+</details>
+
+### Original four-event diagnostics
+
+The archive below follows the earlier India dataset and evaluation runs.
+Feature importance refers to M21, the 21-predictor Extra Trees model.
+
+<details>
+<summary>View original sample locations, held-out event performance, and feature importance</summary>
+
+![Locations of the original India samples by radar-derived reference label](outputs/figures/17_sample_location_reference_labels.png)
+
+![ROC-AUC by held-out Indian event and model](outputs/figures/06_event_auc_heatmap.png)
+
+![M21 Extra Trees feature importance under spatial and event validation](outputs/figures/m21_feature_importance_comparison.png)
+
+</details>
+
+| What to explore | Archived figures |
+| --- | --- |
+| Samples and method | [Reference-label balance](outputs/figures/16_dataset_class_balance.png) · [Dataset by event](outputs/figures/18_event_dataset_profile.png) · [Validation design](outputs/figures/19_evaluation_protocol.png) |
+| Model comparison | [Held-out event leaderboard](outputs/figures/01_event_auc_leaderboard.png) · [Spatial vs event AUC](outputs/figures/02_spatial_vs_event_auc.png) · [Metrics heatmap](outputs/figures/03_model_metrics_heatmap.png) · [Finalist scorecard](outputs/figures/20_finalist_scorecard.png) |
+| Generalization by event | [Finalists by event](outputs/figures/07_finalists_by_event.png) · [Event AUC variability](outputs/figures/08_event_auc_variability.png) · [Generalization gap](outputs/figures/09_generalization_gap.png) · [Finalist event profiles](outputs/figures/10_finalist_event_profiles.png) |
+| Classification and cutoff | [Confusion matrices](outputs/figures/11_event_confusion_matrices.png) · [ROC curves](outputs/figures/12_event_roc_curves.png) · [Precision–recall curves](outputs/figures/13_event_precision_recall_curves.png) · [Threshold sensitivity](outputs/figures/14_threshold_sensitivity.png) · [Calibration](outputs/figures/15_event_calibration.png) |
 
 ## Original M21 mapping workflow
 
