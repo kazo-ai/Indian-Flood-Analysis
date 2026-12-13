@@ -1,0 +1,367 @@
+{
+  "crs": "EPSG:4326",
+  "grid_arc_seconds": 3,
+  "versions": {
+    "scikit-learn": "1.8.0",
+    "rasterio": "1.5.2",
+    "earthengine-api": "1.7.49"
+  },
+  "model_sha256": {
+    "A": "02ab92f3e636e19fe62bb028cf266e4ebee50f6b2442b5aed71f14575cf313f5",
+    "E": "74a0caafe7af489677c2d842082337b135b0def5587f01689892d17f868235c2"
+  },
+  "regions": {
+    "laos": {
+      "bbox": [
+        101.95,
+        18.05,
+        103.28,
+        19.59
+      ],
+      "width": 1596,
+      "height": 1848,
+      "transform": [
+        0.0008333333333333334,
+        0.0,
+        101.94958333333335,
+        0.0,
+        -0.0008333333333333334,
+        19.59041666666667
+      ],
+      "direct_raster_center_checks": 32,
+      "models": {
+        "A": {
+          "raster": "laos_model_a.tif",
+          "valid_pixels": 2879890,
+          "cutoff": 0.24,
+          "above_cutoff": 319160,
+          "score_min": 0.0,
+          "score_max": 0.975,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "aspect_east": 0,
+            "aspect_north": 0,
+            "curvature": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "rainfall": 0,
+            "soil_texture": 21138,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0
+          },
+          "sha256": "d63caf87d20699d5a8fa7eb2a14f8c33175be1f9f5d2556b228d1f432a45a58d"
+        },
+        "E": {
+          "raster": "laos_model_e.tif",
+          "valid_pixels": 2879890,
+          "cutoff": 0.25,
+          "above_cutoff": 300524,
+          "score_min": 0.0,
+          "score_max": 0.995,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "soil_texture": 21138,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0,
+            "stream_order": 0,
+            "curve_number": 26317,
+            "permanent_water_distance_m": 0,
+            "drainage_density_2km": 0,
+            "saturated_conductivity_topsoil_cm_day": 26816
+          },
+          "sha256": "fe8696d852713197bf364189d25c128910605e757d9607eb2d456942fd860407"
+        }
+      },
+      "benchmark_points_in_extent": 388,
+      "benchmark_points_on_valid_map_cells": 368,
+      "locked_cutoff_agreement_pixels": {
+        "neither": 2526606,
+        "a_only": 52760,
+        "e_only": 34124,
+        "both": 266400
+      }
+    },
+    "yeoju": {
+      "bbox": [
+        127.3981,
+        37.1349,
+        127.7689,
+        37.4405
+      ],
+      "width": 445,
+      "height": 367,
+      "transform": [
+        0.0008333333333333334,
+        0.0,
+        127.39791666666667,
+        0.0,
+        -0.0008333333333333334,
+        37.440416666666664
+      ],
+      "direct_raster_center_checks": 8,
+      "models": {
+        "A": {
+          "raster": "yeoju_model_a.tif",
+          "valid_pixels": 160409,
+          "cutoff": 0.24,
+          "above_cutoff": 26491,
+          "score_min": 0.0,
+          "score_max": 0.875,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "aspect_east": 0,
+            "aspect_north": 0,
+            "curvature": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "rainfall": 0,
+            "soil_texture": 996,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0
+          },
+          "sha256": "aff7d6058e98d70d193dbb4138efb2a54c47d53f2fcb404494547006f7ed0bf8"
+        },
+        "E": {
+          "raster": "yeoju_model_e.tif",
+          "valid_pixels": 160409,
+          "cutoff": 0.25,
+          "above_cutoff": 23800,
+          "score_min": 0.0,
+          "score_max": 0.9075,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "soil_texture": 996,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0,
+            "stream_order": 0,
+            "curve_number": 1310,
+            "permanent_water_distance_m": 0,
+            "drainage_density_2km": 0,
+            "saturated_conductivity_topsoil_cm_day": 3645
+          },
+          "sha256": "63f0d479a48ad69f76a874bed4316e03287d4221a75689562c489e23e535556c"
+        }
+      },
+      "benchmark_points_in_extent": 308154,
+      "benchmark_points_on_valid_map_cells": 303578,
+      "locked_cutoff_agreement_pixels": {
+        "neither": 132148,
+        "a_only": 4461,
+        "e_only": 1770,
+        "both": 22030
+      }
+    },
+    "england": {
+      "bbox": [
+        -2.56,
+        51.77,
+        -2.05,
+        52.31
+      ],
+      "width": 612,
+      "height": 648,
+      "transform": [
+        0.0008333333333333334,
+        0.0,
+        -2.5604166666666686,
+        0.0,
+        -0.0008333333333333334,
+        52.31041666666667
+      ],
+      "direct_raster_center_checks": 32,
+      "models": {
+        "A": {
+          "raster": "england_model_a.tif",
+          "valid_pixels": 394505,
+          "cutoff": 0.24,
+          "above_cutoff": 81593,
+          "score_min": 0.0,
+          "score_max": 0.89,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "aspect_east": 0,
+            "aspect_north": 0,
+            "curvature": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "rainfall": 0,
+            "soil_texture": 566,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0
+          },
+          "sha256": "ccb354c85b27b27664356e514868977454f7fda594d268c7b5fb06c5f68c9419"
+        },
+        "E": {
+          "raster": "england_model_e.tif",
+          "valid_pixels": 394505,
+          "cutoff": 0.25,
+          "above_cutoff": 87905,
+          "score_min": 0.0,
+          "score_max": 0.875,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "soil_texture": 566,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0,
+            "stream_order": 0,
+            "curve_number": 815,
+            "permanent_water_distance_m": 0,
+            "drainage_density_2km": 0,
+            "saturated_conductivity_topsoil_cm_day": 25242
+          },
+          "sha256": "5d536db39104900c13fdc21112026f73a2129ce9f333fe02700dee117cc70a9d"
+        }
+      },
+      "benchmark_points_in_extent": 1200,
+      "benchmark_points_on_valid_map_cells": 1198,
+      "locked_cutoff_agreement_pixels": {
+        "neither": 295507,
+        "a_only": 11093,
+        "e_only": 17405,
+        "both": 70500
+      }
+    },
+    "sao_paulo": {
+      "bbox": [
+        -47.0,
+        -23.72,
+        -46.24,
+        -23.36
+      ],
+      "width": 912,
+      "height": 432,
+      "transform": [
+        0.0008333333333333334,
+        0.0,
+        -47.000416666666666,
+        0.0,
+        -0.0008333333333333334,
+        -23.359583333333333
+      ],
+      "direct_raster_center_checks": 24,
+      "models": {
+        "A": {
+          "raster": "sao_paulo_model_a.tif",
+          "valid_pixels": 386400,
+          "cutoff": 0.24,
+          "above_cutoff": 53858,
+          "score_min": 0.0,
+          "score_max": 0.925,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "aspect_east": 0,
+            "aspect_north": 0,
+            "curvature": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "rainfall": 0,
+            "soil_texture": 589,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0
+          },
+          "sha256": "8a6fbe3d2ec7b325c27d6733795f29f06100e64ea1f0c35ff157125772ac66dd"
+        },
+        "E": {
+          "raster": "sao_paulo_model_e.tif",
+          "valid_pixels": 386400,
+          "cutoff": 0.25,
+          "above_cutoff": 44750,
+          "score_min": 0.0,
+          "score_max": 0.8975,
+          "pixels_with_missing_predictor_by_column": {
+            "elevation": 0,
+            "slope": 0,
+            "twi": 0,
+            "spi": 0,
+            "distance_to_river": 0,
+            "ndvi": 0,
+            "land_cover": 0,
+            "soil_texture": 589,
+            "hand": 0,
+            "relative_elevation_300m": 0,
+            "relief_300m": 0,
+            "channel_fraction_1km": 0,
+            "low_hand_fraction_1km": 0,
+            "max_log_upstream_area_1km": 0,
+            "stream_order": 0,
+            "curve_number": 1070,
+            "permanent_water_distance_m": 0,
+            "drainage_density_2km": 0,
+            "saturated_conductivity_topsoil_cm_day": 204088
+          },
+          "sha256": "381781136b295227bde1ca6a8a37270cce226c296e3120b2b83786cca467bd74"
+        }
+      },
+      "benchmark_points_in_extent": 366,
+      "benchmark_points_on_valid_map_cells": 364,
+      "locked_cutoff_agreement_pixels": {
+        "neither": 324282,
+        "a_only": 17368,
+        "e_only": 8260,
+        "both": 36490
+      }
+    }
+  }
+}

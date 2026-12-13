@@ -35,7 +35,14 @@ REGIONS = {
     "assam": ("Assam", "2020 and 2022 study area", (90.0, 26.0, 92.5, 27.0)),
     "bihar": ("Bihar", "2020 study area", (85.0, 25.6, 87.8, 26.6)),
     "kerala": ("Kerala", "2018 study area", (76.2, 9.0, 77.0, 10.5)),
+    "laos": ("Nam Ngum, Laos", "Benchmark point envelope", (101.95, 18.05, 103.28, 19.59)),
+    "yeoju": ("Yeoju, South Korea", "Archived inventory grid", (127.3981, 37.1349, 127.7689, 37.4405)),
+    "england": ("Lower Severn, England", "July 2007 study area", (-2.56, 51.77, -2.05, 52.31)),
+    "sao_paulo": ("São Paulo, Brazil", "February 2020 study area", (-47.0, -23.72, -46.24, -23.36)),
 }
+INDIA_REGIONS = ("assam", "bihar", "kerala")
+EXTERNAL_REGIONS = ("laos", "yeoju", "england", "sao_paulo")
+RIVER_ARCHIVES = {"england": "europe", "sao_paulo": "south_america"}
 
 
 def load_sources(research):
@@ -294,6 +301,22 @@ def display_ratio(bounds):
     return max(0.77, (east - west) * np.cos(np.deg2rad((north + south) / 2)) / (north - south))
 
 
+def plot_group(regions):
+    if set(regions).issubset(INDIA_REGIONS):
+        return "india", "original study areas"
+    if set(regions).issubset(EXTERNAL_REGIONS):
+        return "external", "external benchmark areas"
+    return "study_areas", "study areas"
+
+
+def format_longitude(degrees, _):
+    return f"{abs(degrees):g}°{'W' if degrees < 0 else 'E'}"
+
+
+def format_latitude(degrees, _):
+    return f"{abs(degrees):g}°{'S' if degrees < 0 else 'N'}"
+
+
 def render(regions, stats, raster_dir, figure, arc_seconds):
     plt.rcParams.update({
         "font.family": "DejaVu Sans", "font.size": 9, "axes.titlesize": 12,
@@ -306,7 +329,7 @@ def render(regions, stats, raster_dir, figure, arc_seconds):
     ratios = [display_ratio(REGIONS[region][2]) for region in regions]
     gs = fig.add_gridspec(2, len(regions), left=0.13, right=0.96, top=0.81, bottom=0.21,
                           hspace=0.29, wspace=0.24, width_ratios=ratios)
-    fig.text(0.105, 0.955, "Flood susceptibility across the original study areas",
+    fig.text(0.105, 0.955, f"Flood susceptibility across the {plot_group(regions)[1]}",
              fontsize=21, fontweight="bold", color="#17283a", va="top")
     fig.text(0.105, 0.904, f"Frozen Extra Trees models · 150,000 Indian training rows each · {arc_seconds:g} arc-second grid",
              fontsize=11, color="#42556a", va="top")
@@ -320,19 +343,19 @@ def render(regions, stats, raster_dir, figure, arc_seconds):
                 im = ax.imshow(src.read(1, masked=True), cmap=cmap, norm=norm,
                                extent=(bounds.left, bounds.right, bounds.bottom, bounds.top),
                                aspect=1 / np.cos(np.deg2rad(lat)), interpolation="nearest")
-            ax.xaxis.set_major_locator(MaxNLocator(3 if region == "kerala" else 4))
+            ax.xaxis.set_major_locator(MaxNLocator(3 if region in ("kerala", "yeoju", "england") else 4))
             ax.yaxis.set_major_locator(MaxNLocator(4))
-            ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:g}°E"))
-            ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}°N"))
+            ax.xaxis.set_major_formatter(FuncFormatter(format_longitude))
+            ax.yaxis.set_major_formatter(FuncFormatter(format_latitude))
             ax.tick_params(labelsize=8, length=2)
             if i == 0:
-                ax.set_title(f"{title}\n{dates}", color="#17283a", fontweight="semibold", pad=8)
+                ax.set_title(f"{title}\n{dates}", color="#17283a", fontweight="bold", pad=8)
     fig.text(0.035, 0.665, "Model A\n17 families", color="#17283a", fontweight="bold", fontsize=11, va="center")
     fig.text(0.035, 0.315, "Model E\n19 families", color="#17283a", fontweight="bold", fontsize=11, va="center")
     colorbar = fig.colorbar(im, cax=fig.add_axes((0.20, 0.115, 0.58, 0.021)), orientation="horizontal")
     colorbar.set_ticks([0, 0.25, 0.5, 0.75, 1])
     colorbar.set_label("Flood susceptibility score")
-    fig.text(0.105, 0.035, "Gray pixels indicate permanent water or missing terrain coverage. Study years identify the map footprints.",
+    fig.text(0.105, 0.035, "Gray pixels indicate permanent water or missing terrain coverage.",
              fontsize=9, color="#42556a")
     fig.savefig(figure, dpi=175)
     plt.close(fig)
@@ -365,11 +388,11 @@ def render_agreement(regions, stats, raster_dir, figure):
         ax.imshow(categories, cmap=cmap, norm=norm, interpolation="nearest",
                   extent=(bounds.left, bounds.right, bounds.bottom, bounds.top),
                   aspect=1 / np.cos(np.deg2rad(lat)))
-        ax.set_title(title, color="#17283a", fontweight="semibold")
-        ax.xaxis.set_major_locator(MaxNLocator(3 if region == "kerala" else 4))
+        ax.set_title(title, color="#17283a", fontweight="bold")
+        ax.xaxis.set_major_locator(MaxNLocator(3 if region in ("kerala", "yeoju", "england") else 4))
         ax.yaxis.set_major_locator(MaxNLocator(4))
-        ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:g}°E"))
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}°N"))
+        ax.xaxis.set_major_formatter(FuncFormatter(format_longitude))
+        ax.yaxis.set_major_formatter(FuncFormatter(format_latitude))
         ax.tick_params(labelsize=8, length=2)
     handles = [Patch(facecolor=color, edgecolor="#8291a3", linewidth=0.5, label=label)
                for color, label in zip([*colors, "#f5f6f8"], [*labels, "Masked"])]
@@ -382,9 +405,10 @@ def render_agreement(regions, stats, raster_dir, figure):
 def make_figures(output, receipt):
     stats = receipt["regions"]
     rasters = output / "rasters"
-    render(list(stats), stats, rasters, output / "ae_susceptibility_india.png",
+    group, _ = plot_group(stats)
+    render(list(stats), stats, rasters, output / f"ae_susceptibility_{group}.png",
            receipt["grid_arc_seconds"])
-    counts = render_agreement(list(stats), stats, rasters, output / "ae_cutoff_agreement_india.png")
+    counts = render_agreement(list(stats), stats, rasters, output / f"ae_cutoff_agreement_{group}.png")
     for region, result in stats.items():
         models = result["models"]
         totals = counts[region]
@@ -401,9 +425,11 @@ def main():
     parser.add_argument("--research", type=Path, default=ROOT, help="Published flood-transfer directory")
     parser.add_argument("--model-root", type=Path, help="Root containing model paths from models.json")
     parser.add_argument("--hydrorivers", type=Path, help="HydroRIVERS v1.0 Asia shapefile ZIP")
+    parser.add_argument("--hydrorivers-europe", type=Path, help="HydroRIVERS Europe and Middle East ZIP")
+    parser.add_argument("--hydrorivers-south-america", type=Path, help="HydroRIVERS South America ZIP")
     parser.add_argument("--project", default=os.environ.get("FLOOD_GEE_PROJECT"))
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--regions", nargs="+", choices=REGIONS, default=list(REGIONS))
+    parser.add_argument("--regions", nargs="+", choices=REGIONS, default=INDIA_REGIONS)
     parser.add_argument("--stride", type=int, default=1, help="Sample every Nth MERIT cell")
     parser.add_argument("--tile-size", type=int, default=448)
     parser.add_argument("--workers", type=int, default=2)
@@ -415,6 +441,13 @@ def main():
         return
     if args.stage != "render" and not args.project:
         parser.error("Set FLOOD_GEE_PROJECT or pass --project")
+    river_paths = {"asia": args.hydrorivers, "europe": args.hydrorivers_europe,
+                   "south_america": args.hydrorivers_south_america}
+    if args.stage != "fetch":
+        for region in args.regions:
+            archive = river_paths[RIVER_ARCHIVES.get(region, "asia")]
+            if archive is None or not archive.is_file():
+                parser.error(f"Pass the HydroRIVERS shapefile ZIP covering {REGIONS[region][0]}")
     if args.stride < 1 or not 1 <= args.tile_size <= 500 or args.workers < 1:
         parser.error("Use positive stride and workers and a tile size of 1 to 500")
 
@@ -459,15 +492,14 @@ def main():
     if args.stage == "fetch":
         return
 
-    if args.hydrorivers is None:
-        parser.error("--hydrorivers is needed to map stream order for E")
     models = load_models(args.research, args.model_root or args.research, manifest)
     rasters = args.output / "rasters"
     rasters.mkdir(exist_ok=True)
     stats = {}
     for region in args.regions:
+        archive = river_paths[RIVER_ARCHIVES.get(region, "asia")]
         stats[region] = predict_region(region, *grid[region], windows[region], models, manifest["models"],
-                                       args.hydrorivers, rasters, checks[region])
+                                       archive, rasters, checks[region])
     receipt = {"crs": "EPSG:4326", "grid_arc_seconds": args.stride * 3,
                "versions": {"scikit-learn": sklearn.__version__, "rasterio": rasterio.__version__,
                             "earthengine-api": ee.__version__},

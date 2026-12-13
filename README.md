@@ -8,7 +8,8 @@ models, A and E, each use **150,000 India-only training rows**.
 [Download Model A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-A-150k.joblib) ·
 [Download Model E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-E-150k.joblib) ·
 [Research code and results](research/flood-transfer/README.md) ·
-[New A/E maps](#150k-a-and-e-susceptibility-maps) ·
+[India maps](#150k-a-and-e-susceptibility-maps) ·
+[External maps](#a-and-e-susceptibility-maps-outside-india) ·
 [Original M21 maps](#8-susceptibility-maps)
 
 ## From four Indian floods to the 150k transfer models
@@ -193,6 +194,52 @@ python research/flood-transfer/map_ae.py \
 The output folder contains the six score GeoTIFFs, both figures, and the
 validation record. Keep the cached predictor tiles if you need to re-render
 without querying Earth Engine again.
+
+</details>
+
+## A and E susceptibility maps outside India
+
+The original 150k India-trained **Model A (17 predictor families)** and
+**Model E (19)** were applied to the four external benchmark areas. Both
+models use the same **3 arc-second grid** within each area and the same
+mask for persistent water and missing terrain coverage. The map windows
+cover the archived Nam Ngum benchmark points, the Yeoju inventory grid,
+the Lower Severn study area, and the São Paulo event sampling area.
+[Nam Ngum inventory](https://data.mendeley.com/datasets/vhyykrs5pr/1) ·
+[Yeoju archive](https://data.kigam.re.kr/data/PA-132) ·
+[England and São Paulo point tests](#a-vs-e-vs-published-benchmarks)
+
+![A and E susceptibility scores for Nam Ngum, Yeoju, the Lower Severn, and São Paulo](outputs/figures/ae_susceptibility_external.png)
+
+The scores share a 0–1 scale. They show relative susceptibility across
+each window using historical predictor layers. Model accuracy comes from
+the original labeled samples within the windows.
+[Four-site benchmark table](#a-vs-e-vs-published-benchmarks)
+
+![Agreement between A and E at their locked India cutoffs across the four external sites](outputs/figures/ae_cutoff_agreement_external.png)
+
+The agreement figure applies the original India-selected cutoffs. A flags
+cells **above 0.24** and E flags cells **above 0.25** at all four sites.
+E uses the nearest HydroRIVERS reach from
+the Asia, Europe and Middle East, or South America archive, as appropriate.
+[External raster validation and map bounds](research/flood-transfer/outputs/ae_external_map_validation.json)
+
+<details>
+<summary>Reproduce the four external maps</summary>
+
+Use the same Python and Earth Engine setup as the India maps. Supply the
+[HydroRIVERS](https://www.hydrosheds.org/products/hydrorivers) regional
+shapefile ZIPs and the original release checkpoints.
+
+```bash
+python research/flood-transfer/map_ae.py \
+  --regions laos yeoju england sao_paulo \
+  --project "$FLOOD_GEE_PROJECT" \
+  --hydrorivers /path/to/HydroRIVERS_v10_as_shp.zip \
+  --hydrorivers-europe /path/to/HydroRIVERS_v10_eu_shp.zip \
+  --hydrorivers-south-america /path/to/HydroRIVERS_v10_sa_shp.zip \
+  --output /path/to/ae_external_maps
+```
 
 </details>
 
