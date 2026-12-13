@@ -1,5 +1,7 @@
 # Flood Susceptibility Mapping Using Machine Learning
 
+[Open the live Streamlit dashboard](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/)
+
 The project began with a flood susceptibility study of four Indian events. The follow-up
 study asked whether Extra Trees models trained on Indian floods could classify
 flood and non-flood samples in other countries. The two released transfer
@@ -339,7 +341,9 @@ Feature importance refers to M21, the 21-predictor Extra Trees model.
 
 ## Interactive dashboard
 
-Install the dashboard dependencies and run Streamlit from the project root.
+[Open the dashboard in your browser](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/)
+
+To run it locally, install the dashboard dependencies and run Streamlit from the project root.
 
 ```bash
 python -m pip install -r requirements_streamlit.txt
