@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M13 Transformer + XGBoost,assam_2020,inner_tuned,0.05,fixed repository configuration,see run settings,0.7235552712468688,8000,4000,3978,22,2380,1620,0.69975,0.90769846875,0.7681019501834331,0.9945
+M13 Transformer + XGBoost,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7235552712468688,8000,4000,3386,614,813,3187,0.821625,0.90769846875,0.8259543846810586,0.8465
+M13 Transformer + XGBoost,assam_2022,inner_tuned,0.2,fixed repository configuration,see run settings,0.7615330601013897,8000,4000,3730,270,1525,2475,0.775625,0.8892619687499999,0.8060507833603457,0.9325
+M13 Transformer + XGBoost,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7615330601013897,8000,4000,3202,798,781,3219,0.802625,0.8892619687499999,0.8022046849555305,0.8005
+M13 Transformer + XGBoost,bihar_2020,inner_tuned,0.38,fixed repository configuration,see run settings,0.841289310652456,8000,4000,3763,237,2975,1025,0.5985,0.6660541249999999,0.7008753957906501,0.94075
+M13 Transformer + XGBoost,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.841289310652456,8000,4000,3556,444,2618,1382,0.61725,0.6660541249999999,0.6990367603695695,0.889
+M13 Transformer + XGBoost,kerala_2018,inner_tuned,0.48,fixed repository configuration,see run settings,0.786268318832203,8000,4000,3301,699,334,3666,0.870875,0.938420625,0.864702030124427,0.82525
+M13 Transformer + XGBoost,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.786268318832203,8000,4000,3254,746,311,3689,0.867875,0.938420625,0.860277594183741,0.8135

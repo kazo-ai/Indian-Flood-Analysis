@@ -1,0 +1,11 @@
+event,region,hydrobasins_main_basin,dfo_id,catalog_dates,eligible_dry,eligible_flood,selection
+rapti_2022,Rapti–Balrampur,4050025450.0,Sentinel-1,2022-10-10,140008.0,39596.0,selected
+upper_brahmaputra_2024,Upper Brahmaputra–Majuli,4050025450.0,Sentinel-1,2024-07-06,104974.0,111715.0,selected
+subarnarekha_2024,Subarnarekha–Balasore,4050026820.0,Sentinel-1,2024-09-22,31645.0,4113.0,selected
+panchganga_2021,Panchganga–Kolhapur,4050027940.0,Sentinel-1,2021-07-22,138670.0,1099.0,selected
+beas_2023,Lower Beas–Kapurthala,4050033640.0,Sentinel-1,2023-07-09,15915.0,103196.0,selected
+budameru_2024,Budameru–Vijayawada,4050027940.0,Sentinel-1,2024-09-01,63106.0,15312.0,selected
+middle_mahanadi_2022,Middle Mahanadi–Sonepur,4050027100.0,Sentinel-1,2022-08-14,233902.0,7624.0,selected
+kaleshwaram_2022,Middle Godavari–Kaleshwaram,,,,,,no eligible Sentinel-1 source pair
+ganga_bhagalpur_2024,Ganga–Bhagalpur,4050025450.0,Sentinel-1,2024-09-22,14154.0,3284.0,selected
+chambal_2022,Chambal–Kota,,,,,,radar scene before documented flood

@@ -1,0 +1,3 @@
+model,cutoff,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+full_15,0.26,20000,10000,9994,6,7191,2809,0.64015,0.85054347,0.7352584145668567,0.9994
+without_local_relief_14,0.29,20000,10000,9988,12,6974,3026,0.6507,0.838884585,0.7408945923892887,0.9988

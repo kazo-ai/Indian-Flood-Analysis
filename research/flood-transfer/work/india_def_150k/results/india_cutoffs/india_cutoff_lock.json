@@ -1,0 +1,79 @@
+{
+  "model": {
+    "name": "15 original plus two river predictors",
+    "columns": [
+      "elevation",
+      "slope",
+      "aspect_east",
+      "aspect_north",
+      "curvature",
+      "twi",
+      "spi",
+      "distance_to_river",
+      "ndvi",
+      "land_cover",
+      "rainfall",
+      "soil_texture",
+      "hand",
+      "relative_elevation_300m",
+      "relief_300m",
+      "channel_fraction_1km",
+      "low_hand_fraction_1km",
+      "max_log_upstream_area_1km"
+    ],
+    "training_rows": 150000,
+    "cutoff": 0.24,
+    "mean_india_auc": 0.7945813359375,
+    "mean_india_f1": 0.7635425706061286,
+    "model_path": "river_predictor_trial/results/add.joblib",
+    "model_sha256": "02ab92f3e636e19fe62bb028cf266e4ebee50f6b2442b5aed71f14575cf313f5"
+  },
+  "cutoffs": {
+    "original": 0.24,
+    "expanded_F1": 0.29,
+    "expanded_balanced_accuracy": 0.38
+  },
+  "criteria": {
+    "expanded_F1": "mean_f1",
+    "expanded_balanced_accuracy": "mean_balanced_accuracy"
+  },
+  "selection_rule": "Mean across eight holdouts. Higher cutoff breaks ties. Flood is score > cutoff.",
+  "original_folds": [
+    "Assam",
+    "Bihar",
+    "Kerala"
+  ],
+  "urban_folds": {
+    "Chennai": [
+      4050028210,
+      "chennai_2015"
+    ],
+    "Vijayawada": [
+      4050027940,
+      "budameru_2024"
+    ]
+  },
+  "river_basin_folds": {
+    "Cauvery": 4050028770,
+    "Godavari": 4050027780,
+    "Mahanadi": 4050027100
+  },
+  "extra_fold_buffer_km": 50,
+  "boundary_source": "WWF/HydroSHEDS/v1/Basins/hybas_5",
+  "files": {
+    "india_def_150k/results/india_cutoffs/india_fold_predictions.csv.gz": "4be9ffffcd97be1acfc855a4dad1dfc5fdb89101da87dca8464f77051d30466f",
+    "india_def_150k/results/india_cutoffs/hydrobasins_level5.geojson": "c11ca8546fbae837ca4227753d6ef2d0cbec42c7de7f01c8d1d8ab76316da0a0",
+    "india_def_150k/results/india_cutoffs/fold_audit.csv": "7ef711c498cb18c6e639ac1c0b3d5fdadb84f8baad4a5a00d2245b30ff50280e",
+    "india_def_150k/results/india_cutoffs/india_cutoff_sweep.csv": "2319850567eebb811da145cfb0b660dd2eba30a3ef7eebb2075bb644f9b0a709",
+    "india_def_150k/results/india_cutoffs/india_holdout_scores.csv": "fb550068fb2f540c0ec8a39ed0ee35926d56b85f1b086e81d4aebd148f8dbf2c",
+    "river_predictor_trial/results/india_model_lock.json": "a5790e02e7068de065de6ea92bcc1cfc6d6838a55c2175e45af159a634e08e23",
+    "river_predictor_trial/results/india_holdout_predictions.csv.gz": "346c1467c880da23d527326359f98fe2c42056d9dabc1ccb21a822d2b4b51b6f",
+    "repo/data/processed/flood_dataset.csv": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+    "india_basin_expansion/results/new_basin_training_roster.csv": "77a38c736737d9cfa82be19c85ed915438f8cb1553aeba2e26093649dd8824de",
+    "more_india_events/results/new_india_training_roster.csv": "8cdf512b0e492aa4b5daa042bd462d7a335e60df365cecdc6a06c328f20fde01",
+    "india_events_round3/results/new_india_training_roster.csv": "b8dcfcbbb23a4b2e387772ba65a93b80335ce4b1ea47636aab271135bde12e48",
+    "india_events_round4/results/new_india_training_roster.csv": "bd513cef5ecd32b4dfa57e5b0c27696577c07dde35ae361fccc09088df850927",
+    "india_events_100k/results/new_india_training_roster.csv": "bc20490518478d874322f19ac0a4759a630d24103330938e0efb58d200648c94",
+    "india_events_150k/results/new_india_training_roster.csv": "a23627d346ff396f39f259f37eb335badb1c22bc02fbfafe73cd460c9daec7a2"
+  }
+}

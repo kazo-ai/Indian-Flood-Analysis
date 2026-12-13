@@ -1,0 +1,15 @@
+event,region,hydrobasins_main_basin,dfo_id,catalog_dates,eligible_flood,eligible_dry,seed_lon,seed_lat,selection,hydrobasins_subbasin
+pennar_2007,Pennar reach,4050028200,3107,2007-06-22 to 2007-07-04,46,1360,78.858,14.587,fewer than 300 eligible cells of one class,
+barak_2018,Barak Valley,4050025450,4632,2018-06-15 to 2018-06-20,0,0,92.797,24.832,fewer than 300 eligible cells of one class,4050975160.0
+indravati_2012,Upper Indravati,4050027780,3960,2012-08-03 to 2012-08-06,0,160,82.029,19.106,fewer than 300 eligible cells of one class,4051065170.0
+upper_mahanadi_2012,Upper Mahanadi,4050027100,3966,2012-08-16 to 2012-08-20,0,0,82.07,21.18,fewer than 300 eligible cells of one class,4051013620.0
+upper_mahanadi_2007,Upper Mahanadi,4050027100,3118,2007-06-30 to 2007-07-13,0,0,82.07,21.18,fewer than 300 eligible cells of one class,4051013620.0
+sabarmati_2007,Sabarmati reach,4050031820,3120,2007-07-01 to 2007-07-13,661,17782,72.565,23.029,selected,
+machchhu_2007,Machchhu–Little Rann reach,4050032880,3160,2007-08-08 to 2007-08-15,1111,14334,70.833,22.813,selected,
+ulhas_2006,Ulhas–Vasai reach,4050029820,2935,2006-07-28 to 2006-09-12,455,18678,73.123,19.257,selected,
+sutlej_2007,Upper Sutlej reach,4050033640,3164,2007-08-12 to 2007-08-17,217,2018,76.515,31.001,fewer than 300 eligible cells of one class,
+subarnarekha_2005,Subarnarekha reach,4050026820,2754,2005-10-21 to 2005-10-28,53,3374,87.205,21.825,fewer than 300 eligible cells of one class,
+yamuna_2010,Upper Yamuna reach,4050025450,3717,2010-09-18 to 2010-09-30,3817,56395,77.249,28.674,selected,4050876680.0
+barak_2022,Barak Valley,4050025450,Sentinel-1,2022-05-23,59467,122475,,,selected,
+tripura_2024,Gomati–Tripura reach,4050024190,Sentinel-1,2024-08-21,7268,69024,,,selected,
+wainganga_2022,Wainganga reach,4050027780,Sentinel-1,2022-07-19,15735,567758,,,selected,

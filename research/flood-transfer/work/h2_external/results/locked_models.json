@@ -1,0 +1,56 @@
+{
+  "configuration_rule": "Highest mean ROC-AUC across four India event holdouts, then candidate order.",
+  "cutoff_rule": "Highest mean flood F1 on the selected configuration's India event predictions. Largest cutoff breaks ties. Scores strictly above cutoff are called flood.",
+  "features": [
+    "elevation",
+    "slope",
+    "aspect_east",
+    "aspect_north",
+    "curvature",
+    "twi",
+    "spi",
+    "distance_to_river",
+    "ndvi",
+    "land_cover",
+    "rainfall",
+    "soil_texture",
+    "hand",
+    "relative_elevation_300m",
+    "relief_300m",
+    "channel_fraction_1km"
+  ],
+  "india_events": [
+    "assam_2020",
+    "assam_2022",
+    "bihar_2020",
+    "kerala_2018"
+  ],
+  "training_rows": 32000,
+  "india_sources_sha256": {
+    "repo/data/processed/flood_dataset.csv": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+    "locked_transfer/sampled/india.csv": "6c4990bdbf3f3a545dd3c97921a0f189c76c0dc65668c64beada5012a04a00ee",
+    "laos_shared/sampled/india.csv": "36973e3904fb65e5e8715799354e6cf9efc068be5432e6981d1b816548f3e936"
+  },
+  "versions": {
+    "python": "3.14.4",
+    "scikit-learn": "1.8.0",
+    "xgboost": "3.4.1",
+    "numpy": "2.5.4"
+  },
+  "models": {
+    "H2 soft voting": {
+      "setting": "2:2:1",
+      "cutoff": 0.42,
+      "india_mean_roc_auc": 0.860961234375,
+      "india_mean_flood_f1": 0.8114010827369856,
+      "model_sha256": "3e3cb94663de6ceddd313ec88e5c293ede73c65c7d7e7c8e3c7be0c7774b56b3"
+    },
+    "Extra Trees": {
+      "setting": 1,
+      "cutoff": 0.26,
+      "india_mean_roc_auc": 0.848780234375,
+      "india_mean_flood_f1": 0.830427624279721,
+      "model_sha256": "8b80b428d6b00b786d72442cd52529ff3bf73a1bf4379ef8a33a949d5f704930"
+    }
+  }
+}

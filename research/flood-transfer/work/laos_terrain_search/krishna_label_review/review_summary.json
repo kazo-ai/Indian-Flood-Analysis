@@ -1,0 +1,80 @@
+{
+  "examined_flood_candidates": 81,
+  "statuses": {
+    "insufficient_clear_coverage": 76,
+    "supported_after_4_october": 3,
+    "no_strong_water_change_on_clear_dates": 2
+  },
+  "paired_clear_minimum": 0.7,
+  "newly_wet_minimum": 0.5,
+  "pre_days": [
+    "2009-09-09",
+    "2009-09-17",
+    "2009-09-18",
+    "2009-09-25",
+    "2009-09-26"
+  ],
+  "event_days": [
+    "2009-10-04",
+    "2009-10-11",
+    "2009-10-12"
+  ],
+  "landsat_products": [
+    "LT05_L2SP_144048_20090909_20210621_02_T1",
+    "LT05_L2SP_144049_20090909_20200825_02_T1",
+    "LE07_L2SP_144048_20090917_20200911_02_T1",
+    "LE07_L2SP_144049_20090917_20200911_02_T1",
+    "LT05_L2SP_143048_20090918_20200825_02_T1",
+    "LT05_L2SP_143049_20090918_20200825_02_T1",
+    "LT05_L2SP_144048_20090925_20200825_02_T1",
+    "LT05_L2SP_144049_20090925_20200825_02_T1",
+    "LE07_L2SP_143048_20090926_20200911_02_T1",
+    "LT05_L2SP_143048_20091004_20200825_02_T1",
+    "LT05_L2SP_143049_20091004_20200825_02_T1",
+    "LT05_L2SP_144048_20091011_20200825_02_T1",
+    "LT05_L2SP_144049_20091011_20200825_02_T1",
+    "LE07_L2SP_143048_20091012_20200911_02_T1",
+    "LE07_L2SP_143049_20091012_20200911_02_T1"
+  ],
+  "cloud_filter": "QA_PIXEL bits 0\u20135 clear, QA_RADSAT zero, green + SWIR > 0.02",
+  "water": "MNDWI > 0.10, NIR < 0.15, and SWIR < 0.09",
+  "dry": "MNDWI < 0 and SWIR >= 0.07",
+  "baseline": "At least two distinct dry Landsat dates, with no pre-event water detection at that pixel",
+  "analysis_scale_m": 30,
+  "analysis_crs": "EPSG:32644",
+  "dry_candidates": 1219,
+  "dry_supported_on_available_event_dates": 644,
+  "dry_with_complete_predictors": 644,
+  "pairs": 3,
+  "matched_rows": 6,
+  "matching_distance_max_m": 4000,
+  "matching_max_differences": {
+    "elevation_m": 30,
+    "slope_deg": 3,
+    "HAND_m": 6
+  },
+  "october_history": "JRC MonthlyHistory, 1984\u20132008. Recurrence means water on at least 20% of observed Octobers, at pixels with at least five observed Octobers.",
+  "historical_water": [
+    {
+      "scan_rid": 51,
+      "water_octobers": 2.8079701563240165,
+      "observed_octobers": 7.46814306016106,
+      "history_coverage_fraction": 1,
+      "recurring_water_fraction": 0.8072003789673142
+    },
+    {
+      "scan_rid": 67,
+      "water_octobers": 3.3138496124948227,
+      "observed_octobers": 8.424303378098562,
+      "history_coverage_fraction": 1,
+      "recurring_water_fraction": 0.8797846536117848
+    },
+    {
+      "scan_rid": 761,
+      "water_octobers": 1.7853707771774627,
+      "observed_octobers": 9.607552098794752,
+      "history_coverage_fraction": 1,
+      "recurring_water_fraction": 0.7455322685982306
+    }
+  ]
+}

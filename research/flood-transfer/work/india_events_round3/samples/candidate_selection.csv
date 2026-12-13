@@ -1,0 +1,8 @@
+event,region,hydrobasins_main_basin,dfo_id,catalog_dates,eligible_flood,eligible_dry,seed_lon,seed_lat,selection
+ghaggar_2010,Ghaggar floodplain,4050033430,3674,2010-07-05 to 2010-07-15,26161,132547,76.103,29.825,selected
+damodar_2017,Damodar–Hooghly reach,4050026660,4499,2017-07-27 to 2017-08-10,8896,50540,87.316,23.465,selected
+cauvery_2012,Cauvery drainage,4050028770,4001,2012-11-04 to 2012-11-08,6869,50242,79.13,10.881,selected
+cauvery_2005,Cauvery drainage,4050028770,2758,2005-10-23 to 2005-12-09,4217,51570,79.13,10.881,basin already represented
+manipur_2007,Manipur River valley,4050023810,3208,2007-10-17 to 2007-10-24,1183,11518,93.88,24.58,selected
+west_tripura_2018,West Tripura drainages,4050025450,4632,2018-06-15 to 2018-06-20,0,0,91.401,23.844,fewer than 300 eligible cells of one class
+sharda_2014,Sharda–upper Ghaghara,4050025450,4171,2014-08-11 to 2014-09-08,3803,39144,80.805,27.968,selected

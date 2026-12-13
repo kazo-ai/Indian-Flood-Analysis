@@ -1,0 +1,63 @@
+{
+  "training_rows": 32000,
+  "cutoff_rule": "Maximize mean flood F1 across Assam (both years), Bihar and Kerala out-of-region India scores. Higher cutoff breaks ties. Strictly above calls flood.",
+  "india_sources_sha256": {
+    "repo/data/processed/flood_dataset.csv": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+    "built_fraction/sampled/india_built_fraction.csv": "aa287c2dbfecaec68d78b5570552eaf0e6e822cc3d119ca170f67723feca1bb4",
+    "locked_transfer/sampled/india.csv": "6c4990bdbf3f3a545dd3c97921a0f189c76c0dc65668c64beada5012a04a00ee",
+    "laos_shared/sampled/india.csv": "36973e3904fb65e5e8715799354e6cf9efc068be5432e6981d1b816548f3e936",
+    "built_fraction/results/baseline_holdout_predictions.csv.gz": "b5800792367279b158352541ef766ba836446140de82310d493b3894b0643cd0",
+    "built_fraction/results/built_holdout_predictions.csv.gz": "94177bb66ecb0d9361ff88f9e628c28884c5a50f614f602457218fc52ca4adf3"
+  },
+  "models": {
+    "baseline": {
+      "name": "15 predictors",
+      "cutoff": 0.37,
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km"
+      ],
+      "model_sha256": "8b80b428d6b00b786d72442cd52529ff3bf73a1bf4379ef8a33a949d5f704930",
+      "india_selection_mean_regional_f1": 0.742096524756663
+    },
+    "built": {
+      "name": "15 + built-up fraction",
+      "cutoff": 0.38,
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km",
+        "impervious_fraction_300m_2017"
+      ],
+      "model_sha256": "41294eb5158d1f8778b85090fd347ac24faaac3d64aa9cf5d931df2265cb4f5c",
+      "india_selection_mean_regional_f1": 0.7481376821651321
+    }
+  }
+}

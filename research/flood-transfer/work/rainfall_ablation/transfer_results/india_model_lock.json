@@ -1,0 +1,63 @@
+{
+  "training_rows": 32000,
+  "cutoff_rule": "Maximize mean flood F1 across Assam (both years), Bihar and Kerala out-of-region India scores. Higher cutoff breaks ties. Strictly above calls flood.",
+  "india_sources_sha256": {
+    "repo/data/processed/flood_dataset.csv": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+    "rainfall_ablation/rainfall/india_extra_predictor.csv": "070bfd9d5eb3bc811167076a47131cfd59a7cf2a4e0716dcc6c469b194e4f01c",
+    "locked_transfer/sampled/india.csv": "6c4990bdbf3f3a545dd3c97921a0f189c76c0dc65668c64beada5012a04a00ee",
+    "laos_shared/sampled/india.csv": "36973e3904fb65e5e8715799354e6cf9efc068be5432e6981d1b816548f3e936",
+    "rainfall_ablation/results/baseline_holdout_predictions.csv.gz": "70ccb9f5017f671393c5e16131379e212e5b5e01734b7614d20d8625bcb937ff",
+    "rainfall_ablation/results/rainfall_holdout_predictions.csv.gz": "0448113e48cf3169e22897c9330d43df58dcf37f82cc588dbc72c44e78cf64c8"
+  },
+  "models": {
+    "baseline": {
+      "name": "15 predictors",
+      "cutoff": 0.37,
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km"
+      ],
+      "model_sha256": "8b80b428d6b00b786d72442cd52529ff3bf73a1bf4379ef8a33a949d5f704930",
+      "india_selection_mean_regional_f1": 0.742096524756663
+    },
+    "rainfall": {
+      "name": "15 + heavy-rainfall climatology",
+      "cutoff": 0.37,
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km",
+        "mean_annual_max_3day_rain_mm"
+      ],
+      "model_sha256": "21fc2b0277176bc26d6652c556c2688bb4f5da57ec49f6ce6e98c20468507a5c",
+      "india_selection_mean_regional_f1": 0.7437303474193421
+    }
+  }
+}

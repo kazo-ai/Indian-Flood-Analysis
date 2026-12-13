@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M22 Standalone CatBoost,assam_2020,inner_tuned,0.18,fixed repository configuration,see run settings,0.732896435245271,8000,4000,3921,79,1908,2092,0.751625,0.8743693124999999,0.7978431173059314,0.98025
+M22 Standalone CatBoost,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.732896435245271,8000,4000,3379,621,992,3008,0.798375,0.8743693124999999,0.8073109544857245,0.84475
+M22 Standalone CatBoost,assam_2022,inner_tuned,0.17,fixed repository configuration,see run settings,0.7480510406963656,8000,4000,3809,191,1829,2171,0.7475,0.8563670624999999,0.7904129487445528,0.95225
+M22 Standalone CatBoost,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7480510406963656,8000,4000,3207,793,974,3026,0.779125,0.8563670624999999,0.784011734506784,0.80175
+M22 Standalone CatBoost,bihar_2020,inner_tuned,0.4,fixed repository configuration,see run settings,0.8203602668139885,8000,4000,3653,347,2864,1136,0.598625,0.6709650625,0.6946847960444994,0.91325
+M22 Standalone CatBoost,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8203602668139885,8000,4000,3372,628,2433,1567,0.617375,0.6709650625,0.6878123406425293,0.843
+M22 Standalone CatBoost,kerala_2018,inner_tuned,0.35,fixed repository configuration,see run settings,0.7696312553944721,8000,4000,3649,351,1078,2922,0.821375,0.9043475625,0.8362552996447805,0.91225
+M22 Standalone CatBoost,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7696312553944721,8000,4000,3296,704,693,3307,0.825375,0.9043475625,0.8251345600200275,0.824

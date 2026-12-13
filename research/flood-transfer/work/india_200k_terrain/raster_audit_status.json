@@ -1,0 +1,24 @@
+{
+  "complete_events": 59,
+  "missing_terrain": [
+    "saurashtra_2015",
+    "brahmani_2007",
+    "godavari_2006",
+    "krishna_2009",
+    "mahi_2011",
+    "narmada_2005",
+    "narmada_2016",
+    "cauvery_2005",
+    "cauvery_2012",
+    "damodar_2017",
+    "ghaggar_2010",
+    "manipur_2007",
+    "barak_2018",
+    "indravati_2012"
+  ],
+  "required_pairs": {
+    "Laos": 20000,
+    "Yeoju": 5000
+  },
+  "note": "Candidates before water-history and one-to-one terrain matching"
+}

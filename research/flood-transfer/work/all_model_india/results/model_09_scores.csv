@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M12 Autoencoder + XGBoost,assam_2020,inner_tuned,0.21,fixed repository configuration,see run settings,0.7611064032479179,8000,4000,3863,137,1534,2466,0.791125,0.9099357499999999,0.8221772906246675,0.96575
+M12 Autoencoder + XGBoost,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7611064032479179,8000,4000,3382,618,746,3254,0.8295,0.9099357499999999,0.8321850393700787,0.8455
+M12 Autoencoder + XGBoost,assam_2022,inner_tuned,0.33,fixed repository configuration,see run settings,0.7593327402245453,8000,4000,3506,494,1108,2892,0.79975,0.8896305,0.814023682377525,0.8765
+M12 Autoencoder + XGBoost,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7593327402245453,8000,4000,3228,772,733,3267,0.811875,0.8896305,0.810953397814345,0.807
+M12 Autoencoder + XGBoost,bihar_2020,inner_tuned,0.38,fixed repository configuration,see run settings,0.8416987490437272,8000,4000,3759,241,3087,913,0.584,0.67203090625,0.6931587682094782,0.93975
+M12 Autoencoder + XGBoost,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8416987490437272,8000,4000,3544,456,2685,1315,0.607375,0.67203090625,0.6929318603969108,0.886
+M12 Autoencoder + XGBoost,kerala_2018,inner_tuned,0.43,fixed repository configuration,see run settings,0.7917654088556022,8000,4000,3517,483,753,3247,0.8455,0.91397325,0.8505441354292624,0.87925
+M12 Autoencoder + XGBoost,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7917654088556022,8000,4000,3324,676,568,3432,0.8445,0.91397325,0.8423720223010643,0.831

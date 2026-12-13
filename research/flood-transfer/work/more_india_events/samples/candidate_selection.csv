@@ -1,0 +1,9 @@
+event,region,hydrobasins_main_basin,dfo_id,catalog_dates,eligible_flood,eligible_dry,seed_lon,seed_lat,selection
+krishna_2009,Krishna–Tungabhadra,4050027940,3551,2009-09-25 to 2009-10-12,9182,72030,78.047,15.843,selected
+godavari_2006,Godavari,4050027780,2940,2006-08-01 to 2006-09-10,3259,35920,80.893,17.671,selected
+tapi_2006,Tapi,4050031520,2935,2006-07-28 to 2006-09-12,3029,18153,72.838,21.21,selected
+narmada_2016,Narmada,4050031610,4378,2016-07-07 to 2016-08-03,209,8777,77.731,22.758,fewer than 300 eligible cells of one class
+narmada_2005,Narmada,4050031610,2734,2005-09-22 to 2005-10-11,1359,25450,73.023,21.702,selected
+brahmani_2007,Brahmani–Baitarani drainage,4050027010,3195,2007-09-22 to 2007-10-08,1603,12651,86.047,20.94,selected
+cauvery_2015,Cauvery,4050028770,4251,2015-05-17 to 2015-05-21,171,6131,79.138,10.881,fewer than 300 eligible cells of one class
+mahi_2011,Mahi,4050031730,3864,2011-08-25 to 2011-09-13,56,8688,73.072,22.425,fewer than 300 eligible cells of one class

@@ -1,0 +1,40 @@
+event,region,hydrobasins_main_basin,dfo_id,catalog_dates,eligible_dry,eligible_flood,selection,label_source,seed_lon,seed_lat,hydrobasins_subbasin
+ravi_2025,Ravi–Gurdaspur,4050033640.0,Sentinel-1,2025-09-04,3625.0,136.0,fewer than 300 high-confidence cells of one class,radar,,,
+jhelum_2025,Jhelum–Pampore,,,,,,reach anchor outside the shared India land mask,radar,,,
+pennaiyar_2024,Pennaiyar–Villupuram,,,,,,no eligible Sentinel-1 source pair,radar,,,
+tamiraparani_2023,Tamiraparani–Tirunelveli,,,,,,radar acquisition predates documented flooding,radar,,,
+pennar_2025,Pennar–Nellore,4050028200.0,Sentinel-1,2025-11-01,165982.0,9667.0,selected,radar,,,
+laksar_2023,Solani–Laksar,4050025450.0,Sentinel-1,2023-07-12,74843.0,3888.0,selected,radar,,,
+buxar_2025,Ganga–Buxar,4050025450.0,Sentinel-1,2025-08-07,204562.0,69690.0,selected,radar,,,
+chambal_2019,Chambal–Kota,,,,,,no eligible Sentinel-1 source pair,radar,,,
+ghataprabha_2019,Ghataprabha–Mudhol,4050027940.0,Sentinel-1,2019-10-26,126119.0,998.0,selected,radar,,,
+bhima_2020,Bhima–Kalaburagi,,,,,,no eligible Sentinel-1 source pair,radar,,,
+teesta_2025,Teesta–Jalpaiguri,4050025450.0,Sentinel-1,2025-10-08,47019.0,1044.0,selected,radar,,,
+tinsukia_2020,Lohit–Tinsukia,4050025450.0,Sentinel-1,2020-07-10,202754.0,40031.0,selected,radar,,,
+vamsadhara_2018,Vamsadhara–Srikakulam,,,,,,no eligible Sentinel-1 source pair,radar,,,
+kutch_2024,Kutch–Bhuj,,,,,,no eligible Sentinel-1 source pair,radar,,,
+luni_2017,Lower Luni–Jalore,4050033430.0,Sentinel-1,2017-07-26,91180.0,3538.0,selected,radar,,,
+musi_2020,Musi–Hyderabad,,,,,,no eligible Sentinel-1 source pair,radar,,,
+chaliyar_2019,Chaliyar–Nilambur,4050029820.0,Sentinel-1,2019-08-10,87143.0,1037.0,selected,radar,,,
+narmada_upper_2023,Narmada–Mandleshwar,,,,,,no eligible Sentinel-1 source pair,radar,,,
+sindh_2021,Sindh–Datia,,,,,,no eligible Sentinel-1 source pair,radar,,,
+mahi_2023,Mahi–Banswara,,,,,,no eligible Sentinel-1 source pair,radar,,,
+savitri_2019,Savitri–Mahad,,,,,,no eligible Sentinel-1 source pair,radar,,,
+rushikulya_2018,Rushikulya–Ganjam,,,,,,no eligible Sentinel-1 source pair,radar,,,
+ramnagar_2021,Kosi–Ramnagar,4050025450.0,Sentinel-1,2021-10-21,102783.0,2054.0,selected,radar_reserve,,,
+bastar_2025,Indravati–Bastar,4050027780.0,Sentinel-1,2025-09-03,84368.0,284.0,fewer than 300 high-confidence cells of one class,radar_reserve,,,
+supaul_2024,Kosi–Supaul,,,,,,reach anchor outside the shared India land mask,radar_reserve,,,
+mathura_2023,Yamuna–Mathura,4050025450.0,Sentinel-1,2023-07-19,180229.0,8555.0,selected,radar_reserve,,,
+murshidabad_2000,Bhagirathi–Murshidabad,4050026610.0,1641,2000-09-18 to 2000-10-21,51277.0,15603.0,selected,archive,88.245,24.169,4050026610.0
+gorakhpur_2001,Lower Rapti–Gorakhpur,4050025450.0,1789,2001-08-20 to 2001-09-11,10208.0,307.0,selected,archive,83.35,26.713,4050901850.0
+vellaru_2005,Vellar–Vriddhachalam,4050028680.0,2758,2005-10-23 to 2005-12-09,21043.0,355.0,selected,archive,79.326,11.519,4050028680.0
+ganges_varanasi_2006,Ganga–Varanasi,4050025450.0,2894,2006-06-24 to 2006-08-03,22190.0,677.0,selected,archive,83.134,25.413,4050901960.0
+purna_2007,Purna–Amravati,4050031520.0,3119,2007-07-01 to 2007-07-06,184.0,0.0,fewer than 300 eligible cells of one class,archive,77.611,21.106,4050031520.0
+hugli_east_2007,Lower Ganges east of Kolkata,4050025460.0,3122,2007-07-03 to 2007-09-22,35510.0,18316.0,selected,archive,88.654,22.656,4050025460.0
+lohit_2007,Lohit–Sadiya,4050025450.0,3128,2007-07-12 to 2007-10-10,16727.0,4256.0,selected,archive,95.546,27.805,4050839030.0
+gundlakamma_2007,Gundlakamma–Prakasam,4050028040.0,3191,2007-09-16 to 2007-10-07,788.0,1.0,fewer than 300 eligible cells of one class,archive,79.985,15.64,4050028040.0
+upper_brahmani_2008,Upper Brahmani–Rengali,4050027010.0,3382,2008-09-22 to 2008-09-29,4362.0,1227.0,selected,archive,84.972,21.438,4050027010.0
+ayodhya_2015,Ghaghara–Ayodhya,4050025450.0,4282,2015-07-15 to 2015-08-19,7091.0,496.0,basin already represented,archive,82.269,26.745,4050901850.0
+amarkantak_2016,Upper Narmada–Dindori,4050031610.0,4378,2016-07-07 to 2016-08-03,0.0,0.0,fewer than 300 eligible cells of one class,archive,81.002,22.879,4050031610.0
+ramganga_2017,Ramganga–Moradabad,4050025450.0,4507,2017-08-10 to 2017-08-26,2114.0,63.0,fewer than 300 eligible cells of one class,archive,78.82,28.838,4050911460.0
+prayagraj_2018,Ganga–Prayagraj,4050025450.0,4673,2018-09-01 to 2018-09-07,46058.0,1065.0,basin already represented,archive,81.935,25.388,4050901960.0

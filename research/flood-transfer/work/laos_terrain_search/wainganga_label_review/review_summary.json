@@ -1,0 +1,93 @@
+{
+  "candidates": 317,
+  "primary_sar_date": "2022-07-19",
+  "original_sar_products": [
+    "S1A_IW_GRDH_1SDV_20220719T003816_20220719T003841_044162_054572_1594",
+    "S1A_IW_GRDH_1SDV_20220719T003841_20220719T003906_044162_054572_258A"
+  ],
+  "independent_acquisitions": {
+    "s2_2022-07-17": [
+      "20220717T050711_20220717T051548_T44QLG",
+      "20220717T050711_20220717T051548_T44QLH",
+      "20220717T050711_20220717T051548_T44QLJ",
+      "20220717T050711_20220717T051548_T44QMG",
+      "20220717T050711_20220717T051548_T44QMH",
+      "20220717T050711_20220717T051548_T44QMJ"
+    ],
+    "s2_2022-07-22": [
+      "20220722T050659_20220722T051928_T44QLG",
+      "20220722T050659_20220722T051928_T44QLH",
+      "20220722T050659_20220722T051928_T44QLJ",
+      "20220722T050659_20220722T051928_T44QMG",
+      "20220722T050659_20220722T051928_T44QMH",
+      "20220722T050659_20220722T051928_T44QMJ"
+    ],
+    "lc08_2022-07-20": [
+      "LC08_143047_20220720"
+    ],
+    "lc09_2022-07-19": [
+      "LC09_144046_20220719"
+    ],
+    "radar_2022-07-14_orbit92": [
+      "S1A_IW_GRDH_1SDV_20220714T002945_20220714T003010_044089_054346_78BB",
+      "S1A_IW_GRDH_1SDV_20220714T003010_20220714T003035_044089_054346_0BA7"
+    ]
+  },
+  "historical_radar_days": {
+    "2017": [
+      "2017-07-09",
+      "2017-07-21"
+    ],
+    "2018": [
+      "2018-07-04",
+      "2018-07-16",
+      "2018-07-28"
+    ],
+    "2019": [
+      "2019-07-05",
+      "2019-07-11",
+      "2019-07-17",
+      "2019-07-23",
+      "2019-07-29"
+    ],
+    "2020": [
+      "2020-07-05",
+      "2020-07-17",
+      "2020-07-29"
+    ],
+    "2021": [
+      "2021-07-12",
+      "2021-07-24"
+    ]
+  },
+  "minimum_clear_fraction": 0.7,
+  "minimum_new_water_fraction": 0.5,
+  "maximum_recurring_water_fraction": 0.1,
+  "independent_image_support": 123,
+  "official_map_support": 0,
+  "sufficient_seasonal_history": 317,
+  "low_recurrence": 59,
+  "supported_low_recurrence": 24,
+  "per_observation_support": {
+    "s2_2022-07-17": 0,
+    "s2_2022-07-22": 0,
+    "lc08_2022-07-20": 0,
+    "lc09_2022-07-19": 0,
+    "radar_2022-07-14_orbit92": 123
+  },
+  "dry_candidates": 37694,
+  "terrain_compatible_dry": 16684,
+  "dry_with_all_predictors": 16677,
+  "matched_pairs": 24,
+  "matched_rows": 48,
+  "matched_independent_images": 24,
+  "max_match_distance_m": 4000,
+  "match_terrain_tolerances": {
+    "elevation": 30,
+    "slope": 3,
+    "hand": 6
+  },
+  "dry_controls_crosschecked": 484,
+  "dry_controls_supported_on_both_dates": 397,
+  "matched_with_zero_detected_recurrence": 11
+}

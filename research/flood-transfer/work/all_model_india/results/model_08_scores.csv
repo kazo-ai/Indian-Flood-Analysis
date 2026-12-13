@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M10 CatBoost Stacking,assam_2020,inner_tuned,0.2,fixed repository configuration,see run settings,0.7560424146540953,8000,4000,3790,210,1304,2696,0.81075,0.9117856874999999,0.8335166043545195,0.9475
+M10 CatBoost Stacking,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7560424146540953,8000,4000,3346,654,739,3261,0.825875,0.9117856874999999,0.8277056277056277,0.8365
+M10 CatBoost Stacking,assam_2022,inner_tuned,0.2,fixed repository configuration,see run settings,0.7593178382134168,8000,4000,3597,403,1254,2746,0.792875,0.891130625,0.8127895153090047,0.89925
+M10 CatBoost Stacking,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7593178382134168,8000,4000,3165,835,752,3248,0.801625,0.891130625,0.799545282303903,0.79125
+M10 CatBoost Stacking,bihar_2020,inner_tuned,0.33,fixed repository configuration,see run settings,0.8290991273914464,8000,4000,3636,364,2792,1208,0.6055,0.6788004375000001,0.6973532796317606,0.909
+M10 CatBoost Stacking,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8290991273914464,8000,4000,3135,865,2082,1918,0.631625,0.6788004375000001,0.6802647282195943,0.78375
+M10 CatBoost Stacking,kerala_2018,inner_tuned,0.38,fixed repository configuration,see run settings,0.7820487855362535,8000,4000,3204,796,745,3255,0.807375,0.8960338125,0.8061391369983646,0.801
+M10 CatBoost Stacking,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7820487855362535,8000,4000,2607,1393,308,3692,0.787375,0.8960338125,0.7540130151843818,0.65175

@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M25 Calibrated Ensemble,assam_2020,inner_tuned,0.29,fixed repository configuration,see run settings,0.7526748333523915,8000,4000,3759,241,1301,2699,0.80725,0.906931375,0.8298013245033112,0.93975
+M25 Calibrated Ensemble,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7526748333523915,8000,4000,3358,642,852,3148,0.81325,0.906931375,0.8180267965895249,0.8395
+M25 Calibrated Ensemble,assam_2022,inner_tuned,0.25,fixed repository configuration,see run settings,0.7574192532538082,8000,4000,3602,398,1339,2661,0.782875,0.8866752499999999,0.8057264288110949,0.9005
+M25 Calibrated Ensemble,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7574192532538082,8000,4000,3183,817,876,3124,0.788375,0.8866752499999999,0.7899243082268271,0.79575
+M25 Calibrated Ensemble,bihar_2020,inner_tuned,0.3,fixed repository configuration,see run settings,0.8286109944608534,8000,4000,3810,190,3264,736,0.56825,0.6552558749999999,0.688098248148817,0.9525
+M25 Calibrated Ensemble,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8286109944608534,8000,4000,3545,455,2677,1323,0.6085,0.6552558749999999,0.693602034826844,0.88625
+M25 Calibrated Ensemble,kerala_2018,inner_tuned,0.38,fixed repository configuration,see run settings,0.7764170304444836,8000,4000,3411,589,613,3387,0.84975,0.9254723750000001,0.8501994017946162,0.85275
+M25 Calibrated Ensemble,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7764170304444836,8000,4000,2789,1211,251,3749,0.81725,0.9254723750000001,0.7923295454545455,0.69725

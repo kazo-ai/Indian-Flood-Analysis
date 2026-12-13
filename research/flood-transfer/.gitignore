@@ -1,0 +1,17 @@
+# Large local models and data tables derived from study inputs.
+*.joblib
+*.csv.gz
+/local_data/
+
+# Point-level evaluation records are retained locally.
+**/*predictions*.csv
+**/*roster*.csv
+**/*labels*.csv
+__pycache__/
+
+# Site inventories and per-point audits kept with the local research copy.
+/outputs/yangon/yangon_table_s1.csv
+**/training_changes.csv
+**/sao_paulo_point_comparison.csv
+**/candidate_label_audit.csv
+**/paired_sample_audit.csv

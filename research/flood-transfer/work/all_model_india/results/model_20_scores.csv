@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M24 TabNet,assam_2020,inner_tuned,0.12,fixed repository configuration,see run settings,0.7087594943536878,8000,4000,3917,83,3244,756,0.584125,0.727857875,0.7019084311441627,0.97925
+M24 TabNet,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7087594943536878,8000,4000,2567,1433,1234,2766,0.666625,0.727857875,0.6581207537495193,0.64175
+M24 TabNet,assam_2022,inner_tuned,0.11,fixed repository configuration,see run settings,0.7171612722791624,8000,4000,3724,276,1937,2063,0.723375,0.80077484375,0.7709346858503261,0.931
+M24 TabNet,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7171612722791624,8000,4000,752,3248,183,3817,0.571125,0.80077484375,0.3047619047619048,0.188
+M24 TabNet,bihar_2020,inner_tuned,0.05,fixed repository configuration,see run settings,0.7121090137973471,8000,4000,3987,13,3932,68,0.506875,0.66049903125,0.6690158570349861,0.99675
+M24 TabNet,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7121090137973471,8000,4000,327,3673,124,3876,0.525375,0.66049903125,0.14693327342170298,0.08175
+M24 TabNet,kerala_2018,inner_tuned,0.07,fixed repository configuration,see run settings,0.6969783251966648,8000,4000,3937,63,2938,1062,0.624875,0.9021541875,0.7240459770114942,0.98425
+M24 TabNet,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.6969783251966648,8000,4000,3556,444,1135,2865,0.802625,0.9021541875,0.8183178000230124,0.889

@@ -1,0 +1,102 @@
+{
+  "models": {
+    "baseline": {
+      "name": "Original India events",
+      "cutoff": 0.37,
+      "training_rows": 32000,
+      "model_sha256": "8b80b428d6b00b786d72442cd52529ff3bf73a1bf4379ef8a33a949d5f704930",
+      "india_mean_flood_f1": 0.742096524756663
+    },
+    "expanded": {
+      "name": "Expanded India events",
+      "cutoff": 0.33,
+      "training_rows": 38082,
+      "model_sha256": "8618712eaf8e95fd6234412980d5d9afbbff0e05015b275207c0be848edcad4d",
+      "india_mean_flood_f1": 0.749157472872036
+    }
+  },
+  "features": [
+    "elevation",
+    "slope",
+    "aspect_east",
+    "aspect_north",
+    "curvature",
+    "twi",
+    "spi",
+    "distance_to_river",
+    "ndvi",
+    "land_cover",
+    "rainfall",
+    "soil_texture",
+    "hand",
+    "relative_elevation_300m",
+    "relief_300m",
+    "channel_fraction_1km"
+  ],
+  "selection_regions": [
+    "Assam",
+    "Bihar",
+    "Kerala"
+  ],
+  "cutoff_rule": "Maximize average flood F1 over the same original Assam, Bihar and Kerala region holdouts. The larger cutoff breaks ties. Scores strictly above cutoff are called flooded.",
+  "new_sample_rule": "Keep only complete 15-predictor rows then sample equal class counts in each new basin with seed 42. The original training rows use the original preprocessing.",
+  "input_sha256": {
+    "repo/data/processed/flood_dataset.csv": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+    "locked_transfer/sampled/india.csv": "6c4990bdbf3f3a545dd3c97921a0f189c76c0dc65668c64beada5012a04a00ee",
+    "laos_shared/sampled/india.csv": "36973e3904fb65e5e8715799354e6cf9efc068be5432e6981d1b816548f3e936",
+    "rainfall_ablation/results/baseline_holdout_predictions.csv.gz": "70ccb9f5017f671393c5e16131379e212e5b5e01734b7614d20d8625bcb937ff",
+    "india_basin_expansion/samples/saurashtra_2015_labels.csv": "ae3a530d59d7b55daa3fe9b42bfc97f59e98cd4dbea7c331e8c30c8e9eefa3b9",
+    "india_basin_expansion/samples/saurashtra_2015.csv": "9fe893d97a9c4b808184ce73bf2369148d2e221c97a461436723f158a338861d",
+    "india_basin_expansion/samples/saurashtra_2015_features.json": "54bc737638448903f4354a1153fc5edbf82ecb5dc863c0721642aa1b5328d8e6",
+    "india_basin_expansion/samples/saurashtra_2015_labels.json": "da2a2be45bfd36948e9bcc07ccf8a552743f3900d290eda3a24cffe8705272de",
+    "india_basin_expansion/samples/chennai_2015_labels.csv": "deaa75cd3d6cee3179340495f291d2ddd4d8a8cbcc0c878070b623491d1d90f1",
+    "india_basin_expansion/samples/chennai_2015.csv": "a3ba4127c97a1ca91c5fc205b6acec978ae2965b83646cc69f88de1ca053beac",
+    "india_basin_expansion/samples/chennai_2015_features.json": "3b022925d6a9201dce24bcaf2f38d8920d99edc7ae39cc3e27a97b02730e6d2a",
+    "india_basin_expansion/samples/chennai_2015_labels.json": "36ff44b8d839dd9f1aa81a5918a83f8492f44cf72e2682bcb40677fb0610cf28",
+    "india_basin_expansion/samples/odisha_2020_labels.csv": "455bc522b9370c348131d860e6c98cfce27cb321adbec17318e61bef3a7abcdb",
+    "india_basin_expansion/samples/odisha_2020.csv": "58a1363d92427a5e9b1ed6134fa3817ff6af95cb5e02d7c444f19739a4328cd2",
+    "india_basin_expansion/samples/odisha_2020_features.json": "8019aee0f2e4031abc7ab889627f0ebcb50dd6f411a72ea58ae3b38a5f7054a2",
+    "india_basin_expansion/samples/odisha_2020_labels.json": "c30bf9edff3674963388bf533434ce64ef19ceacc7efee1b8720328f367c753b"
+  },
+  "new_basin_samples": [
+    {
+      "event": "saurashtra_2015",
+      "region": "Saurashtra coastal drainage",
+      "dates": "2015-06-24 to 2015-06-29",
+      "points": 1644,
+      "flood_points": 822,
+      "hydrobasins_main_basin": 4050031830,
+      "requested_sample_rows": 3000,
+      "incomplete_covariate_rows": 990,
+      "complete_flood_points": 822,
+      "complete_dry_points": 1188,
+      "nearest_original_point_km": 1260.209997411567
+    },
+    {
+      "event": "chennai_2015",
+      "region": "Chennai coastal drainage",
+      "dates": "2015-11-10 to 2015-12-04",
+      "points": 1500,
+      "flood_points": 750,
+      "hydrobasins_main_basin": 4050028210,
+      "requested_sample_rows": 3000,
+      "incomplete_covariate_rows": 871,
+      "complete_flood_points": 750,
+      "complete_dry_points": 1379,
+      "nearest_original_point_km": 390.3389286101463
+    },
+    {
+      "event": "odisha_2020",
+      "region": "Mahanadi delta",
+      "dates": "2020-05-22 to 2020-05-30",
+      "points": 2938,
+      "flood_points": 1469,
+      "hydrobasins_main_basin": 4050027100,
+      "requested_sample_rows": 3000,
+      "incomplete_covariate_rows": 46,
+      "complete_flood_points": 1469,
+      "complete_dry_points": 1485,
+      "nearest_original_point_km": 552.1003434495084
+    }
+  ]
+}

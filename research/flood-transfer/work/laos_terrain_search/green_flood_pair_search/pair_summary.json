@@ -1,0 +1,110 @@
+{
+  "candidates": 6343,
+  "complete_soil_candidates": 6246,
+  "verified": 694,
+  "pairs": 691,
+  "events": [
+    {
+      "event": "kerala_2018",
+      "candidates": 5938,
+      "reviewed": 2665,
+      "full_A_predictors": 2657,
+      "historical_recurrence_exclusions": 3,
+      "two_acquisitions": 677,
+      "pairs": 674,
+      "radar_scenes": [
+        {
+          "orbit": 165,
+          "day": "2018-08-21",
+          "baseline_days": [
+            "2018-05-17",
+            "2018-05-29",
+            "2018-06-10",
+            "2018-06-22",
+            "2018-07-04",
+            "2018-07-16",
+            "2018-07-28"
+          ],
+          "scene_ids": [
+            "S1A_IW_GRDH_1SDV_20180821T004044_20180821T004109_023337_0289D5_D07A",
+            "S1A_IW_GRDH_1SDV_20180821T004109_20180821T004134_023337_0289D5_B2B2"
+          ]
+        }
+      ],
+      "nearby_dry": 26300,
+      "terrain_compatible_dry": 14290,
+      "verified_dry": 8514
+    },
+    {
+      "event": "kerala_2019",
+      "candidates": 209,
+      "reviewed": 93,
+      "full_A_predictors": 93,
+      "historical_recurrence_exclusions": 0,
+      "two_acquisitions": 17,
+      "pairs": 17,
+      "radar_scenes": [
+        {
+          "orbit": 165,
+          "day": "2019-08-10",
+          "baseline_days": [
+            "2019-05-06",
+            "2019-05-18",
+            "2019-05-30",
+            "2019-06-11",
+            "2019-06-23",
+            "2019-07-05",
+            "2019-07-17"
+          ],
+          "scene_ids": [
+            "S1B_IW_GRDH_1SDV_20190810T003943_20190810T004008_017516_020F12_799A",
+            "S1B_IW_GRDH_1SDV_20190810T004008_20190810T004033_017516_020F12_6623"
+          ]
+        }
+      ],
+      "nearby_dry": 3581,
+      "terrain_compatible_dry": 883,
+      "verified_dry": 571
+    },
+    {
+      "event": "kerala_2021",
+      "candidates": 99,
+      "reviewed": 71,
+      "full_A_predictors": 71,
+      "historical_recurrence_exclusions": 1,
+      "two_acquisitions": 0,
+      "pairs": 0,
+      "radar_scenes": [
+        {
+          "orbit": 165,
+          "day": "2021-10-16",
+          "baseline_days": [
+            "2021-07-12",
+            "2021-07-24",
+            "2021-08-05",
+            "2021-08-17",
+            "2021-08-29",
+            "2021-09-10",
+            "2021-09-22"
+          ],
+          "scene_ids": [
+            "S1A_IW_GRDH_1SDV_20211016T004044_20211016T004109_040137_04C0D4_91DA",
+            "S1A_IW_GRDH_1SDV_20211016T004109_20211016T004134_040137_04C0D4_6F57",
+            "S1A_IW_GRDH_1SDV_20211016T004134_20211016T004157_040137_04C0D4_899C"
+          ]
+        }
+      ],
+      "nearby_dry": 0,
+      "terrain_compatible_dry": 0,
+      "verified_dry": 0
+    }
+  ],
+  "dry_limits": {
+    "elevation": 40,
+    "slope": 3,
+    "hand": 6,
+    "ndvi": 0.1
+  },
+  "dry_maximum_distance_m": 4000,
+  "wet_representative_grid_m": 400
+}

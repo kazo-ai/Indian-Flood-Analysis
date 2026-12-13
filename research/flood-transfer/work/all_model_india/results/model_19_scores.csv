@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M23 Explainable Boosting Machine,assam_2020,inner_tuned,0.06,fixed repository configuration,see run settings,0.7413800029025054,8000,4000,3981,19,2502,1498,0.684875,0.8587674375000001,0.759515405895259,0.99525
+M23 Explainable Boosting Machine,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7413800029025054,8000,4000,3289,711,1042,2958,0.780875,0.8587674375000001,0.7895810827031569,0.82225
+M23 Explainable Boosting Machine,assam_2022,inner_tuned,0.05,fixed repository configuration,see run settings,0.7461044475748899,8000,4000,3936,64,2417,1583,0.689875,0.8467707499999999,0.7603593161402492,0.984
+M23 Explainable Boosting Machine,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7461044475748899,8000,4000,3168,832,953,3047,0.776875,0.8467707499999999,0.7801994828223126,0.792
+M23 Explainable Boosting Machine,bihar_2020,inner_tuned,0.37,fixed repository configuration,see run settings,0.8071321018142829,8000,4000,3314,686,2707,1293,0.575875,0.64083425,0.6614110368226724,0.8285
+M23 Explainable Boosting Machine,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8071321018142829,8000,4000,2697,1303,1849,2151,0.606,0.64083425,0.6311724783524456,0.67425
+M23 Explainable Boosting Machine,kerala_2018,inner_tuned,0.26,fixed repository configuration,see run settings,0.7600212944891928,8000,4000,3035,965,330,3670,0.838125,0.9233709374999999,0.8241683638832314,0.75875
+M23 Explainable Boosting Machine,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7600212944891928,8000,4000,2612,1388,207,3793,0.800625,0.9233709374999999,0.7660947352984309,0.653

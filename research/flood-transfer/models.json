@@ -1,0 +1,96 @@
+{
+  "models": {
+    "A": {
+      "path": "work/river_predictor_trial/results/add.joblib",
+      "sha256": "02ab92f3e636e19fe62bb028cf266e4ebee50f6b2442b5aed71f14575cf313f5",
+      "training_rows": 150000,
+      "predictors": 17,
+      "columns": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km",
+        "low_hand_fraction_1km",
+        "max_log_upstream_area_1km"
+      ],
+      "cutoff": 0.24,
+      "bytes": 657113605
+    },
+    "E": {
+      "path": "work/india_def_150k/results/E.joblib",
+      "sha256": "74a0caafe7af489677c2d842082337b135b0def5587f01689892d17f868235c2",
+      "training_rows": 150000,
+      "predictors": 19,
+      "columns": [
+        "elevation",
+        "slope",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km",
+        "low_hand_fraction_1km",
+        "max_log_upstream_area_1km",
+        "stream_order",
+        "curve_number",
+        "permanent_water_distance_m",
+        "drainage_density_2km",
+        "saturated_conductivity_topsoil_cm_day"
+      ],
+      "cutoff": 0.25,
+      "bytes": 630951788
+    }
+  },
+  "benchmark": {
+    "laos": {
+      "path": "local_data/laos.csv.gz",
+      "rows": 388,
+      "sha256": "539b3461375b5834fda0d8827c10fcd5895cac7d2441792ec0fac6757884c1ca"
+    },
+    "yeoju": {
+      "path": "local_data/yeoju.csv.gz",
+      "rows": 308154,
+      "sha256": "55b84a569e2c4d6a004328445eabca610a63e9c656f3fa6a44057b4f32e9ae63"
+    },
+    "england": {
+      "path": "local_data/england.csv.gz",
+      "rows": 1200,
+      "sha256": "1c53769edde4c467a5516eb5b8ffa27d1f84fa773d4cd5e0e41ae104cb2b737b"
+    },
+    "sao_paulo": {
+      "path": "local_data/sao_paulo.csv.gz",
+      "rows": 366,
+      "sha256": "a6284291b2ee6aa57a949db2b9ce4c0fb975cbfe9ee028b1db75c8322adb651a"
+    }
+  },
+  "reference_metrics": "outputs/india_150k_DEF_12_sites.csv",
+  "versions": {
+    "joblib": "1.6.0",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.8.0"
+  },
+  "training_snapshot": {
+    "path": "local_data/india_150k.csv.gz",
+    "rows": 150000,
+    "sha256": "c149f8b3293240c6702d508889e6b6a6ca08a5cc59dd2accb9c76e1207416a91"
+  }
+}

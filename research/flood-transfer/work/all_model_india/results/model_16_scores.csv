@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M19 GraphSAGE + XGBoost,assam_2020,inner_tuned,0.18,fixed repository configuration,see run settings,0.738100182879888,8000,4000,3888,112,1707,2293,0.772625,0.8917497499999999,0.8104220948410631,0.972
+M19 GraphSAGE + XGBoost,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.738100182879888,8000,4000,3367,633,855,3145,0.814,0.8917497499999999,0.8190221357333982,0.84175
+M19 GraphSAGE + XGBoost,assam_2022,inner_tuned,0.14,fixed repository configuration,see run settings,0.7250314139380717,8000,4000,3788,212,1699,2301,0.761125,0.8720227812500001,0.7985664593654475,0.947
+M19 GraphSAGE + XGBoost,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7250314139380717,8000,4000,3196,804,856,3144,0.7925,0.8720227812500001,0.793840039741679,0.799
+M19 GraphSAGE + XGBoost,bihar_2020,inner_tuned,0.46,fixed repository configuration,see run settings,0.8165209274065601,8000,4000,2466,1534,2345,1655,0.515125,0.5300051875,0.5597548518896833,0.6165
+M19 GraphSAGE + XGBoost,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8165209274065601,8000,4000,2360,1640,2251,1749,0.513625,0.5300051875,0.5481361049819997,0.59
+M19 GraphSAGE + XGBoost,kerala_2018,inner_tuned,0.33,fixed repository configuration,see run settings,0.7700742045321246,8000,4000,3605,395,1217,2783,0.7985,0.8838618437499999,0.817274994332351,0.90125
+M19 GraphSAGE + XGBoost,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7700742045321246,8000,4000,2699,1301,539,3461,0.77,0.8838618437499999,0.7457861287648522,0.67475

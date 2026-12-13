@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+H4 CNN-BiLSTM,assam_2020,inner_tuned,0.24,fixed repository configuration,see run settings,0.6898173842258971,8000,4000,3959,41,3382,618,0.572125,0.68607771875,0.6981747641301472,0.98975
+H4 CNN-BiLSTM,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.6898173842258971,8000,4000,3519,481,2456,1544,0.632875,0.68607771875,0.7055639097744361,0.87975
+H4 CNN-BiLSTM,assam_2022,inner_tuned,0.25,fixed repository configuration,see run settings,0.690369673936857,8000,4000,3937,63,3302,698,0.579375,0.7019000312500001,0.700596138446481,0.98425
+H4 CNN-BiLSTM,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.690369673936857,8000,4000,3157,843,1954,2046,0.650375,0.7019000312500001,0.6930084513225772,0.78925
+H4 CNN-BiLSTM,bihar_2020,inner_tuned,0.27,fixed repository configuration,see run settings,0.6998563807882682,8000,4000,3996,4,3977,23,0.502375,0.46892328125000005,0.6675018792282635,0.999
+H4 CNN-BiLSTM,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.6998563807882682,8000,4000,3892,108,3884,116,0.501,0.46892328125000005,0.6610054347826086,0.973
+H4 CNN-BiLSTM,kerala_2018,inner_tuned,0.28,fixed repository configuration,see run settings,0.708728369916276,8000,4000,3911,89,3104,896,0.600875,0.7966926874999999,0.7101225601452564,0.97775
+H4 CNN-BiLSTM,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.708728369916276,8000,4000,2506,1494,708,3292,0.72475,0.7966926874999999,0.6947601885223177,0.6265

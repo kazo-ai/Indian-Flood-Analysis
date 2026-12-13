@@ -1,0 +1,10 @@
+region,model_key,model,cutoff,cutoff_policy,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall,balanced_accuracy,status,reason
+laos,baseline,15 predictors,0.33,india_locked,388,194,84.0,110.0,4.0,190.0,0.7061855670103093,0.9000690827930704,0.5957446808510638,0.4329896907216495,0.7061855670103092,scored,
+laos,recent,15 + recent 3-day rainfall,0.3,india_locked,388,194,,,,,,,,,,date_unavailable,Published point inventory combines historical sources without a date column.
+yangon,baseline,15 predictors,0.33,india_locked,250,183,156.0,27.0,56.0,11.0,0.668,0.5234483321099421,0.789873417721519,0.8524590163934426,0.5083190604355272,scored,
+yangon,recent,15 + recent 3-day rainfall,0.3,india_locked,250,183,,,,,,,,,,date_unavailable,Table S1 has binary historical labels without an event date.
+yeoju,baseline,15 predictors,0.33,india_locked,308154,154077,143490.0,10587.0,35644.0,118433.0,0.8499743634676168,0.8869426657975579,0.8612560809817202,0.9312876029517708,0.8499743634676169,scored,
+yeoju,recent,15 + recent 3-day rainfall,0.3,india_locked,308154,154077,,,,,,,,,,date_unavailable,Inventory polygons have years 2006 and 2013. Exact flood dates are unavailable in the label archive.
+sylhet,baseline,15 predictors,0.33,india_locked,20000,10000,9983.0,17.0,6634.0,3366.0,0.66745,0.85982683,0.7501221024157493,0.9983,0.66745,scored,
+sylhet,recent,15 + recent 3-day rainfall,0.3,india_locked,20000,10000,9979.0,21.0,6663.0,3337.0,0.6658,0.85394502,0.7491179340890324,0.9979,0.6658,scored,
+sylhet,recent,15 + recent 3-day rainfall,0.33,common_baseline,20000,10000,9960.0,40.0,6427.0,3573.0,0.67665,0.85394502,0.7549171940728389,0.996,0.67665,scored,

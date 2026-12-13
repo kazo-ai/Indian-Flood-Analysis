@@ -1,0 +1,11 @@
+fold,model,train_rows,test_rows,test_flood_rows,accuracy,roc_auc,f1_flood
+1,Random Forest (Mone et al. settings),200,50,37,0.74,0.7879417879417879,0.8311688311688312
+1,Extra Trees (India M21 mapping settings),200,50,37,0.7,0.7245322245322245,0.810126582278481
+2,Random Forest (Mone et al. settings),200,50,37,0.88,0.9168399168399168,0.9230769230769231
+2,Extra Trees (India M21 mapping settings),200,50,37,0.9,0.916839916839917,0.935064935064935
+3,Random Forest (Mone et al. settings),200,50,37,0.76,0.8565488565488566,0.8125
+3,Extra Trees (India M21 mapping settings),200,50,37,0.78,0.8523908523908524,0.8493150684931506
+4,Random Forest (Mone et al. settings),200,50,36,0.82,0.8472222222222223,0.8860759493670886
+4,Extra Trees (India M21 mapping settings),200,50,36,0.8,0.7886904761904762,0.8717948717948718
+5,Random Forest (Mone et al. settings),200,50,36,0.82,0.8273809523809526,0.8767123287671232
+5,Extra Trees (India M21 mapping settings),200,50,36,0.8,0.7767857142857143,0.868421052631579

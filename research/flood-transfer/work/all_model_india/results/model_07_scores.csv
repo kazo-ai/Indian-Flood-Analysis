@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+H6 RF-feature-selection + LGBM,assam_2020,inner_tuned,0.14,fixed repository configuration,see run settings,0.7426462559069144,8000,4000,3917,83,1843,2157,0.75925,0.8945028125000001,0.8026639344262295,0.97925
+H6 RF-feature-selection + LGBM,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7426462559069144,8000,4000,3379,621,869,3131,0.81375,0.8945028125000001,0.8193501454898157,0.84475
+H6 RF-feature-selection + LGBM,assam_2022,inner_tuned,0.25,fixed repository configuration,see run settings,0.7528503624116034,8000,4000,3636,364,1378,2622,0.78225,0.8775874374999999,0.8067450632349679,0.909
+H6 RF-feature-selection + LGBM,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7528503624116034,8000,4000,3196,804,835,3165,0.795125,0.8775874374999999,0.7959158261735774,0.799
+H6 RF-feature-selection + LGBM,bihar_2020,inner_tuned,0.47,fixed repository configuration,see run settings,0.8253237058936597,8000,4000,3495,505,2670,1330,0.603125,0.669861875,0.6876537137235612,0.87375
+H6 RF-feature-selection + LGBM,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8253237058936597,8000,4000,3387,613,2513,1487,0.60925,0.669861875,0.6842424242424242,0.84675
+H6 RF-feature-selection + LGBM,kerala_2018,inner_tuned,0.37,fixed repository configuration,see run settings,0.7808907053306721,8000,4000,3725,275,1593,2407,0.7665,0.88303525,0.7995277956643057,0.93125
+H6 RF-feature-selection + LGBM,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7808907053306721,8000,4000,3290,710,1051,2949,0.779875,0.88303525,0.7888742357031531,0.8225

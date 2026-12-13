@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M15 CNN + Attention,assam_2020,inner_tuned,0.16,fixed repository configuration,see run settings,0.7019254137452027,8000,4000,3991,9,3837,163,0.51925,0.70277221875,0.6748393642204937,0.99775
+M15 CNN + Attention,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7019254137452027,8000,4000,3469,531,2519,1481,0.61875,0.70277221875,0.6946335602723268,0.86725
+M15 CNN + Attention,assam_2022,inner_tuned,0.31,fixed repository configuration,see run settings,0.7146042992500051,8000,4000,3938,62,3546,454,0.549,0.7040372187499999,0.685823754789272,0.9845
+M15 CNN + Attention,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7146042992500051,8000,4000,3415,585,2420,1580,0.624375,0.7040372187499999,0.6944585663446874,0.85375
+M15 CNN + Attention,bihar_2020,inner_tuned,0.32,fixed repository configuration,see run settings,0.7140167600315664,8000,4000,3924,76,3943,57,0.497625,0.44703381249999996,0.6613297379287099,0.981
+M15 CNN + Attention,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7140167600315664,8000,4000,3118,882,3332,668,0.47325,0.44703381249999996,0.5967464114832536,0.7795
+M15 CNN + Attention,kerala_2018,inner_tuned,0.38,fixed repository configuration,see run settings,0.7010376457361184,8000,4000,3556,444,1875,2125,0.710125,0.80060065625,0.7541087901601102,0.889
+M15 CNN + Attention,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7010376457361184,8000,4000,2816,1184,930,3070,0.73575,0.80060065625,0.7270849470694553,0.704

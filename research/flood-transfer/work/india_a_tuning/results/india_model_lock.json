@@ -1,0 +1,82 @@
+{
+  "training_rows": 150000,
+  "predictors": [
+    "elevation",
+    "slope",
+    "aspect_east",
+    "aspect_north",
+    "curvature",
+    "twi",
+    "spi",
+    "distance_to_river",
+    "ndvi",
+    "land_cover",
+    "rainfall",
+    "soil_texture",
+    "hand",
+    "relative_elevation_300m",
+    "relief_300m",
+    "channel_fraction_1km",
+    "low_hand_fraction_1km",
+    "max_log_upstream_area_1km"
+  ],
+  "baseline": {
+    "name": "A - original 17",
+    "columns": [
+      "elevation",
+      "slope",
+      "aspect_east",
+      "aspect_north",
+      "curvature",
+      "twi",
+      "spi",
+      "distance_to_river",
+      "ndvi",
+      "land_cover",
+      "rainfall",
+      "soil_texture",
+      "hand",
+      "relative_elevation_300m",
+      "relief_300m",
+      "channel_fraction_1km",
+      "low_hand_fraction_1km",
+      "max_log_upstream_area_1km"
+    ],
+    "training_rows": 150000,
+    "cutoff": 0.24,
+    "mean_india_auc": 0.7945813359375,
+    "mean_india_f1": 0.7635425706061286,
+    "model_path": "river_predictor_trial/results/add.joblib",
+    "model_sha256": "02ab92f3e636e19fe62bb028cf266e4ebee50f6b2442b5aed71f14575cf313f5"
+  },
+  "india_mean_recall_floor": 0.9484161558446835,
+  "selected": {
+    "rank": 1,
+    "candidate": "leaf5_half",
+    "cutoff": 0.21,
+    "mean_accuracy": 0.7178557204637162,
+    "mean_balanced_accuracy": 0.717855720464,
+    "mean_roc_auc": 0.848038795688,
+    "mean_f1": 0.777536714868,
+    "mean_recall": 0.9502565291374806,
+    "worst_fold_balanced_accuracy": 0.5666249999999999,
+    "floods_caught": 23923,
+    "false_alarms": 13388,
+    "min_samples_leaf": 5,
+    "max_features": 0.5
+  },
+  "final_model": {
+    "cutoff": 0.21,
+    "path": "india_a_tuning/results/A_tuned.joblib",
+    "sha256": "e0e51140202bf53fd7dff17418f60b96a39041969566604ff5f2a6ae0ea1b917",
+    "parameters": {
+      "min_samples_leaf": 5,
+      "max_features": 0.5
+    }
+  },
+  "inputs": {
+    "india_a_tuning/results/india_tuning_design.json": "6a4cab25baa5f1a98e5820d84ae5d35d8e54d7cfd9fdd19ab01d929edee73956",
+    "india_a_tuning/results/india_tuning_ranking.csv": "d42300656c802738c2ff9a4a8926951fe99804dd8e77867acd8ae920dc5470ef",
+    "india_a_tuning/results/india_fold_metrics.csv": "abcc2f075874f4d70cf6c6a6617b04b7497add2c137f656391b8efe45c9e9c15"
+  }
+}

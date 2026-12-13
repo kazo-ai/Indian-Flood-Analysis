@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M16 DNN Ensemble,assam_2020,inner_tuned,0.3,fixed repository configuration,see run settings,0.7789768080959608,8000,4000,3807,193,1636,2364,0.771375,0.8637059999999999,0.8063115535317166,0.95175
+M16 DNN Ensemble,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7789768080959608,8000,4000,3368,632,1054,2946,0.78925,0.8637059999999999,0.7998100213725956,0.842
+M16 DNN Ensemble,assam_2022,inner_tuned,0.09,fixed repository configuration,see run settings,0.757401855280412,8000,4000,3925,75,2161,1839,0.7205,0.8541242499999999,0.7783065635534404,0.98125
+M16 DNN Ensemble,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.757401855280412,8000,4000,3248,752,1016,2984,0.779,0.8541242499999999,0.7860600193610843,0.812
+M16 DNN Ensemble,bihar_2020,inner_tuned,0.39,fixed repository configuration,see run settings,0.8260425272937201,8000,4000,3163,837,2170,1830,0.624125,0.676956625,0.6778099217829208,0.79075
+M16 DNN Ensemble,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8260425272937201,8000,4000,2637,1363,1592,2408,0.630625,0.676956625,0.6409041195771054,0.65925
+M16 DNN Ensemble,kerala_2018,inner_tuned,0.41,fixed repository configuration,see run settings,0.7694945005597446,8000,4000,3259,741,555,3445,0.838,0.9137602499999999,0.8341438443818787,0.81475
+M16 DNN Ensemble,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7694945005597446,8000,4000,3107,893,465,3535,0.83025,0.9137602499999999,0.8206550449022715,0.77675

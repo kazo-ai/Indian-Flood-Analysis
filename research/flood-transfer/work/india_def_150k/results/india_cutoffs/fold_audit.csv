@@ -1,0 +1,9 @@
+region,kind,test_rows,train_rows,additional_rows_excluded,test_events,additional_regions_excluded,main_basin_id,min_training_distance_km
+Assam,original region,16000,122784,11216,"assam_2020, assam_2022","Barak Valley, Lohit–Tinsukia, Upper Brahmaputra–Majuli",,
+Bihar,original region,8000,134784,7216,bihar_2020,"Ganga–Bhagalpur, Ganga–Buxar",,
+Kerala,original region,8000,139934,2066,kerala_2018,Chaliyar–Nilambur,,
+Chennai,urban-area event,1500,148494,6,chennai_2015,Pennar–Nellore,4050028210.0,79.0004694347852
+Vijayawada,urban-area event,2272,143108,4620,budameru_2024,"Ghataprabha–Mudhol, Krishna–Tungabhadra, Panchganga–Kolhapur",4050027940.0,61.923694156479016
+Cauvery,river basin,3334,146666,0,cauvery_2012,,4050028770.0,138.99811001022323
+Godavari,river basin,6210,143790,0,"godavari_2006, wainganga_2022",,4050027780.0,61.923694156479016
+Mahanadi,river basin,5210,144790,0,"middle_mahanadi_2022, odisha_2020",,4050027100.0,50.000388742310996

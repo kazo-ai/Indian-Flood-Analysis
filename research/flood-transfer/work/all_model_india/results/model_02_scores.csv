@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+MLP,assam_2020,inner_tuned,0.19,fixed repository configuration,see run settings,0.7660989749181756,8000,4000,3861,139,1813,2187,0.756,0.8627846250000001,0.798222038453587,0.96525
+MLP,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7660989749181756,8000,4000,3284,716,967,3033,0.789625,0.8627846250000001,0.7960247242758454,0.821
+MLP,assam_2022,inner_tuned,0.07,fixed repository configuration,see run settings,0.7581147827232823,8000,4000,3914,86,2172,1828,0.71775,0.8509425,0.776125322228832,0.9785
+MLP,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7581147827232823,8000,4000,3138,862,943,3057,0.774375,0.8509425,0.7766365548818216,0.7845
+MLP,bihar_2020,inner_tuned,0.35,fixed repository configuration,see run settings,0.8228639744739281,8000,4000,3271,729,2305,1695,0.62075,0.668569375,0.6831662489557226,0.81775
+MLP,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8228639744739281,8000,4000,2508,1492,1545,2455,0.620375,0.668569375,0.6228734633056004,0.627
+MLP,kerala_2018,inner_tuned,0.3,fixed repository configuration,see run settings,0.7659794690228322,8000,4000,3454,546,703,3297,0.843875,0.9063816874999999,0.8468799803849455,0.8635
+MLP,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7659794690228322,8000,4000,3160,840,505,3495,0.831875,0.9063816874999999,0.8245270711024135,0.79

@@ -1,0 +1,782 @@
+{
+  "method": "Mean flood F1 across four India leave-one-event-out predictions",
+  "cutoff_grid": [
+    0.05,
+    0.06,
+    0.07,
+    0.08,
+    0.09,
+    0.1,
+    0.11,
+    0.12,
+    0.13,
+    0.14,
+    0.15,
+    0.16,
+    0.17,
+    0.18,
+    0.19,
+    0.2,
+    0.21,
+    0.22,
+    0.23,
+    0.24,
+    0.25,
+    0.26,
+    0.27,
+    0.28,
+    0.29,
+    0.3,
+    0.31,
+    0.32,
+    0.33,
+    0.34,
+    0.35,
+    0.36,
+    0.37,
+    0.38,
+    0.39,
+    0.4,
+    0.41,
+    0.42,
+    0.43,
+    0.44,
+    0.45,
+    0.46,
+    0.47,
+    0.48,
+    0.49,
+    0.5,
+    0.51,
+    0.52,
+    0.53,
+    0.54,
+    0.55,
+    0.56,
+    0.57,
+    0.58,
+    0.59,
+    0.6,
+    0.61,
+    0.62,
+    0.63,
+    0.64,
+    0.65,
+    0.66,
+    0.67,
+    0.68,
+    0.69,
+    0.7,
+    0.71,
+    0.72,
+    0.73,
+    0.74,
+    0.75,
+    0.76,
+    0.77,
+    0.78,
+    0.79,
+    0.8,
+    0.81,
+    0.82,
+    0.83,
+    0.84,
+    0.85,
+    0.86,
+    0.87,
+    0.88,
+    0.89,
+    0.9,
+    0.91,
+    0.92,
+    0.93,
+    0.94,
+    0.95
+  ],
+  "version": "1.8.0",
+  "source_sha256": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+  "india_base_sha256": "36973e3904fb65e5e8715799354e6cf9efc068be5432e6981d1b816548f3e936",
+  "india_added_sha256": "6c4990bdbf3f3a545dd3c97921a0f189c76c0dc65668c64beada5012a04a00ee",
+  "fit": {
+    "selected": {
+      "size": 15,
+      "min_samples_leaf": 1,
+      "cutoff": 0.26,
+      "mean": {
+        "accuracy": 0.7843125,
+        "roc_auc": 0.848780234375,
+        "f1": 0.830427624279721,
+        "recall": 0.934875
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3758,
+          "missed_flood": 242,
+          "false_alarms": 250,
+          "true_negatives": 3750,
+          "accuracy": 0.9385,
+          "roc_auc": 0.9296914687500002,
+          "f1": 0.9385614385614386,
+          "recall": 0.9395
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3605,
+          "missed_flood": 395,
+          "false_alarms": 239,
+          "true_negatives": 3761,
+          "accuracy": 0.92075,
+          "roc_auc": 0.9302935000000001,
+          "f1": 0.9191738908720041,
+          "recall": 0.90125
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3971,
+          "missed_flood": 29,
+          "false_alarms": 3835,
+          "true_negatives": 165,
+          "accuracy": 0.517,
+          "roc_auc": 0.64712603125,
+          "f1": 0.67270879213959,
+          "recall": 0.99275
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3624,
+          "missed_flood": 376,
+          "false_alarms": 1536,
+          "true_negatives": 2464,
+          "accuracy": 0.761,
+          "roc_auc": 0.8880099375,
+          "f1": 0.7912663755458516,
+          "recall": 0.906
+        }
+      },
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km"
+      ],
+      "model_sha256": "8b80b428d6b00b786d72442cd52529ff3bf73a1bf4379ef8a33a949d5f704930"
+    },
+    "comparison": {
+      "size": 11,
+      "min_samples_leaf": 1,
+      "cutoff": 0.16,
+      "mean": {
+        "accuracy": 0.73996875,
+        "roc_auc": 0.8070607421875,
+        "f1": 0.8094687340786824,
+        "recall": 0.957
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3786,
+          "missed_flood": 214,
+          "false_alarms": 250,
+          "true_negatives": 3750,
+          "accuracy": 0.942,
+          "roc_auc": 0.9294279687500001,
+          "f1": 0.9422598307615729,
+          "recall": 0.9465
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3688,
+          "missed_flood": 312,
+          "false_alarms": 242,
+          "true_negatives": 3758,
+          "accuracy": 0.93075,
+          "roc_auc": 0.93023215625,
+          "f1": 0.9301387137452711,
+          "recall": 0.922
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3988,
+          "missed_flood": 12,
+          "false_alarms": 3944,
+          "true_negatives": 56,
+          "accuracy": 0.5055,
+          "roc_auc": 0.5769166562499999,
+          "f1": 0.6684545759302716,
+          "recall": 0.997
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3850,
+          "missed_flood": 150,
+          "false_alarms": 3197,
+          "true_negatives": 803,
+          "accuracy": 0.581625,
+          "roc_auc": 0.7916661875,
+          "f1": 0.6970218158776138,
+          "recall": 0.9625
+        }
+      },
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture"
+      ],
+      "model_sha256": "03d8b430d07c6d81ed4c02e77dcb53fdf9787da4677fbbea29842b7689897af3"
+    }
+  },
+  "ranking": [
+    {
+      "size": 15,
+      "min_samples_leaf": 1,
+      "cutoff": 0.26,
+      "mean": {
+        "accuracy": 0.7843125,
+        "roc_auc": 0.848780234375,
+        "f1": 0.830427624279721,
+        "recall": 0.934875
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3758,
+          "missed_flood": 242,
+          "false_alarms": 250,
+          "true_negatives": 3750,
+          "accuracy": 0.9385,
+          "roc_auc": 0.9296914687500002,
+          "f1": 0.9385614385614386,
+          "recall": 0.9395
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3605,
+          "missed_flood": 395,
+          "false_alarms": 239,
+          "true_negatives": 3761,
+          "accuracy": 0.92075,
+          "roc_auc": 0.9302935000000001,
+          "f1": 0.9191738908720041,
+          "recall": 0.90125
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3971,
+          "missed_flood": 29,
+          "false_alarms": 3835,
+          "true_negatives": 165,
+          "accuracy": 0.517,
+          "roc_auc": 0.64712603125,
+          "f1": 0.67270879213959,
+          "recall": 0.99275
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3624,
+          "missed_flood": 376,
+          "false_alarms": 1536,
+          "true_negatives": 2464,
+          "accuracy": 0.761,
+          "roc_auc": 0.8880099375,
+          "f1": 0.7912663755458516,
+          "recall": 0.906
+        }
+      },
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture",
+        "hand",
+        "relative_elevation_300m",
+        "relief_300m",
+        "channel_fraction_1km"
+      ],
+      "model_sha256": "8b80b428d6b00b786d72442cd52529ff3bf73a1bf4379ef8a33a949d5f704930"
+    },
+    {
+      "size": 11,
+      "min_samples_leaf": 1,
+      "cutoff": 0.16,
+      "mean": {
+        "accuracy": 0.73996875,
+        "roc_auc": 0.8070607421875,
+        "f1": 0.8094687340786824,
+        "recall": 0.957
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3786,
+          "missed_flood": 214,
+          "false_alarms": 250,
+          "true_negatives": 3750,
+          "accuracy": 0.942,
+          "roc_auc": 0.9294279687500001,
+          "f1": 0.9422598307615729,
+          "recall": 0.9465
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3688,
+          "missed_flood": 312,
+          "false_alarms": 242,
+          "true_negatives": 3758,
+          "accuracy": 0.93075,
+          "roc_auc": 0.93023215625,
+          "f1": 0.9301387137452711,
+          "recall": 0.922
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3988,
+          "missed_flood": 12,
+          "false_alarms": 3944,
+          "true_negatives": 56,
+          "accuracy": 0.5055,
+          "roc_auc": 0.5769166562499999,
+          "f1": 0.6684545759302716,
+          "recall": 0.997
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3850,
+          "missed_flood": 150,
+          "false_alarms": 3197,
+          "true_negatives": 803,
+          "accuracy": 0.581625,
+          "roc_auc": 0.7916661875,
+          "f1": 0.6970218158776138,
+          "recall": 0.9625
+        }
+      },
+      "features": [
+        "elevation",
+        "slope",
+        "aspect_east",
+        "aspect_north",
+        "curvature",
+        "twi",
+        "spi",
+        "distance_to_river",
+        "ndvi",
+        "land_cover",
+        "rainfall",
+        "soil_texture"
+      ],
+      "model_sha256": "03d8b430d07c6d81ed4c02e77dcb53fdf9787da4677fbbea29842b7689897af3"
+    },
+    {
+      "size": 7,
+      "min_samples_leaf": 1,
+      "cutoff": 0.05,
+      "mean": {
+        "accuracy": 0.7240624999999999,
+        "roc_auc": 0.7750990546875001,
+        "f1": 0.8047739801515261,
+        "recall": 0.9696250000000001
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3794,
+          "missed_flood": 206,
+          "false_alarms": 256,
+          "true_negatives": 3744,
+          "accuracy": 0.94225,
+          "roc_auc": 0.9293736875,
+          "f1": 0.9426086956521739,
+          "recall": 0.9485
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3760,
+          "missed_flood": 240,
+          "false_alarms": 255,
+          "true_negatives": 3745,
+          "accuracy": 0.938125,
+          "roc_auc": 0.9296581249999999,
+          "f1": 0.9382407985028073,
+          "recall": 0.94
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3993,
+          "missed_flood": 7,
+          "false_alarms": 3989,
+          "true_negatives": 11,
+          "accuracy": 0.5005,
+          "roc_auc": 0.5542351875,
+          "f1": 0.6664997496244367,
+          "recall": 0.99825
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3967,
+          "missed_flood": 33,
+          "false_alarms": 3844,
+          "true_negatives": 156,
+          "accuracy": 0.515375,
+          "roc_auc": 0.68712921875,
+          "f1": 0.671746676826687,
+          "recall": 0.99175
+        }
+      }
+    },
+    {
+      "size": 15,
+      "min_samples_leaf": 10,
+      "cutoff": 0.42,
+      "mean": {
+        "accuracy": 0.71184375,
+        "roc_auc": 0.77990634375,
+        "f1": 0.7533773502816064,
+        "recall": 0.860125
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3679,
+          "missed_flood": 321,
+          "false_alarms": 1599,
+          "true_negatives": 2401,
+          "accuracy": 0.76,
+          "roc_auc": 0.8461059999999999,
+          "f1": 0.7930588488898469,
+          "recall": 0.91975
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3496,
+          "missed_flood": 504,
+          "false_alarms": 1576,
+          "true_negatives": 2424,
+          "accuracy": 0.74,
+          "roc_auc": 0.8257116250000001,
+          "f1": 0.7707231040564374,
+          "recall": 0.874
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3878,
+          "missed_flood": 122,
+          "false_alarms": 3416,
+          "true_negatives": 584,
+          "accuracy": 0.55775,
+          "roc_auc": 0.6012485624999999,
+          "f1": 0.6867363201700017,
+          "recall": 0.9695
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 2709,
+          "missed_flood": 1291,
+          "false_alarms": 392,
+          "true_negatives": 3608,
+          "accuracy": 0.789625,
+          "roc_auc": 0.8465591875000001,
+          "f1": 0.7629911280101395,
+          "recall": 0.67725
+        }
+      }
+    },
+    {
+      "size": 11,
+      "min_samples_leaf": 10,
+      "cutoff": 0.41,
+      "mean": {
+        "accuracy": 0.674625,
+        "roc_auc": 0.730157671875,
+        "f1": 0.717022711104926,
+        "recall": 0.826
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3691,
+          "missed_flood": 309,
+          "false_alarms": 1865,
+          "true_negatives": 2135,
+          "accuracy": 0.72825,
+          "roc_auc": 0.8224193750000001,
+          "f1": 0.7724989535370448,
+          "recall": 0.92275
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3459,
+          "missed_flood": 541,
+          "false_alarms": 1811,
+          "true_negatives": 2189,
+          "accuracy": 0.706,
+          "roc_auc": 0.79315775,
+          "f1": 0.7462783171521036,
+          "recall": 0.86475
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3674,
+          "missed_flood": 326,
+          "false_alarms": 3316,
+          "true_negatives": 684,
+          "accuracy": 0.54475,
+          "roc_auc": 0.5481751250000001,
+          "f1": 0.6686078252957234,
+          "recall": 0.9185
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 2392,
+          "missed_flood": 1608,
+          "false_alarms": 636,
+          "true_negatives": 3364,
+          "accuracy": 0.7195,
+          "roc_auc": 0.7568784375,
+          "f1": 0.6807057484348321,
+          "recall": 0.598
+        }
+      }
+    },
+    {
+      "size": 2,
+      "min_samples_leaf": 1,
+      "cutoff": 0.22,
+      "mean": {
+        "accuracy": 0.5840624999999999,
+        "roc_auc": 0.6615766328125,
+        "f1": 0.6987852613206673,
+        "recall": 0.9611250000000001
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3904,
+          "missed_flood": 96,
+          "false_alarms": 2863,
+          "true_negatives": 1137,
+          "accuracy": 0.630125,
+          "roc_auc": 0.7497589375,
+          "f1": 0.7251787870344572,
+          "recall": 0.976
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3794,
+          "missed_flood": 206,
+          "false_alarms": 2704,
+          "true_negatives": 1296,
+          "accuracy": 0.63625,
+          "roc_auc": 0.7179172812500001,
+          "f1": 0.7228043436845113,
+          "recall": 0.9485
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3742,
+          "missed_flood": 258,
+          "false_alarms": 3594,
+          "true_negatives": 406,
+          "accuracy": 0.5185,
+          "roc_auc": 0.5285291249999999,
+          "f1": 0.660197600564573,
+          "recall": 0.9355
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3938,
+          "missed_flood": 62,
+          "false_alarms": 3527,
+          "true_negatives": 473,
+          "accuracy": 0.551375,
+          "roc_auc": 0.6501011875,
+          "f1": 0.6869603139991278,
+          "recall": 0.9845
+        }
+      }
+    },
+    {
+      "size": 2,
+      "min_samples_leaf": 10,
+      "cutoff": 0.35,
+      "mean": {
+        "accuracy": 0.5860937500000001,
+        "roc_auc": 0.682293671875,
+        "f1": 0.6964768900002437,
+        "recall": 0.9458125000000001
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3814,
+          "missed_flood": 186,
+          "false_alarms": 2752,
+          "true_negatives": 1248,
+          "accuracy": 0.63275,
+          "roc_auc": 0.7445641875,
+          "f1": 0.7219382926367595,
+          "recall": 0.9535
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3701,
+          "missed_flood": 299,
+          "false_alarms": 2596,
+          "true_negatives": 1404,
+          "accuracy": 0.638125,
+          "roc_auc": 0.7136194687499999,
+          "f1": 0.7188501505292804,
+          "recall": 0.92525
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3680,
+          "missed_flood": 320,
+          "false_alarms": 3517,
+          "true_negatives": 483,
+          "accuracy": 0.520375,
+          "roc_auc": 0.53244334375,
+          "f1": 0.6573189247119764,
+          "recall": 0.92
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3938,
+          "missed_flood": 62,
+          "false_alarms": 3513,
+          "true_negatives": 487,
+          "accuracy": 0.553125,
+          "roc_auc": 0.7385476875,
+          "f1": 0.6878001921229587,
+          "recall": 0.9845
+        }
+      }
+    },
+    {
+      "size": 7,
+      "min_samples_leaf": 10,
+      "cutoff": 0.4,
+      "mean": {
+        "accuracy": 0.59465625,
+        "roc_auc": 0.7069715546875,
+        "f1": 0.6952553636758636,
+        "recall": 0.9213125
+      },
+      "by_event": {
+        "assam_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3553,
+          "missed_flood": 447,
+          "false_alarms": 2512,
+          "true_negatives": 1488,
+          "accuracy": 0.630125,
+          "roc_auc": 0.72194975,
+          "f1": 0.7060109289617487,
+          "recall": 0.88825
+        },
+        "assam_2022": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3583,
+          "missed_flood": 417,
+          "false_alarms": 2416,
+          "true_negatives": 1584,
+          "accuracy": 0.645875,
+          "roc_auc": 0.74114584375,
+          "f1": 0.7166716671667167,
+          "recall": 0.89575
+        },
+        "bihar_2020": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3664,
+          "missed_flood": 336,
+          "false_alarms": 3416,
+          "true_negatives": 584,
+          "accuracy": 0.531,
+          "roc_auc": 0.5876510625,
+          "f1": 0.6613718411552346,
+          "recall": 0.916
+        },
+        "kerala_2018": {
+          "n": 8000,
+          "actual_flood": 4000,
+          "caught_flood": 3941,
+          "missed_flood": 59,
+          "false_alarms": 3368,
+          "true_negatives": 632,
+          "accuracy": 0.571625,
+          "roc_auc": 0.7771395625000002,
+          "f1": 0.6969670174197542,
+          "recall": 0.98525
+        }
+      }
+    }
+  ]
+}

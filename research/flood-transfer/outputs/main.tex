@@ -1,0 +1,187 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{url}
+
+% Confirm funding before adding the IEEE footnote.
+% TODO: Confirm the venue page limit and review/anonymization requirements.
+\title{Spatial and Event Generalization in Flood Susceptibility Mapping Across Four Indian Flood Events}
+
+\author{
+\IEEEauthorblockN{Aindrayan Mitra}
+\IEEEauthorblockA{\textit{TODO: Department and institution}\\
+TODO: City and country\\
+TODO: Email or ORCID}
+\and
+\IEEEauthorblockN{Sagarika Chowdhury}
+\IEEEauthorblockA{\textit{TODO: Department and institution}\\
+TODO: City and country\\
+TODO: Email or ORCID}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Flood susceptibility models can give different estimates of predictive skill when evaluated on new locations and on new events. We compare both evaluation designs for four historical floods in Assam, Bihar, and Kerala, India. Flood labels were derived from Sentinel-1 radar backscatter changes. The benchmark contains 32,000 stratified samples represented by 21 terrain, hydrological, rainfall, vegetation, soil, and land-cover predictors. Repository outputs cover 26 model configurations evaluated using three spatial folds and four event-held-out folds. The archived leaderboards place a soft-voting ensemble first for spatial blocks and Extra Trees first for held-out events by area under the receiver operating characteristic curve. These rankings remain provisional because the repository reports differing scores for Extra Trees and includes two reduced model configurations. Performance measures agreement with radar-derived labels within the sampled domain. Against logistic regression, the archived Extra Trees gains are concentrated in the two Assam holdouts, which share many sampled locations across years. This distinction matters when choosing a model for a repeat event in a familiar area or an event in an unsampled region.
+\end{abstract}
+
+\begin{IEEEkeywords}
+flood susceptibility, Sentinel-1, spatial cross-validation, event-held-out validation, Extra Trees, weak labels
+\end{IEEEkeywords}
+
+\section{Introduction}
+Satellite observations make it possible to compare inundation across flood events over large areas \cite{tellman}. In India, studies of the Brahmaputra in Assam, the Kosi megafan in Bihar, and the August 2018 rainfall extreme in Kerala document different geographic and hydrometeorological settings \cite{assam,bihar,kerala}. A model evaluated using nearby samples from a single event can benefit from shared terrain, land cover, or rainfall. Its performance may change when the evaluation withholds a geographic block or a whole event \cite{roberts,valavi}.
+
+A team choosing a model for retrospective flood mapping needs to know whether gains measured on held-out locations persist when the model is applied to a different event. We examine this model-selection problem using the Indian Flood Analysis repository \cite{repo}. Spatial blocking asks how well models discriminate among samples in withheld cells while training can include other cells from the same events. Event holdout asks how well they discriminate among samples from an excluded event while training can include the same region in a different year. The study reports these questions separately, compares model rankings, and examines which predictor families the mapping model relies on. Here susceptibility means a relative score under the observed event conditions and the radar-defined sampling domain.
+
+\section{Literature Review}
+\subsection{Flood inventories from satellite imagery}
+Automated radar workflows delineate open water using backscatter thresholds and scene processing \cite{martinis,twele}. Sen1Floods11 and MMFlood provide benchmarks for learning and evaluating flood delineation from satellite data \cite{sen1floods,mmflood}. WorldFloods addresses mapping across diverse events using optical imagery \cite{worldfloods}, and FloodNet combines radar, elevation, and surface-water information for image segmentation \cite{floodnet}. These studies inform the construction and validation of flood inventories. Our supervised target comes from a rule-based radar inventory, and the benchmark evaluates how well environmental predictors reproduce those weak labels.
+
+\subsection{Regional susceptibility and transfer}
+Halder et al.\ combined a radar change inventory with terrain and other conditioning factors for ensemble susceptibility modelling in Malda \cite{halder}. In Kerala, Paitonpatrick and Dar examined the Alappuzha coastal lowland using a multi-criteria approach and, in a separate study, combined a multi-event radar inventory with spatial and unique-location validation \cite{alappuzhamcda,alappuzha}. We extend this line of inquiry by comparing spatial-block and event-held-out rankings within a benchmark spanning four event windows in three states. Each split design reflects its own prediction task. Spatial cross-validation estimates predictive performance under a specified partition, while independent sampling is needed to estimate map accuracy over a target area \cite{wadoux}. Predictor-space coverage also affects where cross-validation results can reasonably be applied \cite{meyer}.
+
+\section{Methodology}
+\subsection{Study windows and radar inventory}
+The analysis uses rectangular study windows within three states (Fig.~\ref{fig:study_windows} and Table~\ref{tab:events}). The longitude and latitude ranges in degrees are 90.0--92.5 and 26.0--27.0 for Assam, 85.0--87.8 and 25.6--26.6 for Bihar, and 76.2--77.0 and 9.0--10.5 for Kerala. Processing was implemented in Google Earth Engine \cite{gee}. The extraction script selects Sentinel-1 Ground Range Detected imagery in Interferometric Wide mode with VV and VH available \cite{sentinel}. It constructs pre-event and event median composites and applies a focal median filter with a 30\,m radius. A pixel is labelled positive when event VV is below $-15$\,dB and its change from the pre-event composite is below $-3$\,dB. The eligible domain has valid radar observations in both windows, pre-event VV of at least $-15$\,dB, JRC Global Surface Water v1.4 occurrence below 50\% \cite{jrc_v14}, slope at most $8^\circ$, and height above nearest drainage at most 30\,m \cite{pekel,hand}. Eligible pixels that fail the positive rule receive a negative label.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/study_windows.pdf}
+\caption{Configured rectangular study windows. The Assam 2020 and 2022 events use the same footprint. Land outline from Natural Earth, 1:50 million.}
+\label{fig:study_windows}
+\end{figure}
+
+\begin{table}[t]
+\caption{Configured event study windows}
+\label{tab:events}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\hline
+Event & Pre-event dates & Event dates\\
+\hline
+Kerala 2018 & 01 Jan--28 Feb & 08--22 Aug\\
+Assam 2020 & 15 May--15 Jun & 30 Jun--18 Jul\\
+Bihar 2020 & 15 May--15 Jun & 30 Jun--18 Jul\\
+Assam 2022 & 01--30 Apr & 16--28 Jun\\
+\hline
+\end{tabular}
+\par\smallskip
+\raggedright Dates are in the indicated year. The Earth Engine date filters exclude the end date. Both Assam events use the same bounding box.
+\end{table}
+
+\subsection{Predictors and sample construction}
+The sample combines 13 numeric predictors with eight binary land-cover indicators (Table~\ref{tab:features}). The terrain layers include a Laplacian-derived curvature proxy. The implemented topographic wetness index uses the logarithm of specific contributing area divided by the tangent of slope, with lower bounds on contributing area and the slope term \cite{twi}. Drainage cells are defined using at least 10\,km$^2$ of upstream area, and the distance search extends to 5\,km. All 32,000 river-distance values in the checked-in processed dataset match the corrected distance tables when joined via the raw event row identifiers. The input snapshot used for each archived evaluation remains unconfirmed. Event rainfall features summarize the observed event window, and antecedent rainfall sums the preceding 30 days. The median normalized difference vegetation index (NDVI) uses the preceding 60 days.
+
+Each event contributes 4,000 positive and 4,000 negative samples drawn at a nominal extraction scale of 30\,m with seed 42. The repository cleaning report records 32,000 observations across 121 spatial blocks and zero removals for missing, impossible, or duplicate values. Extraction at 30\,m does not increase the native information content of coarser CHIRPS rainfall or other input products.
+
+\begin{table}[t]
+\caption{Predictors and source products}
+\label{tab:features}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.30\columnwidth}p{0.64\columnwidth}@{}}
+\hline
+Source & Predictor columns\\
+\hline
+SRTM \cite{srtm} & Elevation, slope, curvature proxy\\
+MERIT Hydro and SRTM \cite{merit,srtm} & Wetness index, height above nearest drainage, river distance\\
+CHIRPS \cite{chirps} & Event total, maximum daily and three-day totals, 30-day antecedent rainfall\\
+MOD13Q1 v061 \cite{modis} & Pre-event NDVI\\
+OpenLandMap v02 \cite{clay,sand} & Surface clay and sand fractions\\
+ESA WorldCover 2021 \cite{worldcover} & Bare, built-up, cropland, grassland, shrubland, tree cover, water, wetland\\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Models and evaluation}
+The comparative outputs cover 26 configurations, including linear, tree-based, neural, and hybrid models. Relevant estimators include Random Forest, XGBoost, CatBoost, and TabNet \cite{rf,xgb,catboost,tabnet}. H2 soft voting combines Random Forest, XGBoost, and a multilayer perceptron. M21 uses Extremely Randomized Trees \cite{trees}. The mapping configuration uses 400 trees, square-root feature subsampling, balanced class weights, median imputation in the pipeline, and seed 42. The archived CNN-BiLSTM (H4) and TabNet (M24) entries are explicitly marked as reduced configurations. The main runner also offers fast and full settings that change training budgets for several models, including M21.
+
+For spatial validation, samples share a group if they fall in the same $0.25^\circ \times 0.25^\circ$ longitude--latitude cell, including across event years. The implementation uses three shuffled stratified group folds. For event validation, leave-one-group-out excludes one of the four events at a time. The implementation checks group disjointness in each fold \cite{sklearn,repo}. Adjacent cells can fall on opposite sides of the spatial split. In the checked-in dataset, the two Assam years share all 40 occupied spatial cells and 5,823 of their 8,000 sampled coordinate pairs per year (72.8\%). Each Assam holdout therefore contains many locations also sampled in a training year. The Bihar and Kerala holdouts have no occupied-cell overlap with their respective training events in this dataset.
+
+Performance is summarized by the unweighted mean of fold metrics. The primary metric is area under the receiver operating characteristic curve (ROC-AUC) \cite{auc}. At a score threshold of 0.5, the evaluation also records F1, intersection over union (IoU), precision, recall, and accuracy. AUC measures discrimination, and precision depends on the prevalence in the evaluated sample \cite{pr}.
+
+\subsection{Interpretability and raster workflow}
+Individual permutation importance measures the decline in held-out AUC following feature shuffling. Grouped permutation uses the same row permutation for all columns in a feature family to preserve their within-group combinations. The project also records land-cover ablation and threshold and hyperparameter sensitivity analyses. Correlated predictors can affect how predictive importance is allocated \cite{conditional}.
+
+The mapping script refits M21 on all available rows, then scores valid raster cells. The export configuration uses a nominal 90\,m grid in WGS~84 UTM zones 46N (Assam), 45N (Bihar), and 43N (Kerala), with NoData coded as $-9999$ in the score raster. The repository includes scripts to check raster band order, dimensions, CRS, score range, and NoData. It also includes a Streamlit dashboard for exploratory diagnostics.
+% TODO: Add final, run-linked study-area/inventory and four-event score maps.
+% TODO: Archive the final GeoTIFFs, grid metadata, and validation logs.
+
+\section{Results and Discussion}
+\subsection{Provisional benchmark and run discrepancy}
+Table~\ref{tab:results} gives descriptive results from the combined leaderboards. H2 ranks first by mean spatial ROC-AUC. M25 and M22 are within 0.0003 AUC of H2 in that table, so the lead offers limited evidence for preferring one of these configurations. M21 ranks first by event-held-out AUC. Its archived event-fold AUCs are 0.9019 (Assam 2020), 0.8986 (Assam 2022), 0.7022 (Bihar 2020), and 0.9665 (Kerala 2018). Figure~\ref{fig:event_comparison} shows where the advantage over logistic regression occurs. The archived M21 gains are 0.0414 and 0.0228 in Assam 2020 and 2022, and 0.0021 in Bihar. Logistic regression is ahead by 0.0006 in Kerala. Variation across events exceeds these within-event differences. The archived results leave open whether the more complex model offers a reliable gain in previously unsampled regions. With one Bihar event, the results cannot distinguish regional effects from event-specific differences in predictors, observation windows, or inventory quality.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/event_auc_comparison.pdf}
+\caption{Provisional ROC-AUC by held-out event for logistic regression, H2 Soft-Voting, and M21 Extra Trees. Each point is a single fold from the repository's main per-fold CSV \cite{repo}. Scores measure agreement with the radar-derived labels.}
+\label{fig:event_comparison}
+\end{figure}
+
+\begin{table}[t]
+\caption{Provisional combined leaderboard metrics}
+\label{tab:results}
+\centering
+\footnotesize
+\begin{tabular}{@{}llrrr@{}}
+\hline
+Split & Model & ROC-AUC & F1 & IoU\\
+\hline
+Spatial & H2 Soft-Voting & 0.9125 & 0.8398 & 0.7238\\
+Spatial & M21 Extra Trees & 0.9086 & 0.8368 & 0.7194\\
+Spatial & Logistic regression & 0.8918 & 0.8212 & 0.6967\\
+Event & M21 Extra Trees & 0.8673 & 0.8178 & 0.7020\\
+Event & Random Forest & 0.8582 & 0.8009 & 0.6815\\
+Event & H2 Soft-Voting & 0.8579 & 0.7898 & 0.6617\\
+Event & Logistic regression & 0.8509 & 0.7952 & 0.6777\\
+\hline
+\end{tabular}
+\par\smallskip
+\raggedright Fold means from the archived combined spatial and event CSVs \cite{repo}. Values represent agreement with radar-derived labels.
+\end{table}
+
+The rounded M21 means in the README (0.9072 spatial and 0.8656 event) agree with the separate summary files. The combined CSVs give 0.9086 and 0.8673 for M21. The merged spatial-versus-event CSV also gives H2 a spatial AUC of 0.9116, compared with 0.9125 in the combined spatial CSV. These files document distinct score sets. The snapshot does not establish what changed between their evaluations. The current runner resumes completed folds by model, protocol, and fold number without verifying input hashes or training settings. Final comparative estimates require a common corrected dataset, archived fold assignments, comparable training budgets, and run manifests linking the metrics to inputs and code. Comparing many specifications on the same evaluation folds also introduces model-selection uncertainty \cite{cawley}.
+% Audit files from the cited commit:
+% README.md; outputs/summary_block_latest.csv; outputs/summary_event_latest.csv;
+% outputs/spatial_vs_event_leaderboard.csv;
+% outputs/final_evaluation/combined_block_leaderboard.csv;
+% outputs/final_evaluation/combined_event_leaderboard.csv;
+% outputs/final_evaluation/results_per_fold.csv.
+% TODO: Replace this subsection and table with reconciled run-linked results.
+% TODO: Add comparable paired fold scores and out-of-fold predictions.
+
+\subsection{Predictor reliance and map interpretation}
+The archived importance summaries place land cover first among feature groups for M21 under both split designs. Joint shuffling reduces mean AUC by 0.226 on spatial folds and 0.209 on event folds. In the separate archived spatial ablation, mean AUC falls from 0.9086 with all predictors to 0.8693 without land cover. These outputs suggest that land cover helps reproduce the constructed labels. Differences in radar observability across cover classes, association with terrain, and use of a common land-cover product across years could all contribute to this reliance.
+
+% Audit sources: outputs/interpretability/m21_group_permutation_importance_
+% {block,event}_summary.csv and m21_predictor_sensitivity.csv.
+The repository's exploratory maps show scores from the full-data fit within the eligible mask. The final inventory and score maps require verified raster metadata and independent reference observations to quantify map accuracy.
+
+\section{Limitations}
+The radar rule preferentially detects open water and can miss inundation in dense vegetation or built environments. Terrain and existing-water masks restrict inference, and conditioning on slope and height above drainage also constrains the range of those predictors. Labels and evaluation metrics reflect the same radar inventory. Balanced sampling changes the class prior, and the classifier scores have no independently established calibration for landscape flood prevalence \cite{calibration}. Event-window rainfall is available retrospectively. WorldCover 2021 postdates three events and predates Assam 2022. The surface-water occurrence mask aggregates observations through 2021 \cite{jrc_v14}, so it incorporates later information for the 2018 and 2020 events. Spatial folds lack a buffer, and the repeated Assam locations limit claims about geographic transfer. Four events provide limited evidence about transfer across India. Ranking differences should be interpreted in light of the unresolved run provenance and differing model budgets.
+
+\section{Future Scope}
+Repeat the comparison on a versioned dataset with fixed fold memberships and comparable training budgets. Use group-aware inner tuning or an external development set, report paired event-level differences, and quantify their uncertainty with additional independent events. A leave-region-out experiment that holds out both Assam years together, combined with buffered spatial folds, would test stronger geographic separation. Compare the ranking against logistic regression under each protocol. Match satellite acquisitions to independent, time-aligned reference extents and report performance by terrain and land-cover stratum. A prospective experiment would require predictors available before the forecast cutoff and calibration on data representative of the intended domain. Document raster alignment, mask coverage, and areas where predictor combinations fall outside the training range.
+
+\section{Ethical Considerations}
+The analysis uses remotely sensed environmental layers and geospatial samples. Maps intended for sharing should indicate the observation window, excluded areas, and uncertainty. A low score or masked cell should never be interpreted as evidence of safety for evacuation, zoning, or aid allocation. Operational use would require independent evaluation and interpretation by the appropriate authorities.
+
+\section{Conclusion}
+This study compares spatial and event-held-out validation for a four-event Indian flood susceptibility benchmark. The archived outputs identify different leading configurations under the two designs. Extra Trees improves over logistic regression mainly on the two Assam years, whose samples overlap geographically. In the geographically disjoint Bihar and Kerala folds their AUCs are nearly equal. The results measure how well models reproduce radar-derived weak labels under specific sampling and validation conditions. Reconciling the evaluation runs and validating the inventory independently are prerequisites for final comparative and map-accuracy claims.
+
+\section*{Data and Code Availability}
+The repository snapshot in \cite{repo} contains processing and evaluation scripts, the sampled dataset, fold summaries, and exploratory figures. The final evaluation manifest, trained mapping artifact, and raster verification package are pending confirmation.
+% TODO: Confirm data redistribution terms and archive the final artifact set.
+% TODO: Confirm funding, competing interests, and author contributions.
+
+% TODO: Confirm the disclosure against conference policy.
+\section*{Acknowledgment}
+OpenAI Codex assisted with drafting and revising the manuscript, checking reference metadata, and creating Figs.~\ref{fig:study_windows} and~\ref{fig:event_comparison} from the project configuration and archived outputs.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

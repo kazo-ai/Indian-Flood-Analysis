@@ -1,0 +1,81 @@
+{
+  "baseline_cutoff": 0.24,
+  "river_distance_strictly_greater_m": 1000,
+  "minimum_depression_depth_m": 0.5,
+  "neighborhood_radius_m": 100,
+  "minimum_terrain_coverage": 0.9,
+  "promoted_score": 0.24000000000000002,
+  "rule": "For A calls dry farther than 1 km from the mapped river, promote only if both the A score and the ponding fraction meet their minimums.",
+  "selection": "Prefer candidates with no fewer correct decisions in any Indian fold and at least one urban flood added. Maximize extra floods caught in urban folds, then across India, then minimize extra false alarms. Prefer higher minimum A score and higher ponding fraction in a tie. If none meets the guard, score a single exploratory candidate by the smallest worst-fold accuracy loss before the other tie-breaks, prioritizing candidates with at least one flood added in India.",
+  "folds": {
+    "Assam": 16000,
+    "Bihar": 8000,
+    "Kerala": 8000,
+    "Chennai": 1500,
+    "Vijayawada": 2272,
+    "Cauvery": 3334,
+    "Godavari": 6210,
+    "Mahanadi": 5210
+  },
+  "urban_folds": [
+    "Chennai",
+    "Vijayawada"
+  ],
+  "score_grid": [
+    0.08,
+    0.12,
+    0.16,
+    0.2,
+    0.22,
+    0.24
+  ],
+  "ponding_grid": [
+    0.02,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.3,
+    0.4,
+    0.5
+  ],
+  "tested_candidates": 48,
+  "feasible_candidates": 0,
+  "selected": {
+    "minimum_a_score": 0.22,
+    "minimum_ponding_fraction": 0.5,
+    "urban_extra_floods": 0,
+    "total_extra_floods": 18,
+    "total_extra_false_alarms": 9,
+    "worst_fold_gain": 0,
+    "worst_accuracy_change": 0.0,
+    "meets_india_guard": false,
+    "Assam_extra_floods": 5,
+    "Assam_extra_false_alarms": 2,
+    "Bihar_extra_floods": 2,
+    "Bihar_extra_false_alarms": 2,
+    "Kerala_extra_floods": 11,
+    "Kerala_extra_false_alarms": 5,
+    "Chennai_extra_floods": 0,
+    "Chennai_extra_false_alarms": 0,
+    "Vijayawada_extra_floods": 0,
+    "Vijayawada_extra_false_alarms": 0,
+    "Cauvery_extra_floods": 0,
+    "Cauvery_extra_false_alarms": 0,
+    "Godavari_extra_floods": 0,
+    "Godavari_extra_false_alarms": 0,
+    "Mahanadi_extra_floods": 0,
+    "Mahanadi_extra_false_alarms": 0,
+    "enabled": true
+  },
+  "inputs": {
+    "india_def_150k/results/india_cutoffs/india_cutoff_lock.json": "e7dd736a975174cd9422967d63dfa21e495e2268ef519556ef6d116f7179f71b",
+    "india_def_150k/results/india_model_lock.json": "ba24d8c6ae38e8129be750f9da9ac783e248039bb264cc849202f24a6b0809a6",
+    "india_def_150k/results/india_cutoffs/india_fold_predictions.csv.gz": "4be9ffffcd97be1acfc855a4dad1dfc5fdb89101da87dca8464f77051d30466f",
+    "india_def_150k/results/india_cutoffs/fold_audit.csv": "7ef711c498cb18c6e639ac1c0b3d5fdadb84f8baad4a5a00d2245b30ff50280e",
+    "india_a_ponding/sampled/india.csv": "f4aeaf784f1ec5e08acdc64e019906d7d9ce8ac5249558ae951fd34b228f8c57",
+    "india_a_ponding/sampled/india.json": "4eddfe86c8cd2cd2b3856a2e7fcfd1479d66253720c14a0967e7c575572fabaf",
+    "india_a_ponding/india_rule_search.csv": "dda4de321bbcecb0b775f70e65ac18b5ff9961373bb4bcc96a36b0db89d143f6",
+    "india_a_ponding/india_holdout_comparison.csv": "bbca8659562c191f659517d53a40e64065ebda74996ce4be964545ea2e09d4ad"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "event": "wainganga_2022",
+  "dataset": "COPERNICUS/S1_GRD",
+  "date": "2022-07-19",
+  "mapped_flood_pixels": 15735,
+  "in_original_A": 2000,
+  "terrain_screen_pixels": 437,
+  "terrain_screen_with_soil": 366,
+  "unused_terrain_candidates": 317,
+  "complete_A_predictor_candidates": 317,
+  "missing_A_predictors": {
+    "elevation": 0,
+    "slope": 0,
+    "aspect_east": 0,
+    "aspect_north": 0,
+    "curvature": 0,
+    "twi": 0,
+    "spi": 0,
+    "distance_to_river": 0,
+    "ndvi": 0,
+    "land_cover": 0,
+    "rainfall": 0,
+    "soil_texture": 0,
+    "hand": 0,
+    "relative_elevation_300m": 0,
+    "relief_300m": 0,
+    "channel_fraction_1km": 0,
+    "low_hand_fraction_1km": 0,
+    "max_log_upstream_area_1km": 0
+  },
+  "candidate_predictors_sha256": "0849ea9ecbdfc75522b693ad86cf97c5790404dba20be756212884ab32450934",
+  "source_grid_sha256": "99228ac3f0ef76480a020af3ba86c40ca14fc4ea68f22dd90e10caac4540c7e0",
+  "candidate_medians": {
+    "elevation": 207.0,
+    "slope": 5.0,
+    "hand": 6.399993896484375,
+    "soil_texture": 4.0
+  },
+  "candidate_ndvi_median": 0.32780000000000004,
+  "candidate_land_cover_counts": {
+    "12": 213,
+    "10": 81,
+    "7": 14,
+    "9": 6,
+    "14": 2,
+    "11": 1
+  },
+  "screen": "Elevation 150-800 m, slope 4-20 degrees, HAND 5-50 m, inclusive.",
+  "status": "Satellite-derived candidates. All A predictors checked. Independent label review and matched dry controls still needed. No model fitted.",
+  "evaluation_note": "Screen informed by previously inspected Laos errors; subsequent Laos evaluation is exploratory."
+}

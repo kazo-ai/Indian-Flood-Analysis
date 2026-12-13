@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M14 FT-Transformer,assam_2020,inner_tuned,0.3,fixed repository configuration,see run settings,0.7392569037939015,8000,4000,3695,305,1469,2531,0.77825,0.8534524687500001,0.806416412047141,0.92375
+M14 FT-Transformer,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7392569037939015,8000,4000,3242,758,984,3016,0.78225,0.8534524687500001,0.788232433746657,0.8105
+M14 FT-Transformer,assam_2022,inner_tuned,0.3,fixed repository configuration,see run settings,0.7626199696407908,8000,4000,3700,300,1710,2290,0.74875,0.8308362500000002,0.7863974495217854,0.925
+M14 FT-Transformer,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7626199696407908,8000,4000,3358,642,1299,2701,0.757375,0.8308362500000002,0.7757883793461938,0.8395
+M14 FT-Transformer,bihar_2020,inner_tuned,0.25,fixed repository configuration,see run settings,0.8142924632690413,8000,4000,3967,33,3723,277,0.5305,0.63110059375,0.6786997433704021,0.99175
+M14 FT-Transformer,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.8142924632690413,8000,4000,3758,242,3034,966,0.5905,0.63110059375,0.6964418087472202,0.9395
+M14 FT-Transformer,kerala_2018,inner_tuned,0.44,fixed repository configuration,see run settings,0.7526814471207598,8000,4000,3297,703,354,3646,0.867875,0.940210375,0.8618481244281794,0.82425
+M14 FT-Transformer,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7526814471207598,8000,4000,3149,851,301,3699,0.856,0.940210375,0.8453691275167785,0.78725

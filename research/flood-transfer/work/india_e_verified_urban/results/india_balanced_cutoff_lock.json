@@ -1,0 +1,63 @@
+{
+  "rule": "Maximize mean balanced accuracy, weighting the 11 Indian holdouts equally. Choose the higher cutoff in a tie. Predict flood when score > cutoff.",
+  "grid": {
+    "first": 0.05,
+    "last": 0.95,
+    "step": 0.01
+  },
+  "india_folds": {
+    "Assam": 16000,
+    "Bihar": 8528,
+    "Kerala": 8000,
+    "Chennai": 3264,
+    "Vijayawada": 2272,
+    "Cauvery": 3334,
+    "Godavari": 6210,
+    "Mahanadi": 5210,
+    "Hyderabad": 328,
+    "Gujarat 2024": 150,
+    "Delhi": 836
+  },
+  "model": {
+    "cutoff": 0.23,
+    "columns": [
+      "elevation",
+      "slope",
+      "twi",
+      "spi",
+      "distance_to_river",
+      "ndvi",
+      "land_cover",
+      "soil_texture",
+      "hand",
+      "relative_elevation_300m",
+      "relief_300m",
+      "channel_fraction_1km",
+      "low_hand_fraction_1km",
+      "max_log_upstream_area_1km",
+      "stream_order",
+      "curve_number",
+      "permanent_water_distance_m",
+      "drainage_density_2km",
+      "saturated_conductivity_topsoil_cm_day"
+    ],
+    "training_rows": 150000,
+    "model_path": "india_e_verified_urban/results/E_verified_urban.joblib",
+    "model_sha256": "c8c7f801dd98f7ca8b729a9b3fb153a6e1926631d868f59c5dd1153ebef2ea59"
+  },
+  "cutoff": 0.31,
+  "india_mean_scores": {
+    "prior_f1_cutoff": {
+      "mean_f1": 0.7463573678907519,
+      "mean_balanced_accuracy": 0.685949594797953
+    },
+    "balanced_accuracy_cutoff": {
+      "mean_f1": 0.7326572956724626,
+      "mean_balanced_accuracy": 0.7034864927070174
+    }
+  },
+  "inputs": {
+    "india_e_verified_urban/results/india_lock.json": "bee780e8c9a7016788841af50e5d6e0140fef6bc00b408c31823a382eab862d6",
+    "india_e_verified_urban/results/india_holdout_predictions.csv.gz": "c90bd28bf91ebba413d39a283626845842c4bd0a3178a4608c8b0aa866ec6586"
+  }
+}

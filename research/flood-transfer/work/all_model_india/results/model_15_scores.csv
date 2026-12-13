@@ -1,0 +1,9 @@
+model,event,threshold_policy,cutoff,tuned_parameter,chosen_value,inner_f1,n,actual_flood,caught_flood,missed_flood,false_alarms,true_negatives,accuracy,roc_auc,f1,recall
+M18 Graph Attention Network,assam_2020,inner_tuned,0.05,fixed repository configuration,see run settings,0.728023319950354,8000,4000,3994,6,3072,928,0.61525,0.83636171875,0.7218507138984276,0.9985
+M18 Graph Attention Network,assam_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.728023319950354,8000,4000,3475,525,1301,2699,0.77175,0.83636171875,0.7919325432999088,0.86875
+M18 Graph Attention Network,assam_2022,inner_tuned,0.05,fixed repository configuration,see run settings,0.7301878293355339,8000,4000,3994,6,3148,852,0.60575,0.81059128125,0.716926943098187,0.9985
+M18 Graph Attention Network,assam_2022,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7301878293355339,8000,4000,3350,650,1345,2655,0.750625,0.81059128125,0.7705577918343876,0.8375
+M18 Graph Attention Network,bihar_2020,inner_tuned,0.43,fixed repository configuration,see run settings,0.7769928806118384,8000,4000,2675,1325,2431,1569,0.5305,0.56518215625,0.5875247089830881,0.66875
+M18 Graph Attention Network,bihar_2020,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7769928806118384,8000,4000,2242,1758,1985,2015,0.532125,0.56518215625,0.5450346420323325,0.5605
+M18 Graph Attention Network,kerala_2018,inner_tuned,0.31,fixed repository configuration,see run settings,0.7493011875179851,8000,4000,1208,2792,171,3829,0.629625,0.8923939375000002,0.4491541178657743,0.302
+M18 Graph Attention Network,kerala_2018,fixed_0.50,0.5,fixed repository configuration,see run settings,0.7493011875179851,8000,4000,262,3738,64,3936,0.52475,0.8923939375000002,0.1211280628756357,0.0655

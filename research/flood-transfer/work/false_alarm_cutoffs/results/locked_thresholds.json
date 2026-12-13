@@ -1,0 +1,41 @@
+{
+  "rule": "Minimize false alarms across India event holdouts subject to retaining at least 90% of the previous true positives on each event, with more true positives and then lower cutoff as tie breaks.",
+  "step": 0.01,
+  "source_hashes": {
+    "repo/data/processed/flood_dataset.csv": "2758725759573f860d4f906d263d9dc21144c3afb3a18000696ea9e4861f1825",
+    "predictor_ablation/results/india_holdout_predictions.csv.gz": "8045bc81bcbf476001dc9b62be7326a34a65e66922cd7fa81aa26d0d91f02b96",
+    "locked_transfer/results/locked_selection.json": "9cbd1b4f376209b41f59732e1525459d9c312dcb15b61ebc17db6fa2d2ef2070",
+    "predictor_ablation/results/locked_ablation.json": "c94bd1cb349d42bed2f6ab2dd0d9f915d6d3701b57d1f29dabd01aee23a90d51",
+    "new_country/results/frozen_models.json": "488182a419f1dec4e43d0c547452476b3a3ab5833694eb763483df6efcc8b9a5",
+    "locked_transfer/results/india_predictions/15_1_assam_2020.npy": "7e74de77544486ba67dbcf58435c8ef659e8aea3870454cc2f6c630794f7b73e",
+    "locked_transfer/results/india_predictions/15_1_assam_2022.npy": "064a2d0c754d0e018a082aeb43e574ef79e2169e539b0314be33a1338ff1ed4e",
+    "locked_transfer/results/india_predictions/15_1_bihar_2020.npy": "6289961003edadb0abe24fec601c3ccb53c433f6eb45bedb927c4ec2c1b0fd68",
+    "locked_transfer/results/india_predictions/15_1_kerala_2018.npy": "d9c6e18a149e52fca5b1bd8daf07290f10152364c39d3d76df1ee4ac23186f43"
+  },
+  "models": {
+    "full_15": {
+      "old_cutoff": 0.26,
+      "new_cutoff": 0.33,
+      "event_minima": {
+        "assam_2020": 3383,
+        "assam_2022": 3245,
+        "bihar_2020": 3574,
+        "kerala_2018": 3262
+      },
+      "retained_india_floods": 14444,
+      "india_false_alarms": 5090
+    },
+    "without_local_relief_14": {
+      "old_cutoff": 0.29,
+      "new_cutoff": 0.36,
+      "event_minima": {
+        "assam_2020": 3367,
+        "assam_2022": 3218,
+        "bihar_2020": 3564,
+        "kerala_2018": 3096
+      },
+      "retained_india_floods": 14128,
+      "india_false_alarms": 4686
+    }
+  }
+}
