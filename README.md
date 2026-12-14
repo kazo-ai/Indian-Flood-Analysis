@@ -10,6 +10,7 @@ models, A and E, each use **150,000 India-only training rows**.
 [Download Model A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-A-150k.joblib) ·
 [Download Model E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/india-flood-E-150k.joblib) ·
 [Research code and results](research/flood-transfer/README.md) ·
+[45 Indian training event groups](#45-indian-training-event-groups) ·
 [India maps](#150k-a-and-e-susceptibility-maps) ·
 [External maps](#a-and-e-susceptibility-maps-outside-india) ·
 [GeoTIFF downloads](#download-the-external-geotiffs) ·
@@ -59,9 +60,10 @@ on Indian holdouts before scoring abroad. At its locked 0.26 cutoff, the
 15-family fit reached **73.97% in Laos** and **81.26% in Yeoju**. The
 11-family fit at its own locked 0.16 cutoff scored **79.90% in Laos** and
 **60.36% in Yeoju**, so the effect of adding predictors varied by site. A separate **26-model rerun** on the common 15-family
-inputs ranked H2 highest by mean India event ROC-AUC (0.8597). Extra Trees
-scored 0.8488 in that comparison and remained the configuration used for
-A and E. [Predictor and cutoff experiment](research/flood-transfer/work/locked_transfer/README.md) ·
+inputs and the original 32,000 rows ranked H2 first by mean event ROC-AUC
+(0.8597) and accuracy (77.78% with India-tuned cutoffs, 78.58% at 0.50).
+Extra Trees scored 0.8488 ROC-AUC and remained the configuration used for A
+and E. [Predictor and cutoff experiment](research/flood-transfer/work/locked_transfer/README.md) ·
 [26-model rerun](research/flood-transfer/work/all_model_india/README.md)
 
 ### 4. Add more Indian flood events
@@ -85,6 +87,71 @@ Each row uses its own India-selected cutoff. More rows helped Laos across
 these expansion runs. In Yeoju, the 15-family **100k run reached 85.74%**,
 and the corresponding 15-family **150k run reached 83.67%**.
 [Expansion results](research/flood-transfer/work/india_events_150k/results/external_scores.csv)
+
+#### 45 Indian training event groups
+
+The 150k A and E roster contains the **4 original event groups plus 41
+additional groups**, with **75,000 flood** and **75,000 dry** rows. An event
+group is the combination of a sampled area and its flood label window. Each
+group contributes equal numbers of flood and dry rows. The stage total
+shows the cumulative training-set size when that group was first added.
+Dates are the image dates or archive windows used to derive labels.
+
+[Explore the 150k India study](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/india-150k-study) ·
+[Download the event inventory](dashboard/data/india_training_events.csv)
+
+<details>
+<summary>View all 45 training event groups</summary>
+
+| Stage total | Study area | Label date or archive window | Label source | Training rows |
+| ---: | --- | --- | --- | ---: |
+| 32,000 | Assam | 2020-06-30 – 2020-07-18 | Sentinel-1 | 8,000 |
+| 32,000 | Assam | 2022-06-16 – 2022-06-28 | Sentinel-1 | 8,000 |
+| 32,000 | Bihar | 2020-06-30 – 2020-07-18 | Sentinel-1 | 8,000 |
+| 32,000 | Kerala | 2018-08-08 – 2018-08-22 | Sentinel-1 | 8,000 |
+| 38,082 | Saurashtra coastal drainage | 2015-06-24 – 2015-06-29 | Global Flood Database (DFO 4265) | 1,644 |
+| 38,082 | Chennai coastal drainage | 2015-11-10 – 2015-12-04 | Global Flood Database (DFO 4309) | 1,500 |
+| 38,082 | Mahanadi delta | 2020-05-22 – 2020-05-30 | Sentinel-1 flood grid (Mondal et al.) | 2,938 |
+| 46,988 | Krishna–Tungabhadra | 2009-09-25 – 2009-10-12 | Global Flood Database (DFO 3551) | 684 |
+| 46,988 | Godavari | 2006-08-01 – 2006-09-10 | Global Flood Database (DFO 2940) | 2,210 |
+| 46,988 | Tapi | 2006-07-28 – 2006-09-12 | Global Flood Database (DFO 2935) | 1,808 |
+| 46,988 | Narmada | 2005-09-22 – 2005-10-11 | Global Flood Database (DFO 2734) | 1,170 |
+| 46,988 | Brahmani–Baitarani drainage | 2007-09-22 – 2007-10-08 | Global Flood Database (DFO 3195) | 3,034 |
+| 63,186 | Ghaggar floodplain | 2010-07-05 – 2010-07-15 | Global Flood Database (DFO 3674) | 4,000 |
+| 63,186 | Damodar–Hooghly reach | 2017-07-27 – 2017-08-10 | Global Flood Database (DFO 4499) | 4,000 |
+| 63,186 | Cauvery drainage | 2012-11-04 – 2012-11-08 | Global Flood Database (DFO 4001) | 3,334 |
+| 63,186 | Manipur River valley | 2007-10-17 – 2007-10-24 | Global Flood Database (DFO 3208) | 1,036 |
+| 63,186 | Sharda–upper Ghaghara | 2014-08-11 – 2014-09-08 | Global Flood Database (DFO 4171) | 3,828 |
+| 81,922 | Sabarmati reach | 2007-07-01 – 2007-07-13 | Global Flood Database (DFO 3120) | 1,304 |
+| 81,922 | Machchhu–Little Rann reach | 2007-08-08 – 2007-08-15 | Global Flood Database (DFO 3160) | 1,432 |
+| 81,922 | Upper Yamuna reach | 2010-09-18 – 2010-09-30 | Global Flood Database (DFO 3717) | 4,000 |
+| 81,922 | Barak Valley | 2022-05-23 | Sentinel-1 | 4,000 |
+| 81,922 | Gomati–Tripura reach | 2024-08-21 | Sentinel-1 | 4,000 |
+| 81,922 | Wainganga reach | 2022-07-19 | Sentinel-1 | 4,000 |
+| 100,000 | Rapti–Balrampur | 2022-10-10 | Sentinel-1 | 2,272 |
+| 100,000 | Upper Brahmaputra–Majuli | 2024-07-06 | Sentinel-1 | 2,272 |
+| 100,000 | Subarnarekha–Balasore | 2024-09-22 | Sentinel-1 | 2,272 |
+| 100,000 | Panchganga–Kolhapur | 2021-07-22 | Sentinel-1 | 2,174 |
+| 100,000 | Lower Beas–Kapurthala | 2023-07-09 | Sentinel-1 | 2,272 |
+| 100,000 | Budameru–Vijayawada | 2024-09-01 | Sentinel-1 | 2,272 |
+| 100,000 | Middle Mahanadi–Sonepur | 2022-08-14 | Sentinel-1 | 2,272 |
+| 100,000 | Ganga–Bhagalpur | 2024-09-22 | Sentinel-1 | 2,272 |
+| 150,000 | Pennar–Nellore | 2025-11-01 | Sentinel-1 | 4,942 |
+| 150,000 | Solani–Laksar | 2023-07-12 | Sentinel-1 | 4,944 |
+| 150,000 | Ganga–Buxar | 2025-08-07 | Sentinel-1 | 4,944 |
+| 150,000 | Ghataprabha–Mudhol | 2019-10-26 | Sentinel-1 | 1,762 |
+| 150,000 | Teesta–Jalpaiguri | 2025-10-08 | Sentinel-1 | 1,848 |
+| 150,000 | Lohit–Tinsukia | 2020-07-10 | Sentinel-1 | 4,944 |
+| 150,000 | Lower Luni–Jalore | 2017-07-26 | Sentinel-1 | 4,944 |
+| 150,000 | Chaliyar–Nilambur | 2019-08-10 | Sentinel-1 | 2,066 |
+| 150,000 | Kosi–Ramnagar | 2021-10-21 | Sentinel-1 | 2,666 |
+| 150,000 | Yamuna–Mathura | 2023-07-19 | Sentinel-1 | 4,944 |
+| 150,000 | Bhagirathi–Murshidabad | 2000-09-18 – 2000-10-21 | Global Flood Database (DFO 1641) | 4,942 |
+| 150,000 | Ganga–Varanasi | 2006-06-24 – 2006-08-03 | Global Flood Database (DFO 2894) | 1,288 |
+| 150,000 | Lower Ganges east of Kolkata | 2007-07-03 – 2007-09-22 | Global Flood Database (DFO 3122) | 4,618 |
+| 150,000 | Upper Brahmani–Rengali | 2008-09-22 – 2008-09-29 | Global Flood Database (DFO 3382) | 1,148 |
+
+</details>
 
 ### 5. Build A and E on the same 150k rows
 
@@ -145,6 +212,40 @@ and local controls. The papers use different samples or validation designs.
 We revisited the external sites in multiple experiments, so the results are
 exploratory cross-region benchmarks.
 [Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
+
+### H2 soft voting vs Extra Trees on the same 150k rows
+
+H2 combines Random Forest, XGBoost, and a multilayer perceptron with
+weights 2:2:1. We reused the released cohort and exact A and E inputs,
+with 17 and 19 predictor families respectively. H2 cutoffs maximized mean
+flood F1 across the Assam, Bihar, and Kerala holdouts. We locked those
+cutoffs at **0.25 with A inputs** and **0.20 with E inputs**, refit on all
+150,000 Indian rows, and scored the same external points used for A and E.
+
+| Test site | Extra Trees A | H2 on A inputs | Extra Trees E | H2 on E inputs |
+| --- | ---: | ---: | ---: | ---: |
+| Nam Ngum, Laos | 84.28% | 75.52% | 85.31% | 79.38% |
+| Yeoju, South Korea | 84.01% | 76.55% | 82.45% | 81.20% |
+| Lower Severn, England | 86.17% | 80.58% | 84.58% | 83.50% |
+| São Paulo, Brazil | 78.14% | 76.23% | 77.05% | 65.57% |
+| **Four-site mean** | **83.15%** | **77.22%** | **82.35%** | **77.41%** |
+
+With the same inputs, Extra Trees had higher accuracy and flood F1 at
+all four sites. H2 had slightly higher ROC-AUC on both Yeoju comparisons,
+on England with E inputs, and on São Paulo with A inputs. The four-site
+mean gives each site equal weight. These external samples were reused
+across experiments.
+
+[Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/h2_150k/external_scores.csv) ·
+[India holdout scores](research/flood-transfer/outputs/h2_150k/india_holdout_scores.csv) ·
+[Locked H2 settings](research/flood-transfer/outputs/h2_150k/locked_models.json) ·
+[Benchmark script](research/flood-transfer/h2_150k.py)
+
+To reproduce the benchmark, use the archived training and site snapshots
+under `local_data/` with the hashes in the model manifest. Install the
+[pinned dependencies](research/flood-transfer/requirements.txt), XGBoost
+3.4.1, `earthengine-api`, and `pyproj`. Run `h2_150k.py fit --output DIR`
+first, then `h2_150k.py score --output DIR` using the same output directory.
 
 ## 150k A and E susceptibility maps
 
@@ -361,8 +462,12 @@ python -m streamlit run app.py
   and E inputs. Move a trial cutoff to see the effect on India holdout
   flood F1, missed floods, and false alarms.
 - **Research figures** groups the saved maps, charts, and PDF figures by
-  topic. **Original India study** contains the earlier dataset and
-  validation views.
+  topic.
+- **Original India study** covers the original 32,000 rows from four events
+  and the earlier validation views.
+- **150k India study** lists the 45 event groups with dates, label sources,
+  and sample counts. Explore each expansion stage and compare Extra Trees
+  with H2 on the four external test sites.
 
 The dashboard uses the tracked evaluation data and previews. The cutoff
 slider uses saved India holdout predictions and leaves the released A

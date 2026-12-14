@@ -97,6 +97,25 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.title[0].value, "Original India study")
         self.assertIn("Dataset explorer", [tab.label for tab in app.tabs])
 
+    def test_150k_study_shows_all_events_and_filters_the_expansion(self):
+        app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.title[0].value, "150k India study")
+        self.assertEqual([card.value for card in app.metric], ["45", "150,000", "75,000", "75,000"])
+        self.assertEqual(len(app.dataframe[0].value), 45)
+        self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 150_000)
+        app.selectbox(key="training_stage").select(150_000).run()
+        self.assert_page_loads(app)
+        self.assertEqual(len(app.dataframe[0].value), 14)
+        self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 50_000)
+        for site in SITES:
+            app.selectbox(key="h2_test_site").select(site).run()
+            self.assert_page_loads(app)
+            comparison = app.dataframe[1].value
+            self.assertEqual(set(comparison["Algorithm"]), {"Extra Trees", "H2 soft voting"})
+            self.assertEqual(set(comparison["Inputs"]), {"A", "E"})
+        self.assertEqual(len(app.get("download_button")), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

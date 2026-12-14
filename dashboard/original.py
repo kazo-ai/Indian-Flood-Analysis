@@ -9,6 +9,7 @@ DATA_PATH = ROOT / "data" / "processed" / "flood_dataset.csv"
 
 st.title("Original India study")
 st.caption("Explore the 32,000-row dataset and the original spatial and event validation runs.")
+st.caption("The 150k India study page lists all 45 event groups used by the released transfer models.")
 
 dataset = load_optional_csv(str(DATA_PATH))
 

@@ -120,7 +120,8 @@ def render_models():
     st.plotly_chart(figure, width="stretch", config={"displaylogo": False}, key="model_ranking")
     if protocol == RERUN:
         st.caption(
-            "All 26 models used the same 15 predictor families on four India event holdouts. "
+            "All 26 models used the same 15 predictor families and the original 32,000 rows across four India event holdouts. "
+            "The table averages the four event scores equally. "
             "The cutoff policy changes binary calls and leaves the ROC-AUC ranking fixed."
         )
     elif protocol == "Original · Spatial blocks":

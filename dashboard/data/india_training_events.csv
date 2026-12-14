@@ -1,0 +1,46 @@
+event,study_area,label_window,label_source,stage_rows,rows,flood,non_flood,longitude,latitude
+assam_2020,Assam,2020-06-30 to 2020-07-18,Sentinel-1,32000,8000,4000,4000,91.2646,26.3597
+assam_2022,Assam,2022-06-16 to 2022-06-28,Sentinel-1,32000,8000,4000,4000,91.3081,26.4051
+bihar_2020,Bihar,2020-06-30 to 2020-07-18,Sentinel-1,32000,8000,4000,4000,86.4641,26.1802
+kerala_2018,Kerala,2018-08-08 to 2018-08-22,Sentinel-1,32000,8000,4000,4000,76.4804,9.5723
+saurashtra_2015,Saurashtra coastal drainage,2015-06-24 to 2015-06-29,Global Flood Database (DFO 4265),38082,1644,822,822,72.0415,21.8347
+chennai_2015,Chennai coastal drainage,2015-11-10 to 2015-12-04,Global Flood Database (DFO 4309),38082,1500,750,750,80.0298,13.1255
+odisha_2020,Mahanadi delta,2020-05-22 to 2020-05-30,Sentinel-1 flood grid (Mondal et al.),38082,2938,1469,1469,86.3105,20.4017
+krishna_2009,Krishna–Tungabhadra,2009-09-25 to 2009-10-12,Global Flood Database (DFO 3551),46988,684,342,342,78.25,16.218
+godavari_2006,Godavari,2006-08-01 to 2006-09-10,Global Flood Database (DFO 2940),46988,2210,1105,1105,80.9259,17.6485
+tapi_2006,Tapi,2006-07-28 to 2006-09-12,Global Flood Database (DFO 2935),46988,1808,904,904,73.8651,21.4282
+narmada_2005,Narmada,2005-09-22 to 2005-10-11,Global Flood Database (DFO 2734),46988,1170,585,585,73.6338,21.8695
+brahmani_2007,Brahmani–Baitarani drainage,2007-09-22 to 2007-10-08,Global Flood Database (DFO 3195),46988,3034,1517,1517,86.5695,20.9543
+ghaggar_2010,Ghaggar floodplain,2010-07-05 to 2010-07-15,Global Flood Database (DFO 3674),63186,4000,2000,2000,76.4253,30.0093
+damodar_2017,Damodar–Hooghly reach,2017-07-27 to 2017-08-10,Global Flood Database (DFO 4499),63186,4000,2000,2000,87.7598,22.7914
+cauvery_2012,Cauvery drainage,2012-11-04 to 2012-11-08,Global Flood Database (DFO 4001),63186,3334,1667,1667,79.6907,10.6012
+manipur_2007,Manipur River valley,2007-10-17 to 2007-10-24,Global Flood Database (DFO 3208),63186,1036,518,518,93.8481,24.5678
+sharda_2014,Sharda–upper Ghaghara,2014-08-11 to 2014-09-08,Global Flood Database (DFO 4171),63186,3828,1914,1914,81.2874,27.5929
+sabarmati_2007,Sabarmati reach,2007-07-01 to 2007-07-13,Global Flood Database (DFO 3120),81922,1304,652,652,72.1089,22.6858
+machchhu_2007,Machchhu–Little Rann reach,2007-08-08 to 2007-08-15,Global Flood Database (DFO 3160),81922,1432,716,716,71.4554,23.236
+yamuna_2010,Upper Yamuna reach,2010-09-18 to 2010-09-30,Global Flood Database (DFO 3717),81922,4000,2000,2000,77.2181,28.3497
+barak_2022,Barak Valley,2022-05-23,Sentinel-1,81922,4000,2000,2000,92.7052,24.7702
+tripura_2024,Gomati–Tripura reach,2024-08-21,Sentinel-1,81922,4000,2000,2000,91.4902,23.4506
+wainganga_2022,Wainganga reach,2022-07-19,Sentinel-1,81922,4000,2000,2000,79.8606,20.275
+rapti_2022,Rapti–Balrampur,2022-10-10,Sentinel-1,100000,2272,1136,1136,82.4482,27.4031
+upper_brahmaputra_2024,Upper Brahmaputra–Majuli,2024-07-06,Sentinel-1,100000,2272,1136,1136,94.2682,27.0339
+subarnarekha_2024,Subarnarekha–Balasore,2024-09-22,Sentinel-1,100000,2272,1136,1136,87.3081,21.7168
+panchganga_2021,Panchganga–Kolhapur,2021-07-22,Sentinel-1,100000,2174,1087,1087,74.309,16.6988
+beas_2023,Lower Beas–Kapurthala,2023-07-09,Sentinel-1,100000,2272,1136,1136,75.0672,31.4941
+budameru_2024,Budameru–Vijayawada,2024-09-01,Sentinel-1,100000,2272,1136,1136,80.5891,16.5659
+middle_mahanadi_2022,Middle Mahanadi–Sonepur,2022-08-14,Sentinel-1,100000,2272,1136,1136,83.8581,20.8787
+ganga_bhagalpur_2024,Ganga–Bhagalpur,2024-09-22,Sentinel-1,100000,2272,1136,1136,87.3894,25.0936
+pennar_2025,Pennar–Nellore,2025-11-01,Sentinel-1,150000,4942,2471,2471,79.6603,14.559
+laksar_2023,Solani–Laksar,2023-07-12,Sentinel-1,150000,4944,2472,2472,77.9625,29.7442
+buxar_2025,Ganga–Buxar,2025-08-07,Sentinel-1,150000,4944,2472,2472,84.0328,25.6649
+ghataprabha_2019,Ghataprabha–Mudhol,2019-10-26,Sentinel-1,150000,1762,881,881,75.3196,16.0875
+teesta_2025,Teesta–Jalpaiguri,2025-10-08,Sentinel-1,150000,1848,924,924,88.7521,26.662
+tinsukia_2020,Lohit–Tinsukia,2020-07-10,Sentinel-1,150000,4944,2472,2472,95.5245,27.7104
+luni_2017,Lower Luni–Jalore,2017-07-26,Sentinel-1,150000,4944,2472,2472,71.7443,24.9858
+chaliyar_2019,Chaliyar–Nilambur,2019-08-10,Sentinel-1,150000,2066,1033,1033,76.0553,11.0861
+ramnagar_2021,Kosi–Ramnagar,2021-10-21,Sentinel-1,150000,2666,1333,1333,79.0503,29.03
+mathura_2023,Yamuna–Mathura,2023-07-19,Sentinel-1,150000,4944,2472,2472,77.8219,27.3133
+murshidabad_2000,Bhagirathi–Murshidabad,2000-09-18 to 2000-10-21,Global Flood Database (DFO 1641),150000,4942,2471,2471,88.2584,23.9906
+ganges_varanasi_2006,Ganga–Varanasi,2006-06-24 to 2006-08-03,Global Flood Database (DFO 2894),150000,1288,644,644,83.3648,25.3022
+hugli_east_2007,Lower Ganges east of Kolkata,2007-07-03 to 2007-09-22,Global Flood Database (DFO 3122),150000,4618,2309,2309,88.7098,22.4747
+upper_brahmani_2008,Upper Brahmani–Rengali,2008-09-22 to 2008-09-29,Global Flood Database (DFO 3382),150000,1148,574,574,84.9189,21.5001

@@ -3,6 +3,7 @@ import streamlit as st
 from dashboard.figures import render_figures
 from dashboard.methods import render_models, render_predictors
 from dashboard.sites import render_sites
+from dashboard.training import render_training
 
 st.set_page_config(page_title="Flood Susceptibility Research", layout="wide")
 st.markdown(
@@ -17,5 +18,6 @@ st.navigation(
         st.Page(render_predictors, title="Predictors and cutoffs", url_path="predictors-and-cutoffs"),
         st.Page(render_figures, title="Research figures", url_path="research-figures"),
         st.Page("dashboard/original.py", title="Original India study", url_path="original-india-study"),
+        st.Page(render_training, title="150k India study", url_path="india-150k-study"),
     ]
 ).run()
