@@ -278,6 +278,34 @@ def cutoff_curve(model, region):
     })
 
 
+def confusion_counts(row):
+    return (
+        int(row.caught_flood), int(row.actual_flood - row.caught_flood),
+        int(row.false_alarms), int(row.actual_dry - row.false_alarms),
+    )
+
+
+def render_confusion_matrix(label, cutoff, row, reference=None):
+    counts = confusion_counts(row)
+    names = ("Floods caught", "Missed floods", "False alarms", "Correctly dry")
+    cells = []
+    for count, locked, name in zip(counts, reference or counts, names, strict=True):
+        change = f" ({count - locked:+,})" if count != locked else ""
+        cells.append(f"<b>{count:,}</b>{change}<br>{name}")
+
+    figure = go.Figure(go.Heatmap(
+        x=["Called flood", "Called dry"], y=["Reference flood", "Reference dry"],
+        z=[[0, 1], [1, 0]], text=[cells[:2], cells[2:]], texttemplate="%{text}",
+        textfont={"color": "#253943", "size": 12}, colorscale=[(0, "#DDEFE9"), (1, "#F9E7DD")],
+        showscale=False, hoverinfo="skip", xgap=3, ygap=3,
+    ))
+    figure.update_layout(height=185, margin=dict(l=106, r=4, t=30, b=4),
+                         xaxis_side="top", yaxis_autorange="reversed")
+    st.markdown(f"**{label} cutoff {cutoff:.2f}** · Flood F1 {row['Flood F1']:.3f}")
+    st.plotly_chart(figure, width="stretch", config={"displayModeBar": False, "staticPlot": True},
+                    key=f"{label.lower()}_cutoff_matrix")
+
+
 def render_cutoffs():
     st.subheader("Try a cutoff on the India holdouts")
     st.write(
@@ -298,11 +326,14 @@ def render_cutoffs():
     trial = round(cutoff * 100)
     curve = cutoff_curve(model, region)
     row = curve.loc[trial]
-    columns = st.columns(4)
-    columns[0].metric("Flood F1", f"{row['Flood F1']:.3f}", border=True)
-    columns[1].metric("Floods caught", f"{int(row.caught_flood):,} / {int(row.actual_flood):,}", border=True)
-    columns[2].metric("Missed floods", f"{int(row.actual_flood - row.caught_flood):,}", border=True)
-    columns[3].metric("False alarms", f"{int(row.false_alarms):,} / {int(row.actual_dry):,}", border=True)
+    locked_row = curve.loc[locked]
+    st.markdown("#### Confusion matrices")
+    st.caption("Changes in parentheses compare the trial with the locked cutoff.")
+    baseline_col, trial_col = st.columns(2)
+    with baseline_col:
+        render_confusion_matrix("Locked", locked / 100, locked_row)
+    with trial_col:
+        render_confusion_matrix("Trial", cutoff, row, reference=confusion_counts(locked_row))
 
     figure = go.Figure()
     for name, color in (("Flood F1", MODEL_COLORS["E"]), ("Flood recall", "#456BA6"),
@@ -325,7 +356,7 @@ def render_cutoffs():
         "The slider changes the India holdout view. The external scores and downloads use the locked values."
     )
     if region == "All holdout regions":
-        st.caption("Curve metrics average regions equally. The count cards add up the three regions.")
+        st.caption("Flood F1 and curve metrics average regions equally. The matrices add up counts across the three regions.")
 
 
 def render_predictors():

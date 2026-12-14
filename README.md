@@ -428,8 +428,9 @@ python -m streamlit run app.py
   held-out Indian floods. The comparison uses the selected event run or the
   original event scores alongside spatial-block rankings.
 - **Predictors and cutoffs** traces the predictor trials and compares A
-  and E inputs. Move a trial cutoff to see the effect on India holdout
-  flood F1, missed floods, and false alarms.
+  and E inputs. Move the slider to see the trial and locked confusion
+  matrices side by side, including changes in floods caught, missed floods,
+  and false alarms on the India holdouts.
 - **Research figures** groups the saved maps, charts, and PDF figures by
   topic.
 - **Original India study** covers the original 32,000 rows from four events

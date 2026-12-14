@@ -117,8 +117,18 @@ class DashboardTest(unittest.TestCase):
 
     def test_cutoff_controls_preserve_the_model_specific_locks(self):
         app = AppTest.from_string("from dashboard.methods import render_predictors\nrender_predictors()").run()
+
+        def matrix_cells():
+            return [json.loads(chart.proto.spec)["data"][0]["text"] for chart in app.get("plotly_chart")[1:3]]
+
         self.assert_page_loads(app)
         self.assertEqual(app.slider(key="trial_cutoff_A").value, 0.24)
+        baseline, trial = matrix_cells()
+        self.assertEqual(trial, baseline)
+        self.assertEqual(baseline, [
+            ["<b>14,794</b><br>Floods caught", "<b>1,206</b><br>Missed floods"],
+            ["<b>8,598</b><br>False alarms", "<b>7,402</b><br>Correctly dry"],
+        ])
         for stage in app.selectbox(key="predictor_stage").options:
             app.selectbox(key="predictor_stage").select(stage).run()
             self.assert_page_loads(app)
@@ -126,14 +136,31 @@ class DashboardTest(unittest.TestCase):
         app.slider(key="trial_cutoff_A").set_value(0.50).run()
         self.assert_page_loads(app)
         expected = cutoff_curve("A", "All holdout regions").loc[50]
-        self.assertEqual(app.metric[0].value, f"{expected['Flood F1']:.3f}")
-        self.assertEqual(app.metric[3].value, f"{int(expected.false_alarms):,} / {int(expected.actual_dry):,}")
+        self.assertIn(f"**Trial cutoff 0.50** · Flood F1 {expected['Flood F1']:.3f}",
+                      [item.value for item in app.markdown])
+        locked_cells, trial_cells = matrix_cells()
+        self.assertEqual(locked_cells, baseline)
+        self.assertEqual(trial_cells, [
+            ["<b>8,646</b> (-6,148)<br>Floods caught", "<b>7,354</b> (+6,148)<br>Missed floods"],
+            ["<b>2,851</b> (-5,747)<br>False alarms", "<b>13,149</b> (+5,747)<br>Correctly dry"],
+        ])
         app.radio(key="cutoff_model").set_value("E").run()
         self.assert_page_loads(app)
         self.assertEqual(app.slider(key="trial_cutoff_E").value, 0.25)
         app.selectbox(key="cutoff_region").select("Bihar").run()
         self.assert_page_loads(app)
-        self.assertIn("/ 4,000", app.metric[1].value)
+        baseline, trial = matrix_cells()
+        self.assertEqual(trial, baseline)
+        self.assertEqual(baseline, [
+            ["<b>3,849</b><br>Floods caught", "<b>151</b><br>Missed floods"],
+            ["<b>3,319</b><br>False alarms", "<b>681</b><br>Correctly dry"],
+        ])
+        app.slider(key="trial_cutoff_E").set_value(0.50).run()
+        self.assert_page_loads(app)
+        self.assertEqual(matrix_cells(), [baseline, [
+            ["<b>1,922</b> (-1,927)<br>Floods caught", "<b>2,078</b> (+1,927)<br>Missed floods"],
+            ["<b>1,033</b> (-2,286)<br>False alarms", "<b>2,967</b> (+2,286)<br>Correctly dry"],
+        ]])
 
     def test_gallery_covers_the_published_figure_files(self):
         files = {
