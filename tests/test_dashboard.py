@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 import pandas as pd
@@ -118,11 +119,14 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(len(app.get("download_button")), 1)
         trace = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]
         self.assertEqual(trace["customdata"], [["assam_2020", "2020-06-30 to 2020-07-18", 4000, 4000]])
-        app.session_state["training_map"] = {"selection": {"points": [{"customdata": trace["customdata"][0]}]}}
+        app.session_state["training_event"] = "assam_2020"
         app.run()
         self.assert_page_loads(app)
         self.assertIn("4,000 flood samples · 4,000 dry samples", app.markdown[-1].value)
         self.assertIn("26.3597° N, 91.2646° E", app.caption[-1].value)
+        view = json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"]
+        self.assertEqual(view["center"], {"lat": 26.3597, "lon": 91.2646})
+        self.assertEqual(view["zoom"], 9)
         app.selectbox(key="training_source").select("Global Flood Database").run()
         self.assert_page_loads(app)
         self.assertEqual(app.info[0].value, "No event groups match these filters.")
@@ -132,6 +136,34 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(app)
         self.assertEqual(app.dataframe[0].value["Label source"].tolist(), ["Global Flood Database (DFO 4309)"])
         self.assertFalse(any("4,000 flood samples" in element.value for element in app.markdown))
+
+    def test_training_expansion_playback_accumulates_and_pauses(self):
+        app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
+        with patch("dashboard.training.monotonic", return_value=100.0) as now:
+            app.button(key="training_play").click().run()
+            self.assert_page_loads(app)
+            self.assertEqual(len(app.dataframe[0].value), 4)
+            self.assertEqual(app.button(key="training_play").label, "Pause expansion")
+            camera = json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"]
+            now.return_value = 103.5
+            app.run()
+            self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 46_988)
+            self.assertEqual(json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"], camera)
+            app.button(key="training_play").click().run()
+            now.return_value = 110.0
+            app.run()
+            self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 46_988)
+            self.assertEqual(app.button(key="training_play").label, "Play expansion")
+            app.button(key="training_play").click().run()
+            now.return_value = 130.0
+            app.run()
+            self.assert_page_loads(app)
+            self.assertEqual(len(app.dataframe[0].value), 45)
+            self.assertEqual(app.button(key="training_play").label, "Play expansion")
+            app.button(key="training_overview").click().run()
+            self.assert_page_loads(app)
+            self.assertFalse(any("cumulative training rows" in line.value for line in app.caption))
+            self.assertEqual(len(app.dataframe[0].value), 45)
 
 
 if __name__ == "__main__":
