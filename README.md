@@ -419,8 +419,9 @@ python -m streamlit run app.py
 
 - **Compare sites** opens one of the four external benchmarks with A and E
   score maps, cutoff agreement, evaluation metrics, and full-resolution
-  GeoTIFF links. The interactive maps use sampled previews from the
-  validated rasters.
+  GeoTIFF links. In **A/E swipe**, drag the divider and click a cell to see
+  both susceptibility scores and whether each exceeds its locked cutoff.
+  The interactive maps use sampled previews from the validated rasters.
 - **Model selection** ranks all 26 models from each saved evaluation run.
   Change the protocol, metric, or number of models shown to see how
   rankings change.

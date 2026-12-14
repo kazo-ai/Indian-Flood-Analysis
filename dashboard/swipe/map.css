@@ -1,0 +1,115 @@
+.swipe-compare {
+  color: var(--st-text-color);
+  font-family: var(--st-font);
+}
+
+.swipe-map {
+  --split: 50%;
+  position: relative;
+  width: min(100%, calc(31rem * var(--map-aspect)));
+  aspect-ratio: var(--map-aspect);
+  margin-inline: auto;
+  background: #e7edf2;
+  border-radius: .5rem;
+  cursor: crosshair;
+}
+
+.swipe-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.swipe-map [data-layer="A"] { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+
+.swipe-label, .swipe-handle {
+  position: absolute;
+  color: #253943;
+  background: #fff;
+  box-shadow: 0 1px 5px #23374245;
+}
+
+.swipe-label {
+  top: .55rem;
+  border-radius: .25rem;
+  padding: .18rem .42rem;
+  font-size: .8rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.swipe-left { left: .55rem; }
+.swipe-right { right: .55rem; }
+
+.swipe-line {
+  position: absolute;
+  inset-block: 0;
+  left: var(--split);
+  width: 2px;
+  transform: translateX(-50%);
+  background: #fff;
+  box-shadow: 0 0 2px 1px #25394390;
+  pointer-events: none;
+}
+
+.swipe-handle {
+  top: 50%;
+  left: var(--split);
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.swipe-handle:focus-visible, .swipe-map:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 2px;
+}
+
+.swipe-probe {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: .65rem;
+  height: .65rem;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #253943;
+  pointer-events: none;
+}
+
+.swipe-scale, .swipe-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem .75rem;
+  margin-top: .55rem;
+  font-size: .85rem;
+}
+
+.swipe-ramp {
+  width: 6rem;
+  height: .6rem;
+  border: 1px solid #80808055;
+  border-radius: .15rem;
+}
+
+.swipe-readout {
+  min-height: 2.25rem;
+  padding: .35rem .65rem;
+  border-radius: .4rem;
+  background: var(--st-secondary-background-color);
+  font-variant-numeric: tabular-nums;
+}

@@ -10,6 +10,7 @@ from dashboard.data_sources import (
     DATA, EXTERNAL_MAPS, FIGURES, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER,
     raster_download, read_csv,
 )
+from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
@@ -81,7 +82,8 @@ def render_sites():
     with site_control:
         site = st.selectbox("Study area", list(SITES), format_func=SITES.__getitem__, key="study_area")
     with view_control:
-        view = st.radio("Map view", ("Scores", "Cutoff agreement", "Published figure"), horizontal=True, key="map_view")
+        view = st.radio("Map view", ("Scores", "A/E swipe", "Cutoff agreement", "Published figure"),
+                        horizontal=True, key="map_view")
 
     metrics = read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"])
     rows = metrics.loc[metrics.site.eq(site) & metrics.model.isin(("A", "E"))].set_index("model").loc[["A", "E"]]
@@ -101,6 +103,10 @@ def render_sites():
 
     if view == "Published figure":
         st.image(FIGURES / f"ae_external_{site}.png", width="stretch")
+    elif view == "A/E swipe":
+        st.caption("Drag the divider to reveal each model. Click a cell to see both scores and flood flags. "
+                   "The map uses sampled previews. Gray cells are masked.")
+        render_swipe_map(site, load_preview(site))
     else:
         st.plotly_chart(make_map(site, view), width="stretch", key="external_map",
                         config={"displaylogo": False})

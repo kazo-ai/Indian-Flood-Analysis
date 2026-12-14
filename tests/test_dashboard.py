@@ -1,16 +1,20 @@
 """Smoke tests for the dashboard's published data and Streamlit controls."""
 
+from base64 import b64decode
 import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
+import numpy as np
 import pandas as pd
 
 from dashboard.data_sources import FIGURES, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import catalog
 from dashboard.methods import RERUN, cutoff_curve, leaderboard
+from dashboard.sites import load_preview
+from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +40,24 @@ class DashboardTest(unittest.TestCase):
             app.radio(key="map_view").set_value(mode).run()
             self.assert_page_loads(app)
         self.assertTrue(app.get("image") or app.get("imgs"))
+
+    def test_swipe_uses_the_aligned_preview_scores_and_locked_cutoffs(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="map_view").set_value("A/E swipe").run()
+        for site in SITES:
+            app.selectbox(key="study_area").select(site).run()
+            self.assert_page_loads(app)
+            self.assertTrue(any("Drag the divider" in item.value for item in app.caption))
+            preview = load_preview(site)
+            payload = swipe_payload(preview)
+            self.assertEqual(payload["lon"], preview["lon"].tolist())
+            self.assertEqual(payload["lat"], preview["lat"].tolist())
+            self.assertTrue(np.all(np.diff(payload["lon"]) > 0))
+            self.assertTrue(np.all(np.diff(payload["lat"]) < 0))
+            for model in ("A", "E"):
+                scores = np.frombuffer(b64decode(payload["scores"][model]), dtype="<f8")
+                np.testing.assert_array_equal(scores.reshape(preview[model].shape), preview[model])
+                self.assertEqual(payload["cutoffs"][model], MODEL_MANIFEST["models"][model]["cutoff"])
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (
