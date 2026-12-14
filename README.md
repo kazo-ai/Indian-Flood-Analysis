@@ -432,8 +432,9 @@ python -m streamlit run app.py
 - **Original India study** covers the original 32,000 rows from four events
   and the earlier validation views.
 - **150k India study** lists the 45 event groups with dates, label sources,
-  and sample counts. Search by place or year, filter by expansion stage or
-  label source, and download the matching rows as CSV.
+  and sample counts. The map follows the place, year, expansion-stage, and
+  label-source filters. Click a pin to see that event's location and sample
+  counts, or download the matching rows as CSV.
 
 The dashboard uses the tracked evaluation data and previews. The cutoff
 slider uses saved India holdout predictions and leaves the released A

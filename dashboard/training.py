@@ -1,11 +1,51 @@
 """Explore the 150,000 Indian training rows used by Models A and E."""
 
+from math import log2
+
+import plotly.graph_objects as go
 import streamlit as st
 
-from dashboard.data_sources import DATA, FIGURES, read_csv
+from dashboard.data_sources import DATA, read_csv
 
 
 ROSTER = DATA / "india_training_events.csv"
+
+
+def render_event_map(events):
+    west, east = events.longitude.min(), events.longitude.max()
+    south, north = events.latitude.min(), events.latitude.max()
+    span = max(east - west, north - south, 0.5)
+    figure = go.Figure(go.Scattermap(
+        lon=events.longitude.tolist(),
+        lat=events.latitude.tolist(),
+        mode="markers",
+        marker={"size": 13, "color": "#147078"},
+        text=events.study_area.tolist(),
+        customdata=events[["event", "label_window", "flood", "non_flood"]].values.tolist(),
+        hovertemplate=(
+            "<b>%{text}</b><br>%{customdata[1]}<br>"
+            "Flood %{customdata[2]:,d} · Dry %{customdata[3]:,d}<extra></extra>"
+        ),
+    ))
+    figure.update_layout(
+        map={"style": "carto-positron", "center": {"lon": (west + east) / 2, "lat": (south + north) / 2},
+             "zoom": min(8.5, log2(180 / span))},
+        margin={"l": 0, "r": 0, "t": 0, "b": 0},
+        height=420,
+        uirevision="|".join(events.event),
+    )
+    st.caption("Click a pin for details. Pins show each event group's median sample coordinates.")
+    chart = st.plotly_chart(figure, key="training_map", on_select="rerun", selection_mode="points",
+                            config={"displaylogo": False})
+    points = chart["selection"]["points"]
+    if points:
+        event_id = points[-1]["customdata"][0]
+        matched = events.loc[events.event.eq(event_id)]
+        if not matched.empty:
+            event = matched.iloc[0]
+            st.markdown(f"**{event.study_area}** · {event.label_window}  \n"
+                        f"{event.flood:,} flood samples · {event.non_flood:,} dry samples")
+            st.caption(f"Sample center {event.latitude:.4f}° N, {event.longitude:.4f}° E · {event.label_source}")
 
 
 def render_training():
@@ -45,6 +85,7 @@ def render_training():
         st.info("No event groups match these filters.")
     else:
         st.caption(f"{len(visible)} of {len(roster)} event groups · {visible.rows.sum():,} training rows")
+        render_event_map(visible)
         display = visible[["study_area", "label_window", "label_source", "stage_rows", "rows", "flood", "non_flood"]]
         st.dataframe(
             display.rename(columns={
@@ -55,6 +96,3 @@ def render_training():
         )
         st.download_button("Download shown events (CSV)", visible.to_csv(index=False), ROSTER.name, "text/csv",
                            on_click="ignore")
-
-    with st.expander("Full training coverage map and sample growth"):
-        st.image(FIGURES / "ae_india_training_coverage.png")

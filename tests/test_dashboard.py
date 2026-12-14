@@ -1,5 +1,6 @@
 """Smoke tests for the dashboard's published data and Streamlit controls."""
 
+import json
 from pathlib import Path
 import unittest
 
@@ -104,6 +105,7 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual([card.value for card in app.metric], ["45", "150,000", "75,000", "75,000"])
         self.assertEqual(len(app.dataframe[0].value), 45)
         self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 150_000)
+        self.assertEqual(len(json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]["lat"]), 45)
         app.selectbox(key="training_stage").select(150_000).run()
         self.assert_page_loads(app)
         self.assertEqual(len(app.dataframe[0].value), 14)
@@ -114,13 +116,22 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.dataframe[0].value["Study area"].tolist(), ["Assam"])
         self.assertTrue(app.dataframe[0].value["Label date or window"].iloc[0].startswith("2020-"))
         self.assertEqual(len(app.get("download_button")), 1)
+        trace = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]
+        self.assertEqual(trace["customdata"], [["assam_2020", "2020-06-30 to 2020-07-18", 4000, 4000]])
+        app.session_state["training_map"] = {"selection": {"points": [{"customdata": trace["customdata"][0]}]}}
+        app.run()
+        self.assert_page_loads(app)
+        self.assertIn("4,000 flood samples · 4,000 dry samples", app.markdown[-1].value)
+        self.assertIn("26.3597° N, 91.2646° E", app.caption[-1].value)
         app.selectbox(key="training_source").select("Global Flood Database").run()
         self.assert_page_loads(app)
         self.assertEqual(app.info[0].value, "No event groups match these filters.")
+        self.assertFalse(app.get("plotly_chart"))
         self.assertFalse(app.get("download_button"))
         app.text_input(key="training_query").set_value("chennai").run()
         self.assert_page_loads(app)
         self.assertEqual(app.dataframe[0].value["Label source"].tolist(), ["Global Flood Database (DFO 4309)"])
+        self.assertFalse(any("4,000 flood samples" in element.value for element in app.markdown))
 
 
 if __name__ == "__main__":
