@@ -1,10 +1,14 @@
 """Browse the published PNGs and PDF figures by research question."""
 
+from base64 import b64encode
 from collections import defaultdict
+from io import BytesIO
 
+from PIL import Image
 import streamlit as st
+from streamlit.components.v2 import component
 
-from dashboard.data_sources import FIGURES, REPOSITORY, ROOT, TRANSFER
+from dashboard.data_sources import DATA, FIGURES, REPOSITORY, ROOT, TRANSFER
 
 GROUPS = {
     "Susceptibility maps": {
@@ -29,7 +33,7 @@ GROUPS = {
         "17_sample_location_reference_labels": "Original dataset · Reference label locations",
         "18_event_dataset_profile": "Original dataset · Samples and reference labels by event",
         "19_evaluation_protocol": "Original evaluation · Spatial and event holdouts",
-        "study_windows": "External studies · Sampling windows",
+        "study_windows": "Original India study · Sampling windows",
         "m21_radar_comparison": "Original M21 · Radar comparison",
     },
     "Model comparison": {
@@ -61,6 +65,124 @@ GROUPS = {
     },
 }
 
+CAPTIONS = {
+    "ae_susceptibility_external": "Compare A and E at each site on the same 0–1 susceptibility scale.",
+    "ae_cutoff_agreement_external": "Use the legend to find where both models flag a cell and where only A or E does.",
+    "ae_external_laos": "Compare the Nam Ngum score maps, then look for A-only and E-only cells in the right panel.",
+    "ae_external_yeoju": "Follow the high-score corridors in both maps and check where their cutoff decisions diverge.",
+    "ae_external_england": "Trace the Lower Severn’s high-score corridors and use the agreement map to locate differences.",
+    "ae_external_sao_paulo": "Compare the scores along the river network and check where the two models make different flood calls.",
+    "ae_susceptibility_india": "Compare how A and E score Assam, Bihar, and Kerala on the shared color scale.",
+    "ae_cutoff_agreement_india": "Look for purple areas where both models exceed their locked cutoffs and single-model areas along the edges.",
+    "m21_susceptibility_all_events": "Use the shared color scale to compare M21’s high-score areas across the four original events.",
+    "m21_susceptibility_assam_2020": "Follow the warmer colors around the broad river corridor and into the surrounding floodplain.",
+    "m21_susceptibility_assam_2022": "Look for high-score bands along the river corridor within the shared Assam map window.",
+    "m21_susceptibility_bihar_2020": "Look for narrow drainage patterns within the broader areas of high susceptibility scores.",
+    "m21_susceptibility_kerala_2018": "Find the compact clusters with the highest scores and their contrast with the surrounding area.",
+    "m21_block_cv_susceptibility_points": "Each dot shows M21’s score at a sample in a spatial block withheld during validation.",
+    "ae_india_training_coverage": "The map shows where samples were taken, and the line tracks growth from 32,000 to 150,000 rows.",
+    "16_dataset_class_balance": "Compare the flood and dry reference-label counts in the original training sample.",
+    "17_sample_location_reference_labels": "Compare where flood and dry reference samples from Sentinel-1 are clustered.",
+    "18_event_dataset_profile": "Use the bars for sample counts and the line for the fraction labeled flooded in each event.",
+    "19_evaluation_protocol": "Compare the two test designs, withholding spatial blocks or withholding an entire flood event.",
+    "study_windows": "Find the shared Assam window for 2020 and 2022 and the separate Bihar and Kerala windows.",
+    "m21_radar_comparison": "Look at the gap between the spatial and event validation traces for each M21 metric.",
+    "01_event_auc_leaderboard": "Longer bars show higher mean event ROC-AUC, and error bars show variability across floods.",
+    "02_spatial_vs_event_auc": "Points below the diagonal scored lower when tested on whole unseen events than on held-out spatial blocks.",
+    "03_model_metrics_heatmap": "Scan across each row to see how a model’s AUC, F1, and IoU change between validation designs.",
+    "04_finalist_metrics": "Compare finalist bars by metric, especially where higher flood recall comes with lower precision.",
+    "05_metric_ranks": "Follow each model’s row to see how its rank shifts among event ROC-AUC, F1, and IoU.",
+    "20_finalist_scorecard": "Read across each row to compare a finalist’s spatial ROC-AUC with its held-out event scores.",
+    "ae_external_benchmark_metrics": "Compare A and E within each site across accuracy, ROC-AUC, and flood F1.",
+    "event_auc_comparison": "Compare logistic regression, H2, and M21 on each event and notice the lower scores in Bihar.",
+    "ae_external_error_rates": "Compare missed floods and false alarms across sites, using the labeled denominators for context.",
+    "sao_paulo_model_errors": "Look for clusters of missed floods and false alarms and see which shift in the A/E blend trial.",
+    "06_event_auc_heatmap": "Scan down each event column to see whether several models struggled on the same flood.",
+    "07_finalists_by_event": "Compare finalist order across panels to see whether the same model leads on each flood.",
+    "08_event_auc_variability": "Look for models with both high mean ROC-AUC and small variation across held-out floods.",
+    "09_generalization_gap": "A larger positive bar means a greater ROC-AUC drop from spatial to event validation.",
+    "10_finalist_event_profiles": "Follow a model’s line across events to see where its AUC, F1, and IoU rise or fall together.",
+    "11_event_confusion_matrices": "At cutoff 0.50, compare false alarms in the upper right and missed floods in the lower left.",
+    "12_event_roc_curves": "Compare how much flood recall each model achieves at low false-alarm rates.",
+    "13_event_precision_recall_curves": "Look for curves that keep precision high as they capture more of the labeled floods.",
+    "m21_feature_importance_comparison": "Longer bars show a larger ROC-AUC loss when a predictor is shuffled. Compare the two validation designs.",
+    "14_threshold_sensitivity": "As the cutoff moves, look for the balance between precision and recall and where flood F1 peaks.",
+    "15_event_calibration": "Curves closer to the diagonal have scores that better match the observed flood frequency.",
+}
+
+figure_grid = component(
+    "research_figure_gallery",
+    html='<div class="figure-grid" aria-label="Figure thumbnails"></div>',
+    css="""
+        .figure-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+            gap: 0.85rem;
+        }
+        .figure-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            padding: 0.55rem 0.55rem 0.7rem;
+            border: 1px solid var(--st-border-color, #ccd5dc);
+            border-radius: 0.6rem;
+            background: var(--st-secondary-background-color);
+            color: var(--st-text-color);
+            font: inherit;
+            text-align: left;
+            cursor: zoom-in;
+        }
+        .figure-card:hover, .figure-card:focus-visible {
+            outline: 2px solid var(--st-primary-color);
+            outline-offset: 1px;
+        }
+        .figure-preview {
+            display: grid;
+            place-items: center;
+            aspect-ratio: 4 / 3;
+            width: 100%;
+            overflow: hidden;
+            border-radius: 0.3rem;
+            background: #fff;
+            color: #526575;
+        }
+        .figure-preview img { width: 100%; height: 100%; object-fit: contain; }
+        .figure-title { padding-inline: 0.2rem; font-size: 0.9rem; font-weight: 600; }
+    """,
+    js="""
+        export default function({ parentElement, data, setTriggerValue }) {
+            const grid = parentElement.querySelector('.figure-grid');
+            const cards = data.map(({ title, thumbnail }) => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'figure-card';
+                card.setAttribute('aria-label', `Enlarge ${title}`);
+                card.setAttribute('aria-haspopup', 'dialog');
+                card.onclick = () => setTriggerValue('selected', title);
+
+                const preview = document.createElement('span');
+                preview.className = 'figure-preview';
+                if (thumbnail) {
+                    const image = document.createElement('img');
+                    image.src = thumbnail;
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    preview.append(image);
+                } else {
+                    preview.textContent = 'PDF';
+                }
+
+                const heading = document.createElement('span');
+                heading.className = 'figure-title';
+                heading.textContent = title;
+                card.append(preview, heading);
+                return card;
+            });
+            grid.replaceChildren(...cards);
+        }
+    """,
+)
+
 
 def catalog():
     files = defaultdict(dict)
@@ -76,6 +198,44 @@ def catalog():
     return {label: figures for label, figures in groups.items() if figures}
 
 
+def preview_path(files):
+    if ".png" in files:
+        return files[".png"]
+    rendered = DATA / "figure_previews" / files[".pdf"].with_suffix(".png").name
+    return rendered if rendered.is_file() else None
+
+
+@st.cache_data(show_spinner=False)
+def thumbnail_url(path):
+    with Image.open(path) as source:
+        source.thumbnail((420, 285))
+        source = source.convert("RGBA")
+        preview = Image.new("RGB", source.size, "white")
+        preview.paste(source, mask=source.getchannel("A"))
+    content = BytesIO()
+    preview.save(content, format="JPEG", quality=88)
+    return "data:image/jpeg;base64," + b64encode(content.getvalue()).decode("ascii")
+
+
+def render_enlarged_figure(files):
+    stem = next(iter(files.values())).stem
+    if stem in CAPTIONS:
+        st.caption(CAPTIONS[stem])
+    preview = preview_path(files)
+    if preview is not None:
+        st.image(preview, width="stretch")
+    with st.container(horizontal=True):
+        if ".png" in files:
+            path = files[".png"]
+            st.download_button("Download PNG", path.read_bytes(), file_name=path.name, mime="image/png", on_click="ignore")
+        if ".pdf" in files:
+            path = files[".pdf"]
+            if ".png" not in files:
+                url = f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}"
+                st.link_button("View PDF on GitHub", url)
+            st.download_button("Download PDF", path.read_bytes(), file_name=path.name, mime="application/pdf", on_click="ignore")
+
+
 def render_figures():
     st.title("Research figures")
     st.write("Browse the original India study, the 150k training expansion, and the four external comparisons.")
@@ -83,20 +243,13 @@ def render_figures():
     if not groups:
         st.info("Figures will appear here when the project figure files are available.")
         return
-    left, right = st.columns([1, 1.7])
-    with left:
-        category = st.selectbox("Figure section", list(groups), key="figure_section")
-    with right:
-        title = st.selectbox("Figure", list(groups[category]), key=f"figure_{category}")
-    files = groups[category][title]
-    st.subheader(title)
-    if ".png" in files:
-        path = files[".png"]
-        st.image(path, width="stretch")
-        st.download_button("Download PNG", path.read_bytes(), file_name=path.name, mime="image/png")
-    if ".pdf" in files:
-        path = files[".pdf"]
-        if ".png" not in files:
-            url = f"{REPOSITORY}/blob/main/{path.relative_to(ROOT).as_posix()}"
-            st.link_button("View PDF on GitHub", url)
-        st.download_button("Download PDF", path.read_bytes(), file_name=path.name, mime="application/pdf")
+    category = st.selectbox("Figure section", list(groups), key="figure_section")
+    st.caption("Select a thumbnail to enlarge the figure and read what to look for.")
+    figures = groups[category]
+    cards = []
+    for title, files in figures.items():
+        preview = preview_path(files)
+        cards.append({"title": title, "thumbnail": thumbnail_url(preview) if preview is not None else None})
+    result = figure_grid(data=cards, key=f"figure_grid_{category}", on_selected_change=lambda: None)
+    if result.selected in figures:
+        st.dialog(result.selected, width="large")(render_enlarged_figure)(figures[result.selected])

@@ -3,6 +3,7 @@
 from base64 import b64decode
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -11,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
-from dashboard.figures import catalog
+from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import RERUN, RERUN_FOLDS, cutoff_curve, held_out_event_scores, leaderboard
 from dashboard.sites import load_preview
 from dashboard.swipe_map import swipe_payload
@@ -170,15 +171,30 @@ class DashboardTest(unittest.TestCase):
         groups = catalog()
         catalog_files = {file for group in groups.values() for formats in group.values() for file in formats.values()}
         self.assertEqual(catalog_files, files)
-        app = AppTest.from_string("from dashboard.figures import render_figures\nrender_figures()").run()
-        for group in groups:
-            app.selectbox(key="figure_section").select(group).run()
+        self.assertTrue({file.stem for file in files}.issubset(CAPTIONS))
+        for figures in groups.values():
+            for formats in figures.values():
+                self.assertTrue(preview_path(formats).is_file())
+        with patch("dashboard.figures.figure_grid", return_value=SimpleNamespace(selected=None)) as grid:
+            app = AppTest.from_string("from dashboard.figures import render_figures\nrender_figures()").run()
+            for group, figures in groups.items():
+                app.selectbox(key="figure_section").select(group).run()
+                self.assert_page_loads(app)
+                cards = grid.call_args.kwargs["data"]
+                self.assertEqual([card["title"] for card in cards], list(figures))
+                self.assertTrue(all(card["thumbnail"].startswith("data:image/jpeg;base64,") for card in cards))
+
+            grid.return_value.selected = "Original India study · Sampling windows"
+            app.selectbox(key="figure_section").select("Training data and validation").run()
             self.assert_page_loads(app)
-            self.assertEqual(app.selectbox(key=f"figure_{group}").options, list(groups[group]))
-        app.selectbox(key="figure_section").select("Training data and validation").run()
-        app.selectbox(key="figure_Training data and validation").select("External studies · Sampling windows").run()
-        self.assert_page_loads(app)
-        self.assertTrue(app.get("download_button"))
+            self.assertIn(CAPTIONS["study_windows"], [caption.value for caption in app.caption])
+            self.assertEqual([button.proto.label for button in app.get("download_button")], ["Download PDF"])
+            self.assertTrue(app.get("image") or app.get("imgs"))
+            grid.return_value.selected = "Original study · Held-out event ROC-AUC leaderboard"
+            app.selectbox(key="figure_section").select("Model comparison").run()
+            self.assert_page_loads(app)
+            self.assertIn(CAPTIONS["01_event_auc_leaderboard"], [caption.value for caption in app.caption])
+            self.assertEqual([button.proto.label for button in app.get("download_button")], ["Download PNG", "Download PDF"])
 
     def test_original_india_study_is_accessible(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()

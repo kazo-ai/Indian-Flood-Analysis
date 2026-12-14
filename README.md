@@ -431,8 +431,9 @@ python -m streamlit run app.py
   and E inputs. Move the slider to see the trial and locked confusion
   matrices side by side, including changes in floods caught, missed floods,
   and false alarms on the India holdouts.
-- **Research figures** groups the saved maps, charts, and PDF figures by
-  topic.
+- **Research figures** groups the saved maps and charts into thumbnail
+  galleries. Select a figure to enlarge it, read a short guide, or download
+  the available PNG or PDF.
 - **Original India study** covers the original 32,000 rows from four events
   and the earlier validation views.
 - **150k India study** lists the 45 event groups with dates, label sources,
