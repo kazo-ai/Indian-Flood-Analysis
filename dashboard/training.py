@@ -1,12 +1,11 @@
-"""Explore the released models' training roster and 150k H2 benchmark."""
+"""Explore the 150,000 Indian training rows used by Models A and E."""
 
 import streamlit as st
 
-from dashboard.data_sources import DATA, FIGURES, SITES, TRANSFER, read_csv
+from dashboard.data_sources import DATA, FIGURES, read_csv
 
 
 ROSTER = DATA / "india_training_events.csv"
-H2_SCORES = TRANSFER / "outputs/h2_150k/external_scores.csv"
 
 
 def render_training():
@@ -26,46 +25,36 @@ def render_training():
     stage_options = {0: "All stages", 32_000: "Original 32,000 rows"}
     stage_options.update({size: f"Added at {size:,} cumulative rows"
                           for size in roster.stage_rows.unique() if size != 32_000})
-    stage = st.selectbox("Expansion stage", list(stage_options), format_func=stage_options.get, key="training_stage")
-    visible = roster.loc[roster.stage_rows.eq(stage)] if stage else roster
-    st.caption(f"Showing {len(visible)} event groups with {visible.rows.sum():,} training rows.")
-    st.dataframe(
-        visible.rename(columns={
-            "study_area": "Study area", "label_window": "Label date or window", "label_source": "Label source",
-            "stage_rows": "Stage total", "rows": "Training rows", "flood": "Flood rows", "non_flood": "Dry rows",
-        }),
-        column_order=("Study area", "Label date or window", "Label source", "Stage total",
-                      "Training rows", "Flood rows", "Dry rows"),
-        hide_index=True,
+    source_groups = roster.label_source.str.split(" (DFO ", n=1, regex=False).str[0]
+    search_col, stage_col, source_col = st.columns([1.2, 1, 1])
+    query = search_col.text_input("Find a place or year", placeholder="e.g. Assam 2020", key="training_query")
+    stage = stage_col.selectbox(
+        "Expansion stage", list(stage_options), format_func=stage_options.get, key="training_stage",
     )
-    st.download_button("Download all 45 event groups (CSV)", ROSTER.read_bytes(), ROSTER.name, "text/csv")
-    with st.expander("Training coverage map and sample growth"):
-        st.image(FIGURES / "ae_india_training_coverage.png")
+    source = source_col.selectbox("Label source", ["All sources", *sorted(source_groups.unique())], key="training_source")
 
-    st.subheader("Extra Trees vs H2 soft voting")
-    st.caption(
-        "Both algorithms used the same 150,000 Indian rows and the same A and E inputs. Cutoffs were "
-        "selected on India holdouts. The four external samples were reused across experiments."
-    )
-    scores = read_csv(H2_SCORES)
-    site = st.selectbox("External test site", list(SITES), format_func=SITES.get, key="h2_test_site")
-    results = scores.loc[scores.site.eq(site)].assign(
-        accuracy=lambda frame: frame.accuracy * 100,
-        floods_caught=lambda frame: frame.caught_flood.astype(int).astype(str) + " / " + frame.actual_flood.astype(int).astype(str),
-        dry_false_alarms=lambda frame: frame.false_alarms.astype(int).astype(str) + " / " + frame.actual_dry.astype(int).astype(str),
-    )
-    st.dataframe(
-        results.rename(columns={
-            "model": "Algorithm", "predictor_set": "Inputs", "cutoff": "Cutoff", "accuracy": "Accuracy",
-            "roc_auc": "ROC-AUC", "f1": "Flood F1", "floods_caught": "Floods caught", "dry_false_alarms": "False alarms",
-        }),
-        column_order=("Inputs", "Algorithm", "Cutoff", "Accuracy", "ROC-AUC", "Flood F1", "Floods caught", "False alarms"),
-        column_config={
-            "Accuracy": st.column_config.NumberColumn(format="%.2f%%"),
-            "Cutoff": st.column_config.NumberColumn(format="%.2f"),
-            "ROC-AUC": st.column_config.NumberColumn(format="%.3f"),
-            "Flood F1": st.column_config.NumberColumn(format="%.3f"),
-        },
-        hide_index=True,
-    )
-    st.download_button("Download all comparison metrics (CSV)", H2_SCORES.read_bytes(), H2_SCORES.name, "text/csv")
+    matches = roster.stage_rows.eq(stage) if stage else roster.stage_rows.notna()
+    if source != "All sources":
+        matches &= source_groups.eq(source)
+    search_text = (roster.study_area + " " + roster.label_window).str.casefold()
+    for term in query.casefold().split():
+        matches &= search_text.str.contains(term, regex=False)
+    visible = roster.loc[matches]
+
+    if visible.empty:
+        st.info("No event groups match these filters.")
+    else:
+        st.caption(f"{len(visible)} of {len(roster)} event groups · {visible.rows.sum():,} training rows")
+        display = visible[["study_area", "label_window", "label_source", "stage_rows", "rows", "flood", "non_flood"]]
+        st.dataframe(
+            display.rename(columns={
+                "study_area": "Study area", "label_window": "Label date or window", "label_source": "Label source",
+                "stage_rows": "Stage total", "rows": "Training rows", "flood": "Flood rows", "non_flood": "Dry rows",
+            }),
+            hide_index=True,
+        )
+        st.download_button("Download shown events (CSV)", visible.to_csv(index=False), ROSTER.name, "text/csv",
+                           on_click="ignore")
+
+    with st.expander("Full training coverage map and sample growth"):
+        st.image(FIGURES / "ae_india_training_coverage.png")

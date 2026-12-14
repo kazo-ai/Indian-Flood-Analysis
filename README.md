@@ -213,40 +213,6 @@ We revisited the external sites in multiple experiments, so the results are
 exploratory cross-region benchmarks.
 [Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
 
-### H2 soft voting vs Extra Trees on the same 150k rows
-
-H2 combines Random Forest, XGBoost, and a multilayer perceptron with
-weights 2:2:1. We reused the released cohort and exact A and E inputs,
-with 17 and 19 predictor families respectively. H2 cutoffs maximized mean
-flood F1 across the Assam, Bihar, and Kerala holdouts. We locked those
-cutoffs at **0.25 with A inputs** and **0.20 with E inputs**, refit on all
-150,000 Indian rows, and scored the same external points used for A and E.
-
-| Test site | Extra Trees A | H2 on A inputs | Extra Trees E | H2 on E inputs |
-| --- | ---: | ---: | ---: | ---: |
-| Nam Ngum, Laos | 84.28% | 75.52% | 85.31% | 79.38% |
-| Yeoju, South Korea | 84.01% | 76.55% | 82.45% | 81.20% |
-| Lower Severn, England | 86.17% | 80.58% | 84.58% | 83.50% |
-| São Paulo, Brazil | 78.14% | 76.23% | 77.05% | 65.57% |
-| **Four-site mean** | **83.15%** | **77.22%** | **82.35%** | **77.41%** |
-
-With the same inputs, Extra Trees had higher accuracy and flood F1 at
-all four sites. H2 had slightly higher ROC-AUC on both Yeoju comparisons,
-on England with E inputs, and on São Paulo with A inputs. The four-site
-mean gives each site equal weight. These external samples were reused
-across experiments.
-
-[Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/h2_150k/external_scores.csv) ·
-[India holdout scores](research/flood-transfer/outputs/h2_150k/india_holdout_scores.csv) ·
-[Locked H2 settings](research/flood-transfer/outputs/h2_150k/locked_models.json) ·
-[Benchmark script](research/flood-transfer/h2_150k.py)
-
-To reproduce the benchmark, use the archived training and site snapshots
-under `local_data/` with the hashes in the model manifest. Install the
-[pinned dependencies](research/flood-transfer/requirements.txt), XGBoost
-3.4.1, `earthengine-api`, and `pyproj`. Run `h2_150k.py fit --output DIR`
-first, then `h2_150k.py score --output DIR` using the same output directory.
-
 ## 150k A and E susceptibility maps
 
 The released Extra Trees checkpoints were run across the **Assam, Bihar, and
@@ -466,8 +432,8 @@ python -m streamlit run app.py
 - **Original India study** covers the original 32,000 rows from four events
   and the earlier validation views.
 - **150k India study** lists the 45 event groups with dates, label sources,
-  and sample counts. Explore each expansion stage and compare Extra Trees
-  with H2 on the four external test sites.
+  and sample counts. Search by place or year, filter by expansion stage or
+  label source, and download the matching rows as CSV.
 
 The dashboard uses the tracked evaluation data and previews. The cutoff
 slider uses saved India holdout predictions and leaves the released A

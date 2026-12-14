@@ -97,7 +97,7 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.title[0].value, "Original India study")
         self.assertIn("Dataset explorer", [tab.label for tab in app.tabs])
 
-    def test_150k_study_shows_all_events_and_filters_the_expansion(self):
+    def test_150k_study_filters_the_training_roster(self):
         app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
         self.assert_page_loads(app)
         self.assertEqual(app.title[0].value, "150k India study")
@@ -108,13 +108,19 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(app)
         self.assertEqual(len(app.dataframe[0].value), 14)
         self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 50_000)
-        for site in SITES:
-            app.selectbox(key="h2_test_site").select(site).run()
-            self.assert_page_loads(app)
-            comparison = app.dataframe[1].value
-            self.assertEqual(set(comparison["Algorithm"]), {"Extra Trees", "H2 soft voting"})
-            self.assertEqual(set(comparison["Inputs"]), {"A", "E"})
-        self.assertEqual(len(app.get("download_button")), 2)
+        app.selectbox(key="training_stage").select(0).run()
+        app.text_input(key="training_query").set_value("aSSaM 2020").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.dataframe[0].value["Study area"].tolist(), ["Assam"])
+        self.assertTrue(app.dataframe[0].value["Label date or window"].iloc[0].startswith("2020-"))
+        self.assertEqual(len(app.get("download_button")), 1)
+        app.selectbox(key="training_source").select("Global Flood Database").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.info[0].value, "No event groups match these filters.")
+        self.assertFalse(app.get("download_button"))
+        app.text_input(key="training_query").set_value("chennai").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.dataframe[0].value["Label source"].tolist(), ["Global Flood Database (DFO 4309)"])
 
 
 if __name__ == "__main__":
