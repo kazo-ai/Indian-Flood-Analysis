@@ -1,6 +1,7 @@
 """Compare A/E importance and the archived predictor trials."""
 
 import json
+from textwrap import wrap
 
 import pandas as pd
 import plotly.express as px
@@ -173,17 +174,23 @@ def render_importance():
     if not show_all:
         drops = drops.tail(12)
     figure = go.Figure()
-    for model in ("A", "E"):
+    for model in ("E", "A"):
         values = drops[model].dropna()
         if len(values):
             figure.add_bar(x=values, y=values.index.map(family_name), orientation="h",
                            name=f"Model {model}", marker_color=MODEL_COLORS[model],
                            hovertemplate="%{y}<br>ROC-AUC loss %{x:.4f}<extra>%{fullData.name}</extra>")
-    figure.update_layout(barmode="group", height=max(260, 29 * len(drops) + 85),
-                         margin={"l": 0, "r": 12, "t": 25, "b": 35},
-                         xaxis_title="Mean drop in held-out ROC-AUC after shuffling",
-                         legend={"orientation": "h", "y": 1.02},
-                         yaxis={"categoryorder": "array", "categoryarray": drops.index.map(family_name)})
+    names = drops.index.map(family_name).tolist()
+    figure.update_layout(
+        barmode="group", height=max(270, 32 * len(drops) + 100),
+        margin={"l": 0, "r": 12, "t": 48, "b": 42},
+        xaxis_title="ROC-AUC drop",
+        legend={"orientation": "h", "traceorder": "reversed", "xref": "container", "x": 0, "xanchor": "left",
+                "yref": "container", "y": 1, "yanchor": "top"},
+        yaxis={"categoryorder": "array", "categoryarray": names,
+               "tickvals": names, "ticktext": ["<br>".join(wrap(name, 24)) for name in names],
+               "automargin": True},
+    )
     st.plotly_chart(figure, width="stretch", config={"displaylogo": False}, key="ae_importance")
     st.caption("Each family was shuffled within held-out event groups across the five folds. "
                "Longer bars indicate a larger ROC-AUC loss. Correlated predictors can share importance. "

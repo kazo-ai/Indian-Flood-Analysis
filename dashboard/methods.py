@@ -86,9 +86,10 @@ def render_model_pair(protocol, policy, metric_name, extra, h2):
         for model, color in ((first, "A"), (second, "E"))
     ])
     figure.update_layout(
-        height=350, barmode="group", margin=dict(l=10, r=25, t=50, b=44),
+        height=365, barmode="group", margin=dict(l=10, r=25, t=70, b=44),
         xaxis_title=metric_name, xaxis_range=[0, 1.12], yaxis_autorange="reversed",
-        legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"},
+        legend={"orientation": "h", "xref": "container", "x": 0, "xanchor": "left",
+                "yref": "container", "y": 1, "yanchor": "top"},
     )
     st.plotly_chart(figure, width="stretch", config={"displaylogo": False}, key="held_out_event_pair")
     if protocol != RERUN and SEPARATE_ORIGINAL_FOLDS.keys() & {first, second}:
@@ -253,7 +254,9 @@ def render_cutoffs():
         figure.add_vline(x=cutoff, line_dash="dot", line_color="#78549B")
     figure.add_trace(go.Scatter(x=[cutoff], y=[row["Flood F1"]], mode="markers", name="Trial F1",
                                 marker={"color": "#78549B", "size": 10}))
-    figure.update_layout(height=390, margin=dict(l=0, r=15, t=15, b=48), legend={"orientation": "h", "y": 1.1},
+    figure.update_layout(height=425, margin=dict(l=0, r=15, t=70, b=48),
+                         legend={"orientation": "h", "xref": "container", "x": 0, "xanchor": "left",
+                                 "yref": "container", "y": 1, "yanchor": "top"},
                          xaxis_title="Score cutoff", yaxis_title="Holdout metric",
                          yaxis={"tickformat": ".0%", "range": [0, 1.02]})
     st.plotly_chart(figure, width="stretch", config={"displaylogo": False}, key="cutoff_chart")
