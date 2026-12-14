@@ -196,6 +196,37 @@ class DashboardTest(unittest.TestCase):
             self.assertIn(CAPTIONS["01_event_auc_leaderboard"], [caption.value for caption in app.caption])
             self.assertEqual([button.proto.label for button in app.get("download_button")], ["Download PNG", "Download PDF"])
 
+    def test_enlarged_figure_navigation_stays_in_the_section(self):
+        app = AppTest.from_string(
+            "import streamlit as st\n"
+            "from dashboard.figures import catalog, render_enlarged_figure\n"
+            "figures = catalog()['Training data and validation']\n"
+            "st.session_state.setdefault('enlarged_figure_index', 4)\n"
+            "st.dialog('Training data and validation')(render_enlarged_figure)(tuple(figures.items()))\n"
+        ).run()
+        self.assert_page_loads(app)
+        before = [button.proto.url for button in app.get("download_button")]
+        self.assertIn("5 of 7", [caption.value for caption in app.caption])
+
+        app.button(key="figure_next").click().run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.subheader[0].value, "Original India study · Sampling windows")
+        self.assertIn(CAPTIONS["study_windows"], [caption.value for caption in app.caption])
+        self.assertIn("6 of 7", [caption.value for caption in app.caption])
+        self.assertEqual([button.proto.label for button in app.get("download_button")], ["Download PDF"])
+        self.assertNotIn(app.get("download_button")[0].proto.url, before)
+
+        app.button(key="figure_next").click().run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.subheader[0].value, "Original M21 · Radar comparison")
+        self.assertTrue(app.button(key="figure_next").proto.disabled)
+        app.button(key="figure_previous").click().run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.subheader[0].value, "Original India study · Sampling windows")
+        app.session_state["enlarged_figure_index"] = 0
+        app.run()
+        self.assertTrue(app.button(key="figure_previous").proto.disabled)
+
     def test_original_india_study_is_accessible(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
         app.switch_page("dashboard/original.py").run()

@@ -217,7 +217,22 @@ def thumbnail_url(path):
     return "data:image/jpeg;base64," + b64encode(content.getvalue()).decode("ascii")
 
 
-def render_enlarged_figure(files):
+def select_enlarged_figure(index):
+    st.session_state.enlarged_figure_index = index
+
+
+def render_enlarged_figure(figures):
+    index = st.session_state.enlarged_figure_index
+    last = len(figures) - 1
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.button("← Previous", key="figure_previous", disabled=index == 0,
+                  on_click=select_enlarged_figure, args=(max(0, index - 1),))
+        st.caption(f"{index + 1} of {len(figures)}")
+        st.button("Next →", key="figure_next", disabled=index == last,
+                  on_click=select_enlarged_figure, args=(min(last, index + 1),))
+
+    title, files = figures[index]
+    st.subheader(title)
     stem = next(iter(files.values())).stem
     if stem in CAPTIONS:
         st.caption(CAPTIONS[stem])
@@ -252,4 +267,5 @@ def render_figures():
         cards.append({"title": title, "thumbnail": thumbnail_url(preview) if preview is not None else None})
     result = figure_grid(data=cards, key=f"figure_grid_{category}", on_selected_change=lambda: None)
     if result.selected in figures:
-        st.dialog(result.selected, width="large")(render_enlarged_figure)(figures[result.selected])
+        select_enlarged_figure(list(figures).index(result.selected))
+        st.dialog(category, width="large")(render_enlarged_figure)(tuple(figures.items()))
