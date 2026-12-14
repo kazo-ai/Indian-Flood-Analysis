@@ -419,7 +419,10 @@ python -m streamlit run app.py
 
 - **Compare sites** opens one of the four external benchmarks with A and E
   score maps, cutoff agreement, evaluation metrics, and full-resolution
-  GeoTIFF links. In **A/E swipe**, drag the divider and click a cell to see
+  GeoTIFF links. **Four-site scorecard** compares A and E across all four
+  sites for the chosen metric. **Copy this view** shares a link that restores
+  the scorecard metric or the selected site, map, and test-error filters.
+  In **A/E swipe**, drag the divider and click a cell to see
   both susceptibility scores and whether each exceeds its locked cutoff.
   The interactive score maps use sampled previews from the validated rasters.
   In **Show test errors**, toggle missed floods and false alarms and filter

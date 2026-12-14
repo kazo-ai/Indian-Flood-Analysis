@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs
 
 from streamlit.testing.v1 import AppTest
 import numpy as np
@@ -17,7 +18,7 @@ from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRAN
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import RERUN, RERUN_FOLDS, cutoff_curve, held_out_event_scores, leaderboard
 from dashboard.site_errors import load_test_errors
-from dashboard.sites import load_preview
+from dashboard.sites import SCORECARD_METRICS, load_preview
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
 
@@ -44,6 +45,57 @@ class DashboardTest(unittest.TestCase):
             app.radio(key="map_view").set_value(mode).run()
             self.assert_page_loads(app)
         self.assertTrue(app.get("image") or app.get("imgs"))
+
+    def test_four_site_scorecard_uses_the_locked_results(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params["panel"] = "scorecard"
+        app.run()
+        reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
+        for metric in SCORECARD_METRICS:
+            with self.subTest(metric=metric), patch("dashboard.comparison_share.copy_button") as copy:
+                app.selectbox(key="scorecard_metric").select(metric).run()
+                self.assert_page_loads(app)
+                table = app.dataframe[0].value
+                self.assertEqual(table.index.tolist(), list(SITES.values()))
+                for site, label in SITES.items():
+                    for model in ("A", "E"):
+                        self.assertEqual(table.loc[label, f"Model {model}"], reference.loc[(site, model), metric])
+                    self.assertEqual(table.loc[label, "Labeled test locations"], reference.loc[(site, "A"), "n"])
+                if metric == "accuracy":
+                    self.assertEqual(table.loc[SITES["yeoju"], "Published result"], "84.93% balanced accuracy")
+                else:
+                    self.assertNotIn("Published result", table)
+                query = parse_qs(copy.call_args.kwargs["data"]["query"])
+                self.assertEqual(query, {"panel": ["scorecard"], "metric": [metric]})
+
+    def test_shared_comparison_links_restore_map_and_error_filters(self):
+        for site in SITES:
+            with self.subTest(site=site), patch("dashboard.comparison_share.copy_button") as copy:
+                expected = {"site": [site], "map": ["Show test errors"], "model": ["Only E"],
+                            "missed": ["1"], "alarms": ["0"]}
+                app = AppTest.from_file(str(ROOT / "app.py"))
+                app.query_params.update(expected)
+                app.run()
+                self.assert_page_loads(app)
+                self.assertEqual(app.selectbox(key="study_area").value, site)
+                self.assertEqual(app.radio(key="map_view").value, "Show test errors")
+                self.assertEqual(app.radio(key="error_model_filter").value, "Only E")
+                self.assertTrue(app.checkbox(key="show_missed_floods").value)
+                self.assertFalse(app.checkbox(key="show_false_alarms").value)
+                self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]), expected)
+
+                app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+                app.radio(key="comparison_view").set_value("Study area").run()
+                self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]), expected)
+                app.checkbox(key="show_false_alarms").check().run()
+                self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]), expected | {"alarms": ["1"]})
+
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(site="invalid", map="invalid", model="invalid", metric="invalid")
+        app.run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.selectbox(key="study_area").value, "laos")
+        self.assertEqual(app.radio(key="map_view").value, "Scores")
 
     def test_swipe_uses_the_aligned_preview_scores_and_locked_cutoffs(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()

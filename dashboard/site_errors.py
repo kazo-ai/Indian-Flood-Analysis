@@ -12,6 +12,7 @@ ERROR_TYPES = (
     (False, "False alarms", "#12578D"),
 )
 LABELS = {True: "Flood", False: "Dry"}
+ERROR_MODELS = ("All errors", "Only A", "Only E", "Both")
 
 
 @st.cache_data(show_spinner=False)
@@ -32,11 +33,11 @@ def render_test_errors(site):
         "Only E": e_wrong & ~a_wrong,
         "Both": a_wrong & e_wrong,
     }
-    choice = st.radio("Who got it wrong?", tuple(by_model), horizontal=True, key="error_model_filter")
+    choice = st.radio("Who got it wrong?", ERROR_MODELS, horizontal=True, key="error_model_filter")
     model_errors = by_model[choice]
     with st.container(horizontal=True, gap="medium"):
-        show_misses = st.checkbox(f"Missed floods ({(model_errors & flood).sum():,})", True, key="show_missed_floods")
-        show_alarms = st.checkbox(f"False alarms ({(model_errors & ~flood).sum():,})", True, key="show_false_alarms")
+        show_misses = st.checkbox(f"Missed floods ({(model_errors & flood).sum():,})", key="show_missed_floods")
+        show_alarms = st.checkbox(f"False alarms ({(model_errors & ~flood).sum():,})", key="show_false_alarms")
         download = st.empty()
     if not (show_misses or show_alarms):
         st.caption("Turn on an error type to see its points.")

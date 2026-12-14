@@ -6,15 +6,32 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 
+from dashboard.comparison_share import copy_view
 from dashboard.data_sources import (
     DATA, EXTERNAL_MAPS, FIGURES, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER,
     raster_download, read_csv,
 )
-from dashboard.site_errors import render_test_errors
+from dashboard.site_errors import ERROR_MODELS, render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
+MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure")
+SCORECARD_METRICS = {
+    "accuracy": ("Accuracy", "percent"),
+    "roc_auc": ("ROC-AUC", "%.3f"),
+    "f1": ("Flood F1", "%.3f"),
+    "recall": ("Flood recall", "percent"),
+    "caught_flood": ("Floods caught", "localized"),
+    "missed_flood": ("Missed floods", "localized"),
+    "false_alarms": ("False alarms", "localized"),
+}
+PUBLISHED_RESULTS = {
+    "laos": "95.70% accuracy",
+    "yeoju": "84.93% balanced accuracy",
+    "england": "80.00% accuracy",
+    "sao_paulo": "72.48% accuracy",
+}
 
 
 @st.cache_data(show_spinner=False)
@@ -76,18 +93,86 @@ def make_map(site, view):
     return figure
 
 
+def comparison_defaults():
+    query = st.query_params
+
+    def choice(key, options):
+        value = query.get(key)
+        return value if value in options else next(iter(options))
+
+    return {
+        "comparison_view": "Four-site scorecard" if query.get("panel") == "scorecard" else "Study area",
+        "scorecard_metric": choice("metric", SCORECARD_METRICS),
+        "study_area": choice("site", SITES),
+        "map_view": choice("map", MAP_VIEWS),
+        "error_model_filter": choice("model", ERROR_MODELS),
+        "show_missed_floods": query.get("missed") != "0",
+        "show_false_alarms": query.get("alarms") != "0",
+    }
+
+
+def render_scorecard(metrics, share):
+    metric = st.selectbox("Metric", tuple(SCORECARD_METRICS),
+                          format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric", width=240)
+    with share:
+        copy_view(panel="scorecard", metric=metric)
+
+    table = metrics.pivot(index="site", columns="model", values=metric).loc[list(SITES), ["A", "E"]]
+    table = table.rename(columns={"A": "Model A", "E": "Model E"})
+    table["Labeled test locations"] = metrics.loc[metrics.model.eq("A")].set_index("site").n.astype(int)
+    if metric == "accuracy":
+        table["Published result"] = table.index.map(PUBLISHED_RESULTS)
+    table.index = table.index.map(SITES)
+
+    _, number_format = SCORECARD_METRICS[metric]
+    if number_format == "localized":
+        model_column = st.column_config.NumberColumn(format=number_format)
+    else:
+        model_column = st.column_config.ProgressColumn(format=number_format, min_value=0, max_value=1)
+    st.dataframe(
+        table, width="stretch",
+        column_config={
+            "_index": st.column_config.TextColumn("Study area"),
+            "Model A": model_column, "Model E": model_column,
+            "Labeled test locations": st.column_config.NumberColumn(format="localized"),
+        },
+    )
+    if metric == "accuracy":
+        st.caption("Published results use the papers’ own samples or validation protocols.")
+    st.markdown(f"[See the test setups and published sources]({REPOSITORY}#a-vs-e-vs-published-benchmarks)")
+
+
 def render_sites():
+    # Retain controls while their panel is hidden.
+    for key, default in comparison_defaults().items():
+        st.session_state[key] = st.session_state.get(key, default)
     st.title("Flood susceptibility")
     st.write("Compare the two Extra Trees models trained on 150,000 Indian samples across four external study areas.")
+    mode, share = st.columns([3, 1], vertical_alignment="center")
+    with mode:
+        comparison = st.radio("Comparison view", ("Study area", "Four-site scorecard"),
+                              horizontal=True, label_visibility="collapsed", key="comparison_view")
+    metrics = read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"])
+    metrics = metrics.loc[metrics.site.isin(SITES) & metrics.model.isin(("A", "E"))]
+    if comparison == "Four-site scorecard":
+        render_scorecard(metrics, share)
+        return
+
     site_control, view_control = st.columns([1, 2.5])
     with site_control:
         site = st.selectbox("Study area", list(SITES), format_func=SITES.__getitem__, key="study_area")
     with view_control:
-        view = st.radio("Map view", ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure"),
-                        horizontal=True, key="map_view")
+        view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
 
-    metrics = read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"])
-    rows = metrics.loc[metrics.site.eq(site) & metrics.model.isin(("A", "E"))].set_index("model").loc[["A", "E"]]
+    share_params = {"site": site, "map": view}
+    if view == "Show test errors":
+        share_params.update(model=st.session_state.error_model_filter,
+                            missed=int(st.session_state.show_missed_floods),
+                            alarms=int(st.session_state.show_false_alarms))
+    with share:
+        copy_view(**share_params)
+
+    rows = metrics.loc[metrics.site.eq(site)].set_index("model").loc[["A", "E"]]
     a, e = rows.loc["A"], rows.loc["E"]
 
     st.subheader(SITES[site])
