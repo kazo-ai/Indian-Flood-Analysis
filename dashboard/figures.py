@@ -109,6 +109,7 @@ CAPTIONS = {
     "14_threshold_sensitivity": "As the cutoff moves, look for the balance between precision and recall and where flood F1 peaks.",
     "15_event_calibration": "Curves closer to the diagonal have scores that better match the observed flood frequency.",
 }
+FIGURE_ZOOM_LEVELS = (100, 150, 200, 300, 400)
 
 figure_grid = component(
     "research_figure_gallery",
@@ -219,6 +220,47 @@ def thumbnail_url(path):
 
 def select_enlarged_figure(index):
     st.session_state.enlarged_figure_index = index
+    select_figure_zoom(0)
+
+
+def select_figure_zoom(step):
+    st.session_state.figure_zoom_step = step
+
+
+def render_zoomable_figure(path, index):
+    step = st.session_state.get("figure_zoom_step", 0)
+    last = len(FIGURE_ZOOM_LEVELS) - 1
+    zoom = FIGURE_ZOOM_LEVELS[step]
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.button("Zoom out", key="figure_zoom_out", disabled=step == 0,
+                  on_click=select_figure_zoom, args=(max(0, step - 1),))
+        st.caption(f"{zoom}%")
+        st.button("Zoom in", key="figure_zoom_in", disabled=step == last,
+                  on_click=select_figure_zoom, args=(min(last, step + 1),))
+        st.button("Fit", key="figure_zoom_fit", disabled=step == 0,
+                  help="Fit the whole figure in the viewer", on_click=select_figure_zoom, args=(0,))
+
+    with Image.open(path) as image:
+        width, height = image.size
+    scale_ratio = width / height * zoom / 100
+    viewport = f"figure_viewport_{index}"
+    st.html(f"""<style>
+        .st-key-{viewport} {{
+            --figure-height: min(58vh, 480px);
+            max-height: var(--figure-height);
+            overflow: auto;
+        }}
+        .st-key-{viewport} > [data-testid="stElementContainer"] {{
+            width: min({zoom}%, calc(var(--figure-height) * {scale_ratio:.8f})) !important;
+            max-width: none !important;
+            flex: none;
+            margin-inline: auto;
+        }}
+        .st-key-{viewport} [data-testid="stImage"],
+        .st-key-{viewport} [data-testid="stImage"] img {{ width: 100% !important; }}
+    </style>""")
+    with st.container(key=viewport, gap=None):
+        st.image(path, width=width if step else "stretch")
 
 
 def render_enlarged_figure(figures):
@@ -238,7 +280,7 @@ def render_enlarged_figure(figures):
         st.caption(CAPTIONS[stem])
     preview = preview_path(files)
     if preview is not None:
-        st.image(preview, width="stretch")
+        render_zoomable_figure(preview, index)
     with st.container(horizontal=True):
         if ".png" in files:
             path = files[".png"]

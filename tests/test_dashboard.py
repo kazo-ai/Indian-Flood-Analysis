@@ -209,12 +209,26 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.button(key="figure_next").proto.shortcut, "right")
         before = [button.proto.url for button in app.get("download_button")]
         self.assertIn("5 of 7", [caption.value for caption in app.caption])
+        self.assertIn("100%", [caption.value for caption in app.caption])
+        self.assertTrue(app.button(key="figure_zoom_out").proto.disabled)
+        for zoom in (150, 200, 300, 400):
+            app.button(key="figure_zoom_in").click().run()
+            self.assert_page_loads(app)
+            self.assertIn(f"{zoom}%", [caption.value for caption in app.caption])
+        self.assertTrue(app.button(key="figure_zoom_in").proto.disabled)
+        app.button(key="figure_zoom_out").click().run()
+        self.assertIn("300%", [caption.value for caption in app.caption])
+        app.button(key="figure_zoom_fit").click().run()
+        self.assertIn("100%", [caption.value for caption in app.caption])
+        app.button(key="figure_zoom_in").click().run()
+        self.assertIn("150%", [caption.value for caption in app.caption])
 
         app.button(key="figure_next").click().run()
         self.assert_page_loads(app)
         self.assertEqual(app.subheader[0].value, "Original India study · Sampling windows")
         self.assertIn(CAPTIONS["study_windows"], [caption.value for caption in app.caption])
         self.assertIn("6 of 7", [caption.value for caption in app.caption])
+        self.assertIn("100%", [caption.value for caption in app.caption])
         self.assertEqual([button.proto.label for button in app.get("download_button")], ["Download PDF"])
         self.assertNotIn(app.get("download_button")[0].proto.url, before)
 
