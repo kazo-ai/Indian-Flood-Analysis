@@ -1,6 +1,7 @@
 """Inspect labeled test locations misclassified by either released model."""
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -36,6 +37,7 @@ def render_test_errors(site):
     with st.container(horizontal=True, gap="medium"):
         show_misses = st.checkbox(f"Missed floods ({(model_errors & flood).sum():,})", True, key="show_missed_floods")
         show_alarms = st.checkbox(f"False alarms ({(model_errors & ~flood).sum():,})", True, key="show_false_alarms")
+        download = st.empty()
     if not (show_misses or show_alarms):
         st.caption("Turn on an error type to see its points.")
         return
@@ -56,6 +58,19 @@ def render_test_errors(site):
     if not visible.any():
         st.caption("No test points match these filters.")
         return
+
+    export = pd.DataFrame({
+        "latitude": lat[visible],
+        "longitude": lon[visible],
+        "reference_label": np.where(flood[visible], LABELS[True], LABELS[False]),
+        "model_a_prediction": np.where(data["A"][visible], LABELS[True], LABELS[False]),
+        "model_e_prediction": np.where(data["E"][visible], LABELS[True], LABELS[False]),
+    })
+    with download:
+        st.download_button(
+            "Download CSV", data=export.to_csv(index=False), file_name=f"{site}_test_errors.csv",
+            mime="text/csv", on_click="ignore",
+        )
 
     detail = st.empty()
     center = {"lon": (lon.min() + lon.max()) / 2, "lat": (lat.min() + lat.max()) / 2}

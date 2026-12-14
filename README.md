@@ -424,7 +424,9 @@ python -m streamlit run app.py
   The interactive score maps use sampled previews from the validated rasters.
   In **Show test errors**, toggle missed floods and false alarms and filter
   to points where only A, only E, or both were wrong. Click a point to see
-  its reference label and both predictions at their locked cutoffs.
+  its reference label and both predictions at their locked cutoffs. Use
+  **Download CSV** to export the matching points with latitude, longitude,
+  reference labels, and both predictions.
 - **Model selection** ranks all 26 models from each saved evaluation run.
   Change the protocol, metric, or number of models shown to see how rankings
   change. Pick any two models to compare the selected metric across the four

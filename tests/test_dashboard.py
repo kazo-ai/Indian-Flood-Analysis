@@ -1,6 +1,7 @@
 """Smoke tests for the dashboard's published data and Streamlit controls."""
 
 from base64 import b64decode
+from io import StringIO
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 import numpy as np
 import pandas as pd
+import streamlit as st
 
 from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import CAPTIONS, catalog, preview_path
@@ -126,7 +128,8 @@ class DashboardTest(unittest.TestCase):
                     truth = points["flood"]
                     matches = ((points["A"] == truth) == a_correct) & ((points["E"] == truth) == e_correct)
                     for missed_only in (False, True):
-                        app.checkbox(key="show_false_alarms").set_value(not missed_only).run()
+                        with patch("dashboard.site_errors.st.download_button", wraps=st.download_button) as download:
+                            app.checkbox(key="show_false_alarms").set_value(not missed_only).run()
                         self.assert_page_loads(app)
                         expected = {}
                         for label, actual in (("Missed floods", True), ("False alarms", False)):
@@ -143,6 +146,25 @@ class DashboardTest(unittest.TestCase):
                             np.testing.assert_array_equal(indices, expected[label])
                         if not expected:
                             self.assertIn("No test points match these filters.", [item.value for item in app.caption])
+                            self.assertFalse(app.get("download_button"))
+                            download.assert_not_called()
+                            continue
+
+                        [button] = app.get("download_button")
+                        self.assertEqual(button.proto.label, "Download CSV")
+                        download.assert_called_once()
+                        args = download.call_args.kwargs
+                        self.assertEqual(args["file_name"], f"{site}_test_errors.csv")
+                        self.assertEqual(args["mime"], "text/csv")
+                        indices = np.sort(np.concatenate(list(expected.values())))
+                        exported = pd.read_csv(StringIO(args["data"]), float_precision="round_trip")
+                        pd.testing.assert_frame_equal(exported, pd.DataFrame({
+                            "latitude": points["lat"][indices],
+                            "longitude": points["lon"][indices],
+                            "reference_label": np.where(truth[indices], "Flood", "Dry"),
+                            "model_a_prediction": np.where(points["A"][indices], "Flood", "Dry"),
+                            "model_e_prediction": np.where(points["E"][indices], "Flood", "Dry"),
+                        }))
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (
