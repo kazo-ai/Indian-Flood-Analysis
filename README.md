@@ -423,8 +423,10 @@ python -m streamlit run app.py
   both susceptibility scores and whether each exceeds its locked cutoff.
   The interactive maps use sampled previews from the validated rasters.
 - **Model selection** ranks all 26 models from each saved evaluation run.
-  Change the protocol, metric, or number of models shown to see how
-  rankings change.
+  Change the protocol, metric, or number of models shown to see how rankings
+  change. Pick any two models to compare the selected metric across the four
+  held-out Indian floods. The comparison uses the selected event run or the
+  original event scores alongside spatial-block rankings.
 - **Predictors and cutoffs** traces the predictor trials and compares A
   and E inputs. Move a trial cutoff to see the effect on India holdout
   flood F1, missed floods, and false alarms.

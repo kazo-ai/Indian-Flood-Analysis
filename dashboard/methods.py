@@ -19,6 +19,8 @@ LEADERBOARDS = {
 }
 RERUN = "15 predictors · Held-out events"
 MODEL_METRICS = {"ROC-AUC": "auc", "Flood F1": "f1", "Accuracy": "accuracy"}
+RERUN_FOLDS = TRANSFER / "work/all_model_india/results/all_26_fold_scores.csv"
+SEPARATE_ORIGINAL_FOLDS = {"H4 CNN-BiLSTM": "H4_CNN-BiLSTM", "M24 TabNet": "M24_TabNet"}
 PREDICTOR_STAGES = (
     "Screen 2–15 families", "Test river predictors at 150k", "Compare A, D, E, and F at 150k",
 )
@@ -65,17 +67,75 @@ PREDICTORS = {
 }
 
 
+def completed_event_folds(path):
+    frame = read_csv(path)
+    return frame.loc[frame.cv.eq("event") & frame.status.eq("ok")]
+
+
+def held_out_event_scores(protocol, threshold_policy="inner_tuned"):
+    if protocol == RERUN:
+        table = read_csv(RERUN_FOLDS)
+        scores = table.loc[table.threshold_policy.eq(threshold_policy)].rename(columns={"roc_auc": "auc"})
+    else:
+        main = completed_event_folds(OUTPUTS / "final_evaluation/results_per_fold.csv")
+        events_by_fold = main[["fold", "test_events"]].drop_duplicates()
+        frames = [main]
+        for folder in SEPARATE_ORIGINAL_FOLDS.values():
+            extra = completed_event_folds(OUTPUTS / "difficult_models" / folder / "results_per_fold.csv")
+            # These archives used the same LeaveOneGroupOut split and saved only the fold ID.
+            frames.append(extra.merge(events_by_fold, on="fold", how="left", validate="many_to_one"))
+        scores = pd.concat(frames, ignore_index=True).rename(columns={
+            "test_events": "event", "AUC": "auc", "F1": "f1", "Accuracy": "accuracy",
+        })
+    return scores[["model", "event", *MODEL_METRICS.values()]]
+
+
 def leaderboard(protocol, threshold_policy="inner_tuned"):
     if protocol == RERUN:
-        table = read_csv(TRANSFER / "work/all_model_india/results/all_26_fold_scores.csv")
-        selected = table[table.threshold_policy.eq(threshold_policy)]
-        return selected.groupby("model", as_index=False)[["roc_auc", "f1", "accuracy"]].mean().rename(
-            columns={"roc_auc": "auc"}
-        )
+        scores = held_out_event_scores(protocol, threshold_policy)
+        return scores.groupby("model", as_index=False)[list(MODEL_METRICS.values())].mean()
     frame = read_csv(OUTPUTS / "final_evaluation" / LEADERBOARDS[protocol])
     return frame[["model", "AUC_mean", "F1_mean", "Accuracy_mean"]].rename(
         columns={"AUC_mean": "auc", "F1_mean": "f1", "Accuracy_mean": "accuracy"}
     )
+
+
+def render_model_pair(protocol, policy, metric_name, extra, h2):
+    st.subheader("Compare two models by event")
+    if protocol == RERUN:
+        cutoff = "India-tuned cutoffs" if policy == "inner_tuned" else "Common cutoff 0.50"
+        st.caption(f"15-predictor held-out events · {cutoff}")
+        key = "rerun"
+    else:
+        st.caption("Original held-out events · 21 predictors")
+        key = "original"
+    scores = held_out_event_scores(protocol, policy)
+    names = sorted(scores.model.unique())
+    left, right = st.columns(2)
+    first = left.selectbox("First model", names, index=names.index(extra), key=f"event_pair_first_{key}")
+    remaining = [name for name in names if name != first]
+    second = right.selectbox("Second model", remaining, index=remaining.index(extra if first == h2 else h2),
+                            key=f"event_pair_second_{key}")
+
+    metric = MODEL_METRICS[metric_name]
+    pair = scores.loc[scores.model.isin((first, second))].pivot(index="event", columns="model", values=metric)
+    labels = pair.index.str.replace("_", " ", regex=False).str.title().tolist()
+    figure = go.Figure([
+        go.Bar(
+            x=pair[model].tolist(), y=labels, name=model, text=pair[model].map("{:.4f}".format).tolist(),
+            marker_color=MODEL_COLORS[color], orientation="h", textposition="outside",
+            hovertemplate=f"%{{y}}<br>{metric_name} %{{x:.4f}}<extra>%{{fullData.name}}</extra>",
+        )
+        for model, color in ((first, "A"), (second, "E"))
+    ])
+    figure.update_layout(
+        height=350, barmode="group", margin=dict(l=10, r=25, t=50, b=44),
+        xaxis_title=metric_name, xaxis_range=[0, 1.12], yaxis_autorange="reversed",
+        legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"},
+    )
+    st.plotly_chart(figure, width="stretch", config={"displaylogo": False}, key="held_out_event_pair")
+    if protocol != RERUN and SEPARATE_ORIGINAL_FOLDS.keys() & {first, second}:
+        st.caption("The original H4 CNN-BiLSTM and M24 TabNet scores use provisional fast configurations.")
 
 
 def render_models():
@@ -128,6 +188,7 @@ def render_models():
         st.caption("Nearby samples were grouped into spatial blocks. The test asked how models transfer to withheld blocks.")
     else:
         st.caption("Each fold withheld an entire historical flood event. This is the original 21-predictor evaluation.")
+    render_model_pair(protocol, policy, metric_name, extra.model, h2.model)
     with st.expander("All ranked scores"):
         display = table.rename(columns={"model": "Model", "auc": "ROC-AUC", "f1": "Flood F1", "accuracy": "Accuracy"})
         st.dataframe(display, width="stretch", hide_index=True)

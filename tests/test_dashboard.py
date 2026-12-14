@@ -10,9 +10,9 @@ from streamlit.testing.v1 import AppTest
 import numpy as np
 import pandas as pd
 
-from dashboard.data_sources import FIGURES, MODEL_MANIFEST, SITES, TRANSFER, raster_download
+from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import catalog
-from dashboard.methods import RERUN, cutoff_curve, leaderboard
+from dashboard.methods import RERUN, RERUN_FOLDS, cutoff_curve, held_out_event_scores, leaderboard
 from dashboard.sites import load_preview
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
@@ -76,6 +76,44 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(app)
         self.assertEqual(app.metric[0].value, "26")
         self.assertEqual(app.metric[1].value, "#5")
+
+    def test_two_model_event_chart_uses_all_four_saved_folds(self):
+        original = "Original · Held-out events"
+        metrics = ["auc", "f1", "accuracy"]
+        for protocol, policy in ((original, "inner_tuned"), (RERUN, "inner_tuned"), (RERUN, "fixed_0.50")):
+            folds = held_out_event_scores(protocol, policy)
+            self.assertEqual(len(folds), 26 * 4)
+            self.assertFalse(folds[["model", "event"]].isna().any().any())
+            self.assertFalse(folds.duplicated(["model", "event"]).any())
+            by_event = folds.groupby("model")[metrics].mean().sort_index()
+            combined = leaderboard(protocol, policy).set_index("model")[metrics].sort_index()
+            pd.testing.assert_frame_equal(by_event, combined)
+
+        app = AppTest.from_string("from dashboard.methods import render_models\nrender_models()").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.selectbox(key="event_pair_first_original").value, M21)
+        self.assertEqual(app.selectbox(key="event_pair_second_original").value, H2)
+        app.selectbox(key="event_pair_first_original").select("H4 CNN-BiLSTM").run()
+        app.selectbox(key="event_pair_second_original").select("M24 TabNet").run()
+        self.assert_page_loads(app)
+        chart = json.loads(app.get("plotly_chart")[1].proto.spec)
+        self.assertEqual([trace["name"] for trace in chart["data"]], ["H4 CNN-BiLSTM", "M24 TabNet"])
+        self.assertEqual(chart["data"][0]["y"], ["Assam 2020", "Assam 2022", "Bihar 2020", "Kerala 2018"])
+        self.assertTrue(any("provisional fast configurations" in item.value for item in app.caption))
+        app.selectbox(key="model_protocol").select("Original · Spatial blocks").run()
+        self.assert_page_loads(app)
+        self.assertEqual(json.loads(app.get("plotly_chart")[1].proto.spec)["data"], chart["data"])
+
+        app.selectbox(key="model_protocol").select(RERUN).run()
+        app.selectbox(key="ranking_metric").select("Accuracy").run()
+        next(item for item in app.radio if item.label == "Rerun cutoff policy").set_value("Common cutoff 0.50").run()
+        self.assert_page_loads(app)
+        source = pd.read_csv(RERUN_FOLDS)
+        chart = json.loads(app.get("plotly_chart")[1].proto.spec)
+        self.assertEqual([trace["name"] for trace in chart["data"]], ["Extra Trees", "H2 soft voting"])
+        for trace in chart["data"]:
+            expected = source.loc[source.model.eq(trace["name"]) & source.threshold_policy.eq("fixed_0.50")]
+            np.testing.assert_array_equal(trace["x"], expected.sort_values("event").accuracy.tolist())
 
     def test_cutoff_controls_preserve_the_model_specific_locks(self):
         app = AppTest.from_string("from dashboard.methods import render_predictors\nrender_predictors()").run()
