@@ -111,6 +111,13 @@ def comparison_defaults():
     }
 
 
+def open_scorecard_site(sites):
+    cells = st.session_state.scorecard_sites["selection"]["cells"]
+    if cells:
+        st.session_state.study_area = sites[cells[0][0]]
+        st.session_state.comparison_view = "Study area"
+
+
 def render_scorecard(metrics, share):
     metric = st.selectbox("Metric", tuple(SCORECARD_METRICS),
                           format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric", width=240)
@@ -122,17 +129,20 @@ def render_scorecard(metrics, share):
     table["Labeled test locations"] = metrics.loc[metrics.model.eq("A")].set_index("site").n.astype(int)
     if metric == "accuracy":
         table["Published result"] = table.index.map(PUBLISHED_RESULTS)
+    sites = table.index.tolist()
     table.index = table.index.map(SITES)
+    table = table.rename_axis("Study area").reset_index()
 
     _, number_format = SCORECARD_METRICS[metric]
     if number_format == "localized":
         model_column = st.column_config.NumberColumn(format=number_format)
     else:
         model_column = st.column_config.ProgressColumn(format=number_format, min_value=0, max_value=1)
+    st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
     st.dataframe(
-        table, width="stretch",
+        table, width="stretch", hide_index=True, key="scorecard_sites",
+        selection_mode="single-cell", on_select=lambda: open_scorecard_site(sites),
         column_config={
-            "_index": st.column_config.TextColumn("Study area"),
             "Model A": model_column, "Model E": model_column,
             "Labeled test locations": st.column_config.NumberColumn(format="localized"),
         },

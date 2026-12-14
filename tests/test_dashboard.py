@@ -55,7 +55,7 @@ class DashboardTest(unittest.TestCase):
             with self.subTest(metric=metric), patch("dashboard.comparison_share.copy_button") as copy:
                 app.selectbox(key="scorecard_metric").select(metric).run()
                 self.assert_page_loads(app)
-                table = app.dataframe[0].value
+                table = app.dataframe[0].value.set_index("Study area")
                 self.assertEqual(table.index.tolist(), list(SITES.values()))
                 for site, label in SITES.items():
                     for model in ("A", "E"):
@@ -67,6 +67,27 @@ class DashboardTest(unittest.TestCase):
                     self.assertNotIn("Published result", table)
                 query = parse_qs(copy.call_args.kwargs["data"]["query"])
                 self.assertEqual(query, {"panel": ["scorecard"], "metric": [metric]})
+
+    def test_scorecard_rows_open_each_map_and_keep_the_metric(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(panel="scorecard", metric="f1")
+        app.run()
+        for row, (site, label) in enumerate(SITES.items()):
+            with self.subTest(site=site):
+                # Send a grid selection event from the same widget state as a browser click.
+                state = app._tree.get_widget_states()
+                state.widgets.add(id=app.dataframe[0].proto.id, string_value=json.dumps({
+                    "selection": {"rows": [], "columns": [], "cells": [[row, "Study area"]]},
+                }))
+                app._run(state)
+                self.assert_page_loads(app)
+                self.assertEqual(app.selectbox(key="study_area").value, site)
+                self.assertEqual(app.subheader[0].value, label)
+                self.assertTrue(app.get("plotly_chart"))
+
+                app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+                self.assertEqual(app.selectbox(key="scorecard_metric").value, "f1")
+                self.assertEqual(app.dataframe[0].value["Study area"].tolist(), list(SITES.values()))
 
     def test_shared_comparison_links_restore_map_and_error_filters(self):
         for site in SITES:
