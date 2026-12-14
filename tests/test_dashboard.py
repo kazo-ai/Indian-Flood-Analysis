@@ -205,6 +205,8 @@ class DashboardTest(unittest.TestCase):
             "st.dialog('Training data and validation')(render_enlarged_figure)(tuple(figures.items()))\n"
         ).run()
         self.assert_page_loads(app)
+        self.assertEqual(app.button(key="figure_previous").proto.shortcut, "left")
+        self.assertEqual(app.button(key="figure_next").proto.shortcut, "right")
         before = [button.proto.url for button in app.get("download_button")]
         self.assertIn("5 of 7", [caption.value for caption in app.caption])
 

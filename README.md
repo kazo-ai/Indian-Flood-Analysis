@@ -433,7 +433,8 @@ python -m streamlit run app.py
   and false alarms on the India holdouts.
 - **Research figures** groups the saved maps and charts into thumbnail
   galleries. Select a figure to enlarge it, read a short guide, or download
-  the available PNG or PDF. Use the arrows to browse the current section.
+  the available PNG or PDF. Use the arrows or the left and right arrow keys
+  to browse the current section.
 - **Original India study** covers the original 32,000 rows from four events
   and the earlier validation views.
 - **150k India study** lists the 45 event groups with dates, label sources,

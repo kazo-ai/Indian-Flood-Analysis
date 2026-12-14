@@ -225,10 +225,10 @@ def render_enlarged_figure(figures):
     index = st.session_state.enlarged_figure_index
     last = len(figures) - 1
     with st.container(horizontal=True, vertical_alignment="center"):
-        st.button("← Previous", key="figure_previous", disabled=index == 0,
+        st.button("Previous", key="figure_previous", disabled=index == 0, shortcut="Left",
                   on_click=select_enlarged_figure, args=(max(0, index - 1),))
         st.caption(f"{index + 1} of {len(figures)}")
-        st.button("Next →", key="figure_next", disabled=index == last,
+        st.button("Next", key="figure_next", disabled=index == last, shortcut="Right",
                   on_click=select_enlarged_figure, args=(min(last, index + 1),))
 
     title, files = figures[index]
