@@ -432,11 +432,12 @@ python -m streamlit run app.py
 - **Original India study** covers the original 32,000 rows from four events
   and the earlier validation views.
 - **150k India study** lists the 45 event groups with dates, label sources,
-  and sample counts. Use the sidebar to filter the map and table by place,
-  year, expansion stage, or label source. Select a table cell or map pin to
-  zoom to the event and see its flood and dry counts. **Play expansion** shows
-  the cumulative stages from 32,000 to 150,000 rows. The CSV contains the
-  currently visible events.
+  and sample counts. The sidebar slider jumps to any of the seven training
+  stages and shows how many event groups, flood samples, and dry samples
+  were added. Use **Through stage** for cumulative coverage or **Added at
+  stage** for the new events. The on-page filters apply to the full-width
+  map, table, and CSV. Select an event to zoom to its pin, or use
+  **Play expansion** to step through the stages automatically.
 
 The dashboard uses the tracked evaluation data and previews. The cutoff
 slider uses saved India holdout predictions and leaves the released A

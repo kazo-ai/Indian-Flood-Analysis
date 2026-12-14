@@ -11,7 +11,7 @@ from dashboard.data_sources import DATA, read_csv
 
 ROSTER = DATA / "india_training_events.csv"
 FRAME_SECONDS = 1.6
-PANEL_HEIGHT = 420
+MAP_HEIGHT = 510
 
 
 def reset_map():
@@ -21,7 +21,6 @@ def reset_map():
 
 def stop_expansion():
     st.session_state.training_replay_start = None
-    st.session_state.training_replay_step = None
 
 
 def show_overview():
@@ -29,17 +28,29 @@ def show_overview():
     reset_map()
 
 
-def toggle_expansion(stage_count):
+def toggle_expansion(stages):
     state = st.session_state
     if state.get("training_replay_start") is not None:
-        state.training_replay_start = None
+        stop_expansion()
     else:
-        step = state.get("training_replay_step")
-        if step is None or step == stage_count - 1:
-            step = 0
+        step = 0 if state.training_stage == stages[-1] else stages.index(state.training_stage)
         state.training_replay_start = monotonic() - FRAME_SECONDS * step
-        state.training_stage = 0
         reset_map()
+
+
+def expansion_step():
+    return int((monotonic() - st.session_state.training_replay_start) / FRAME_SECONDS)
+
+
+def render_stage_label(stages, stage, playing):
+    if playing:
+        step = expansion_step()
+        if step >= len(stages) and stage == stages[-1]:
+            stop_expansion()
+            st.rerun()
+        if stage != stages[min(step, len(stages) - 1)]:
+            st.rerun()
+    st.caption(f"Stage {stages.index(stage) + 1} of {len(stages)} · {stage:,} cumulative training rows")
 
 
 def select_pin():
@@ -47,14 +58,14 @@ def select_pin():
     if points:
         reset_map()
         st.session_state.training_event = points[-1]["customdata"][0]
-        st.session_state.training_replay_start = None
+        stop_expansion()
 
 
 def select_cell(key, event_ids):
     cells = st.session_state[key]["selection"]["cells"]
     if cells:
         st.session_state.training_event = event_ids[cells[-1][0]]
-        st.session_state.training_replay_start = None
+        stop_expansion()
 
 
 def render_event_map(events, overview, selected):
@@ -80,72 +91,49 @@ def render_event_map(events, overview, selected):
             "Flood %{customdata[2]:,d} · Dry %{customdata[3]:,d}<extra></extra>"
         ),
     ))
+    focus = selected.event if selected is not None else "overview"
+    revision = st.session_state.get("training_table_revision", 0)
     figure.update_layout(
         map={"style": "carto-positron", "center": center, "zoom": zoom},
         margin={"l": 0, "r": 0, "t": 0, "b": 0},
-        height=PANEL_HEIGHT,
-        uirevision=(selected.event if selected is not None else "overview") + "|" + "|".join(overview.event),
+        height=MAP_HEIGHT,
+        uirevision=f"{revision}|{focus}|" + "|".join(overview.event),
     )
     st.plotly_chart(figure, key="training_map", on_select=select_pin, selection_mode="points",
                     config={"displaylogo": False})
-    if selected is not None:
-        st.markdown(f"**{selected.study_area}** · {selected.label_window}  \n"
-                    f"{selected.flood:,} flood samples · {selected.non_flood:,} dry samples")
-        st.caption(f"Sample center {selected.latitude:.4f}° N, {selected.longitude:.4f}° E · {selected.label_source}")
 
 
-def render_explorer(events, roster_size, stages, stage, playing):
-    state = st.session_state
-    start = state.get("training_replay_start")
-    if playing != (start is not None):
-        st.rerun()
-    if start is not None:
-        step = int((monotonic() - start) / FRAME_SECONDS)
-        state.training_replay_step = min(step, len(stages) - 1)
-        if step >= len(stages):
-            state.training_replay_start = None
-            st.rerun()
-
-    step = state.get("training_replay_step")
-    if step is not None:
-        cutoff = stages[step]
-        visible = events.loc[events.stage_rows.le(cutoff)]
-        st.caption(f"Expansion stage {step + 1} of {len(stages)} · {cutoff:,} cumulative training rows")
-    else:
-        visible = events.loc[events.stage_rows.eq(stage)] if stage else events
-
+def render_explorer(visible, overview, roster_size):
     if visible.empty:
         st.info("No event groups match these filters.")
         return
-    match = visible.loc[visible.event.eq(state.get("training_event"))]
+    match = visible.loc[visible.event.eq(st.session_state.get("training_event"))]
     selected = None if match.empty else match.iloc[0]
+    st.subheader("Training event map", anchor="training-event-map")
     st.caption(f"{len(visible)} of {roster_size} event groups · {visible.rows.sum():,} training rows")
-    st.caption("Select a table cell or map pin to focus an event. Pins mark the median sample coordinates.")
+    st.caption("Click a pin for details. Pins mark the median sample coordinates.")
+    render_event_map(visible, overview, selected)
 
-    map_col, table_col = st.columns(2)
-    with map_col:
-        render_event_map(visible, events if step is not None else visible, selected)
-    with table_col:
-        display = visible[["study_area", "label_window", "flood", "non_flood", "label_source", "stage_rows", "rows"]]
-        display = display.assign(Year=visible.label_window.str[:4])
-        key = f"training_table_{state.get('training_table_revision', 0)}"
-        st.dataframe(
-            display.rename(columns={
-                "study_area": "Study area", "label_window": "Label date or window", "label_source": "Label source",
-                "stage_rows": "Stage total", "rows": "Training rows", "flood": "Flood rows", "non_flood": "Dry rows",
-            }),
-            column_order=("Study area", "Year", "Flood rows", "Dry rows"),
-            column_config={
-                "Study area": st.column_config.TextColumn(width=174),
-                "Year": st.column_config.TextColumn(width=60),
-                "Flood rows": st.column_config.NumberColumn("Flood", width=68),
-                "Dry rows": st.column_config.NumberColumn("Dry", width=68),
-            },
-            height=PANEL_HEIGHT, hide_index=True, key=key,
-            selection_mode="single-cell", on_select=lambda: select_cell(key, visible.event.tolist()),
-        )
-        st.download_button("Download shown events (CSV)", visible.to_csv(index=False), ROSTER.name, "text/csv",
-                           on_click="ignore")
+    st.subheader("Event table")
+    if selected is not None:
+        st.markdown(f"**{selected.study_area}** · {selected.label_window}  \n"
+                    f"{selected.flood:,} flood samples · {selected.non_flood:,} dry samples · "
+                    "[View focused pin](#training-event-map)")
+        st.caption(f"Sample center {selected.latitude:.4f}° N, {selected.longitude:.4f}° E · {selected.label_source}")
+    else:
+        st.caption("Select a table cell to focus its event on the map.")
+    display = visible[["study_area", "label_window", "label_source", "stage_rows", "rows", "flood", "non_flood"]]
+    key = f"training_table_{st.session_state.get('training_table_revision', 0)}"
+    st.dataframe(
+        display.rename(columns={
+            "study_area": "Study area", "label_window": "Label date or window", "label_source": "Label source",
+            "stage_rows": "Stage total", "rows": "Training rows", "flood": "Flood rows", "non_flood": "Dry rows",
+        }),
+        width="stretch", height=410, hide_index=True, key=key,
+        selection_mode="single-cell", on_select=lambda: select_cell(key, visible.event.tolist()),
+    )
+    st.download_button("Download shown events (CSV)", visible.to_csv(index=False), ROSTER.name, "text/csv",
+                       on_click="ignore")
 
 
 def render_training():
@@ -155,27 +143,37 @@ def render_training():
         "groups and expanded in six stages. An event group identifies a flood window and a sampled area."
     )
     roster = read_csv(ROSTER)
-    cards = st.columns(4)
-    cards[0].metric("Event groups", f"{len(roster):,}", border=True)
-    cards[1].metric("Training rows", f"{roster.rows.sum():,}", border=True)
-    cards[2].metric("Flood rows", f"{roster.flood.sum():,}", border=True)
-    cards[3].metric("Dry rows", f"{roster.non_flood.sum():,}", border=True)
+    stages = sorted(int(size) for size in roster.stage_rows.unique())
+    state = st.session_state
+    playing = state.get("training_replay_start") is not None
+    if playing:
+        state.training_stage = stages[min(expansion_step(), len(stages) - 1)]
+    elif "training_stage" not in state:
+        state.training_stage = stages[-1]
+    stage = st.sidebar.select_slider(
+        "Training stage", options=stages, format_func=lambda size: f"{size:,}", key="training_stage",
+        help="Cumulative training rows at each of the seven expansion stages.", on_change=show_overview,
+    )
 
-    st.subheader("Training event inventory")
-    stages = sorted(roster.stage_rows.unique())
-    stage_options = {0: "All stages", 32_000: "Original 32,000 rows"}
-    stage_options.update({size: f"Added at {size:,} cumulative rows" for size in stages if size != 32_000})
+    place_col, source_col, view_col = st.columns([1.1, 1, 1.2])
+    query = place_col.text_input("Find a place or year", placeholder="e.g. Assam 2020", key="training_query")
     source_groups = roster.label_source.str.split(" (DFO ", n=1, regex=False).str[0]
-    playing = st.session_state.get("training_replay_start") is not None
-    with st.sidebar:
-        st.header("Training controls")
-        query = st.text_input("Find a place or year", placeholder="e.g. Assam 2020", key="training_query")
-        stage = st.selectbox("Expansion stage", list(stage_options), format_func=stage_options.get,
-                             key="training_stage", on_change=stop_expansion)
-        source = st.selectbox("Label source", ["All sources", *sorted(source_groups.unique())], key="training_source")
+    source = source_col.selectbox("Label source", ["All sources", *sorted(source_groups.unique())], key="training_source")
+    scope = view_col.radio("Show events", ("Through stage", "Added at stage"), horizontal=True, key="training_stage_view")
+    with st.container(horizontal=True):
         st.button("Pause expansion" if playing else "Play expansion", key="training_play", on_click=toggle_expansion,
-                  args=(len(stages),), width="stretch")
-        st.button("Map overview", key="training_overview", on_click=show_overview, width="stretch")
+                  args=(stages,))
+        st.button("Map overview", key="training_overview", on_click=show_overview)
+
+    stage_label = st.fragment(render_stage_label, run_every=FRAME_SECONDS) if playing else render_stage_label
+    stage_label(stages, stage, playing)
+    added = roster.loc[roster.stage_rows.eq(stage)]
+    cards = st.columns(4)
+    cards[0].metric("Event groups added", f"{len(added):,}", border=True)
+    cards[1].metric("Training rows added", f"{added.rows.sum():,}", border=True)
+    cards[2].metric("Flood rows added", f"{added.flood.sum():,}", border=True)
+    cards[3].metric("Dry rows added", f"{added.non_flood.sum():,}", border=True)
+    st.caption("Stage totals cover all events added at that stage. The filters apply to the map and table.")
 
     matches = roster.stage_rows.notna()
     if source != "All sources":
@@ -183,5 +181,6 @@ def render_training():
     search_text = (roster.study_area + " " + roster.label_window).str.casefold()
     for term in query.casefold().split():
         matches &= search_text.str.contains(term, regex=False)
-    explorer = st.fragment(render_explorer, run_every=FRAME_SECONDS if playing else None)
-    explorer(roster.loc[matches], len(roster), stages, stage, playing)
+    overview = roster.loc[matches]
+    at_stage = overview.stage_rows.eq(stage) if scope == "Added at stage" else overview.stage_rows.le(stage)
+    render_explorer(overview.loc[at_stage], overview, len(roster))

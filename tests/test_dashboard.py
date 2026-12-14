@@ -103,15 +103,15 @@ class DashboardTest(unittest.TestCase):
         app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
         self.assert_page_loads(app)
         self.assertEqual(app.title[0].value, "150k India study")
-        self.assertEqual([card.value for card in app.metric], ["45", "150,000", "75,000", "75,000"])
+        self.assertEqual([card.value for card in app.metric], ["14", "50,000", "25,000", "25,000"])
         self.assertEqual(len(app.dataframe[0].value), 45)
         self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 150_000)
         self.assertEqual(len(json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]["lat"]), 45)
-        app.selectbox(key="training_stage").select(150_000).run()
+        app.radio(key="training_stage_view").set_value("Added at stage").run()
         self.assert_page_loads(app)
         self.assertEqual(len(app.dataframe[0].value), 14)
         self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 50_000)
-        app.selectbox(key="training_stage").select(0).run()
+        app.radio(key="training_stage_view").set_value("Through stage").run()
         app.text_input(key="training_query").set_value("aSSaM 2020").run()
         self.assert_page_loads(app)
         self.assertEqual(app.dataframe[0].value["Study area"].tolist(), ["Assam"])
@@ -137,17 +137,38 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.dataframe[0].value["Label source"].tolist(), ["Global Flood Database (DFO 4309)"])
         self.assertFalse(any("4,000 flood samples" in element.value for element in app.markdown))
 
+    def test_training_stage_slider_reports_additions_at_each_stage(self):
+        app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
+        previous_size = 0
+        for size, added_events in zip([32_000, 38_082, 46_988, 63_186, 81_922, 100_000, 150_000], [4, 3, 5, 5, 6, 8, 14]):
+            app.sidebar.select_slider(key="training_stage").set_value(size).run()
+            self.assert_page_loads(app)
+            added_rows = size - previous_size
+            expected = [added_events, added_rows, added_rows // 2, added_rows // 2]
+            self.assertEqual([card.value for card in app.metric], [f"{value:,}" for value in expected])
+            self.assertEqual(app.dataframe[0].value["Training rows"].sum(), size)
+            previous_size = size
+        app.radio(key="training_stage_view").set_value("Added at stage").run()
+        app.sidebar.select_slider(key="training_stage").set_value(38_082).run()
+        self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 6082)
+        self.assertEqual(len(json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]["lat"]), 3)
+        app.text_input(key="training_query").set_value("Chennai").run()
+        self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 1500)
+        self.assertEqual([card.value for card in app.metric], ["3", "6,082", "3,041", "3,041"])
+
     def test_training_expansion_playback_accumulates_and_pauses(self):
         app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
         with patch("dashboard.training.monotonic", return_value=100.0) as now:
             app.button(key="training_play").click().run()
             self.assert_page_loads(app)
             self.assertEqual(len(app.dataframe[0].value), 4)
+            self.assertEqual(app.sidebar.select_slider(key="training_stage").value, 32_000)
             self.assertEqual(app.button(key="training_play").label, "Pause expansion")
             camera = json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"]
             now.return_value = 103.5
             app.run()
             self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 46_988)
+            self.assertEqual(app.sidebar.select_slider(key="training_stage").value, 46_988)
             self.assertEqual(json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"], camera)
             app.button(key="training_play").click().run()
             now.return_value = 110.0
@@ -162,8 +183,13 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(app.button(key="training_play").label, "Play expansion")
             app.button(key="training_overview").click().run()
             self.assert_page_loads(app)
-            self.assertFalse(any("cumulative training rows" in line.value for line in app.caption))
+            self.assertEqual(app.sidebar.select_slider(key="training_stage").value, 150_000)
             self.assertEqual(len(app.dataframe[0].value), 45)
+            app.button(key="training_play").click().run()
+            app.sidebar.select_slider(key="training_stage").set_value(81_922).run()
+            self.assert_page_loads(app)
+            self.assertEqual(app.button(key="training_play").label, "Play expansion")
+            self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 81_922)
 
 
 if __name__ == "__main__":
