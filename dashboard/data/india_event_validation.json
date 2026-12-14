@@ -1,0 +1,94 @@
+{
+  "training_snapshot": "c149f8b3293240c6702d508889e6b6a6ca08a5cc59dd2accb9c76e1207416a91",
+  "scikit_learn": "1.9.1",
+  "buffer_km": 30,
+  "permutation_rows_per_class_per_event": 40,
+  "permutation_repeats": 3,
+  "folds": [
+    {
+      "fold": 1,
+      "training_rows": 119824,
+      "held_out_rows": 30176,
+      "buffered_training_rows": 0,
+      "events": [
+        "assam_2020",
+        "assam_2022",
+        "damodar_2017",
+        "middle_mahanadi_2022",
+        "odisha_2020",
+        "panchganga_2021",
+        "saurashtra_2015",
+        "upper_brahmani_2008"
+      ]
+    },
+    {
+      "fold": 2,
+      "training_rows": 119163,
+      "held_out_rows": 30160,
+      "buffered_training_rows": 677,
+      "events": [
+        "budameru_2024",
+        "buxar_2025",
+        "kerala_2018",
+        "machchhu_2007",
+        "narmada_2005",
+        "ramnagar_2021",
+        "sharda_2014",
+        "teesta_2025",
+        "wainganga_2022"
+      ]
+    },
+    {
+      "fold": 3,
+      "training_rows": 119912,
+      "held_out_rows": 30088,
+      "buffered_training_rows": 0,
+      "events": [
+        "barak_2022",
+        "bihar_2020",
+        "chaliyar_2019",
+        "chennai_2015",
+        "ganga_bhagalpur_2024",
+        "manipur_2007",
+        "pennar_2025",
+        "upper_brahmaputra_2024",
+        "yamuna_2010"
+      ]
+    },
+    {
+      "fold": 4,
+      "training_rows": 118940,
+      "held_out_rows": 30126,
+      "buffered_training_rows": 934,
+      "events": [
+        "brahmani_2007",
+        "ganges_varanasi_2006",
+        "ghaggar_2010",
+        "godavari_2006",
+        "krishna_2009",
+        "luni_2017",
+        "murshidabad_2000",
+        "rapti_2022",
+        "tapi_2006",
+        "tinsukia_2020"
+      ]
+    },
+    {
+      "fold": 5,
+      "training_rows": 120550,
+      "held_out_rows": 29450,
+      "buffered_training_rows": 0,
+      "events": [
+        "beas_2023",
+        "cauvery_2012",
+        "ghataprabha_2019",
+        "hugli_east_2007",
+        "laksar_2023",
+        "mathura_2023",
+        "sabarmati_2007",
+        "subarnarekha_2024",
+        "tripura_2024"
+      ]
+    }
+  ]
+}

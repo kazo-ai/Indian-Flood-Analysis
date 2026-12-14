@@ -437,10 +437,15 @@ python -m streamlit run app.py
   change. Pick any two models to compare the selected metric across the four
   held-out Indian floods. The comparison uses the selected event run or the
   original event scores alongside spatial-block rankings.
-- **Predictors and cutoffs** traces the predictor trials and compares A
-  and E inputs. Move the slider to see the trial and locked confusion
-  matrices side by side, including changes in floods caught, missed floods,
-  and false alarms on the India holdouts.
+- **Predictors** compares A and E with held-out permutation importance and
+  lists their shared and model-specific inputs. The trial explorer filters
+  saved predictor combinations and shows how accuracy, ROC-AUC and flood F1
+  changed on the selected evaluation set.
+- **Cutoffs** compares trial and locked confusion matrices across all 45
+  Indian event groups or any one event. Five folds hold out whole events,
+  keep the Assam years together, and exclude nearby training points within
+  30 km. The original Assam, Bihar and Kerala cutoff-selection run is also
+  available. [Fold assignments](dashboard/data/india_event_validation.json)
 - **Research figures** groups the saved maps and charts into thumbnail
   galleries. Select a figure to enlarge it, read a short guide, or download
   the available PNG or PDF. Use the arrows or the left and right arrow keys
@@ -458,8 +463,9 @@ python -m streamlit run app.py
   **Play expansion** steps through the stages automatically.
 
 The dashboard uses the tracked evaluation data and previews. The cutoff
-slider uses saved India holdout predictions and leaves the released A
-and E cutoffs fixed. [Dashboard asset generator](dashboard/prepare_data.py)
+slider uses India holdout predictions and leaves the released A and E
+cutoffs fixed. [Map preview and original cutoff generator](dashboard/prepare_data.py) ·
+[45-event validation and importance generator](dashboard/prepare_event_validation.py)
 
 ## Original M21 mapping workflow
 

@@ -16,7 +16,11 @@ import streamlit as st
 
 from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import CAPTIONS, catalog, preview_path
-from dashboard.methods import RERUN, RERUN_FOLDS, cutoff_curve, held_out_event_scores, leaderboard
+from dashboard.methods import (
+    ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
+    cutoff_curve, held_out_event_scores, leaderboard,
+)
+from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
 from dashboard.site_errors import load_test_errors
 from dashboard.sites import SCORECARD_METRICS, load_preview
 from dashboard.swipe_map import swipe_payload
@@ -296,10 +300,11 @@ class DashboardTest(unittest.TestCase):
             np.testing.assert_array_equal(trace["x"], expected.sort_values("event").accuracy.tolist())
 
     def test_cutoff_controls_preserve_the_model_specific_locks(self):
-        app = AppTest.from_string("from dashboard.methods import render_predictors\nrender_predictors()").run()
+        app = AppTest.from_string("from dashboard.methods import render_cutoffs\nrender_cutoffs()").run()
+        app.radio(key="cutoff_protocol").set_value(ORIGINAL_HOLDOUTS).run()
 
         def matrix_cells():
-            return [json.loads(chart.proto.spec)["data"][0]["text"] for chart in app.get("plotly_chart")[1:3]]
+            return [json.loads(chart.proto.spec)["data"][0]["text"] for chart in app.get("plotly_chart")[:2]]
 
         self.assert_page_loads(app)
         self.assertEqual(app.slider(key="trial_cutoff_A").value, 0.24)
@@ -309,10 +314,6 @@ class DashboardTest(unittest.TestCase):
             ["<b>14,794</b><br>Floods caught", "<b>1,206</b><br>Missed floods"],
             ["<b>8,598</b><br>False alarms", "<b>7,402</b><br>Correctly dry"],
         ])
-        for stage in app.selectbox(key="predictor_stage").options:
-            app.selectbox(key="predictor_stage").select(stage).run()
-            self.assert_page_loads(app)
-
         app.slider(key="trial_cutoff_A").set_value(0.50).run()
         self.assert_page_loads(app)
         expected = cutoff_curve("A", "All holdout regions").loc[50]
@@ -341,6 +342,59 @@ class DashboardTest(unittest.TestCase):
             ["<b>1,922</b> (-1,927)<br>Floods caught", "<b>2,078</b> (+1,927)<br>Missed floods"],
             ["<b>1,033</b> (-2,286)<br>False alarms", "<b>2,967</b> (+2,286)<br>Correctly dry"],
         ]])
+
+    def test_event_cutoffs_cover_all_five_folds_and_45_groups(self):
+        data = ROOT / "dashboard/data"
+        inventory = pd.read_csv(data / "india_training_events.csv").set_index("event")
+        receipt = json.loads((data / "india_event_validation.json").read_text())
+        folds = receipt["folds"]
+        self.assertEqual(len(folds), 5)
+        self.assertEqual(sum(fold["held_out_rows"] for fold in folds), 150_000)
+        self.assertCountEqual([event for fold in folds for event in fold["events"]], inventory.index)
+        self.assertTrue(any({"assam_2020", "assam_2022"}.issubset(fold["events"]) for fold in folds))
+        counts = pd.read_csv(data / "india_event_cutoff_counts.csv")
+        self.assertFalse(counts.duplicated(["model", "event", "cutoff_percent"]).any())
+        self.assertEqual(len(counts), 2 * 45 * 91)
+        for model, cutoff in (("A", 24), ("E", 25)):
+            curve = cutoff_curve(model, ALL_EVENTS, EVENT_HOLDOUTS)
+            self.assertEqual(curve.loc[cutoff, "actual_flood"], 75_000)
+            self.assertEqual(curve.loc[cutoff, "actual_dry"], 75_000)
+        app = AppTest.from_string("from dashboard.methods import render_cutoffs\nrender_cutoffs()").run()
+        self.assertEqual(app.radio(key="cutoff_protocol").value, EVENT_HOLDOUTS)
+        self.assertEqual(len(app.selectbox(key="cutoff_event").options), 46)
+        app.radio(key="cutoff_model").set_value("E").run()
+        app.selectbox(key="cutoff_event").select("assam_2022").run()
+        app.slider(key="trial_cutoff_E").set_value(0.40).run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.selectbox(key="cutoff_event").value, "assam_2022")
+        row = cutoff_curve("E", "assam_2022", EVENT_HOLDOUTS).loc[40]
+        self.assertIn(f"**Trial cutoff 0.40** · Flood F1 {row['Flood F1']:.3f}",
+                      [element.value for element in app.markdown])
+
+    def test_predictor_explorer_uses_archived_trials_and_holdout_importance(self):
+        importance = pd.read_csv(ROOT / "dashboard/data/ae_predictor_importance.csv")
+        for model, settings in MODEL_MANIFEST["models"].items():
+            families = set(settings["columns"]) - {"aspect_north"}
+            model_rows = importance.loc[importance.model.eq(model)]
+            self.assertEqual(set(model_rows.family), families)
+            self.assertTrue(model_rows.groupby(["family", "fold"]).size().eq(3).all())
+            self.assertEqual(set(model_rows.fold), set(range(1, 6)))
+        app = AppTest.from_string("from dashboard.predictors import render_predictors\nrender_predictors()").run()
+        self.assert_page_loads(app)
+        app.radio(key="importance_scope").set_value("E only").run()
+        traces = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+        self.assertEqual([trace["name"] for trace in traces], ["Model E"])
+        for stage in (SCREEN, *TRIALS):
+            app.selectbox(key="predictor_stage").select(stage).run()
+            self.assert_page_loads(app)
+            results, sets = predictor_trials(stage)
+            self.assertEqual(set(sets), set(results.loc[results.site.eq(INDIA), "variant"]))
+        stage = "Group hydrology and soil predictors"
+        app.selectbox(key="predictor_stage").select(stage).run()
+        app.selectbox(key=f"predictor_site_{stage}").select("laos").run()
+        app.multiselect(key=f"predictor_families_{stage}").set_value(["relative_extreme_rain"]).run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.dataframe[-1].value["Variant"].tolist(), ["F · Add rainfall extreme"])
 
     def test_gallery_covers_the_published_figure_files(self):
         files = {
