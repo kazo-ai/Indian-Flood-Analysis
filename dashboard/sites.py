@@ -10,6 +10,7 @@ from dashboard.data_sources import (
     DATA, EXTERNAL_MAPS, FIGURES, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER,
     raster_download, read_csv,
 )
+from dashboard.site_errors import render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
@@ -78,11 +79,11 @@ def make_map(site, view):
 def render_sites():
     st.title("Flood susceptibility")
     st.write("Compare the two Extra Trees models trained on 150,000 Indian samples across four external study areas.")
-    site_control, view_control = st.columns([1, 1.4])
+    site_control, view_control = st.columns([1, 2.5])
     with site_control:
         site = st.selectbox("Study area", list(SITES), format_func=SITES.__getitem__, key="study_area")
     with view_control:
-        view = st.radio("Map view", ("Scores", "A/E swipe", "Cutoff agreement", "Published figure"),
+        view = st.radio("Map view", ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure"),
                         horizontal=True, key="map_view")
 
     metrics = read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"])
@@ -107,6 +108,8 @@ def render_sites():
         st.caption("Drag the divider to reveal each model. Click a cell to see both scores and flood flags. "
                    "The map uses sampled previews. Gray cells are masked.")
         render_swipe_map(site, load_preview(site))
+    elif view == "Show test errors":
+        render_test_errors(site)
     else:
         st.plotly_chart(make_map(site, view), width="stretch", key="external_map",
                         config={"displaylogo": False})

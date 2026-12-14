@@ -14,6 +14,7 @@ import pandas as pd
 from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import RERUN, RERUN_FOLDS, cutoff_curve, held_out_event_scores, leaderboard
+from dashboard.site_errors import load_test_errors
 from dashboard.sites import load_preview
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
@@ -59,6 +60,54 @@ class DashboardTest(unittest.TestCase):
                 scores = np.frombuffer(b64decode(payload["scores"][model]), dtype="<f8")
                 np.testing.assert_array_equal(scores.reshape(preview[model].shape), preview[model])
                 self.assertEqual(payload["cutoffs"][model], MODEL_MANIFEST["models"][model]["cutoff"])
+
+    def test_test_error_points_match_the_locked_benchmarks(self):
+        reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
+        for site in SITES:
+            with self.subTest(site=site):
+                points = load_test_errors(site)
+                truth = points["flood"]
+                self.assertTrue(((truth != points["A"]) | (truth != points["E"])).all())
+                self.assertTrue(np.isfinite(points["lon"]).all() and np.isfinite(points["lat"]).all())
+                for model in ("A", "E"):
+                    missed = int((truth & ~points[model]).sum())
+                    alarms = int((~truth & points[model]).sum())
+                    expected = reference.loc[(site, model)]
+                    self.assertEqual((missed, alarms), (expected.missed_flood, expected.false_alarms))
+
+    def test_test_error_filters_and_point_details(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="map_view").set_value("Show test errors").run()
+        for site in SITES:
+            with self.subTest(site=site):
+                app.selectbox(key="study_area").select(site).run()
+                self.assert_page_loads(app)
+                traces = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+                self.assertEqual([trace["name"] for trace in traces], ["Missed floods", "False alarms"])
+                points = load_test_errors(site)
+                for trace, label in zip(traces, (True, False)):
+                    payload = trace["customdata"]
+                    indices = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"])
+                    np.testing.assert_array_equal(indices, np.flatnonzero(points["flood"] == label))
+
+                index = int(np.flatnonzero(~points["flood"])[0])
+                app.session_state[f"error_points_{site}"] = {"selection": {"points": [{"customdata": index}]}}
+                app.run()
+                a = "Flood" if points["A"][index] else "Dry"
+                e = "Flood" if points["E"][index] else "Dry"
+                self.assertTrue(any(f"**Reference label** Dry · **Model A** {a} · **Model E** {e}" in item.value
+                                    for item in app.markdown))
+
+        app.checkbox(key="show_false_alarms").uncheck().run()
+        [trace] = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+        self.assertEqual(trace["name"], "Missed floods")
+        self.assertFalse(any("**Reference label**" in item.value for item in app.markdown))
+        app.checkbox(key="show_missed_floods").uncheck().run()
+        self.assertFalse(app.get("plotly_chart"))
+        app.checkbox(key="show_false_alarms").check().run()
+        [trace] = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+        self.assertEqual(trace["name"], "False alarms")
+        self.assert_page_loads(app)
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (

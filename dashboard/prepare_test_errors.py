@@ -1,0 +1,79 @@
+"""Export the four benchmark error maps from the local evaluation workspace."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score
+
+TRANSFER = Path(__file__).resolve().parents[1] / "research" / "flood-transfer"
+DATA = Path(__file__).resolve().parent / "data"
+
+
+def build_test_errors(work, benchmark_dir):
+    sys.path.insert(0, str(work / "india_abc_150k"))
+    from locations import get_receipt, locations
+    from extract_common import YEOJU, yeoju_points
+    from sample_rivers import coordinate_digest
+
+    manifest = json.loads((TRANSFER / "models.json").read_text())
+    reference = pd.read_csv(TRANSFER / manifest["reference_metrics"]).set_index(["site", "model"])
+    archive = work / "india_ae_blend"
+    lock = json.loads((archive / "india_blend_lock.json").read_text())
+    for model, settings in manifest["models"].items():
+        saved = lock["base_models"][model]
+        assert saved["model_sha256"] == settings["sha256"] and saved["cutoff"] == settings["cutoff"]
+
+    for site, record in manifest["benchmark"].items():
+        roster_path = benchmark_dir / Path(record["path"]).name
+        with roster_path.open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == record["sha256"]
+        roster = pd.read_csv(roster_path, usecols=["rid", "flood"])
+        assert len(roster) == record["rows"] and roster.rid.is_unique
+        scores = pd.read_csv(archive / f"{site}_predictions.csv.gz", float_precision="round_trip")
+        np.testing.assert_array_equal(scores[["rid", "flood"]], roster[["rid", "flood"]])
+
+        if site == "laos":
+            coords = locations(site)
+            coords["flood"] = pd.read_csv(work / "eight_studies/laos_analysis_rows.csv").flood
+        elif site == "yeoju":
+            coords = yeoju_points(YEOJU, verify_labels=True)
+        else:
+            coords, _ = get_receipt(site)
+        if site in {"laos", "yeoju"}:
+            receipt = json.loads((work / f"river_predictor_trial/sampled/{site}.json").read_text())
+            assert coordinate_digest(coords) == receipt["coordinate_sha256"]
+        np.testing.assert_array_equal(coords.index, roster.rid)
+        np.testing.assert_array_equal(coords.flood, roster.flood)
+
+        truth = roster.flood.to_numpy(dtype=bool)
+        calls = {}
+        for model, settings in manifest["models"].items():
+            score = scores[f"{model}_score"]
+            call = score.to_numpy() > settings["cutoff"]
+            np.testing.assert_array_equal(call, scores[f"{model}_call"])
+            expected = reference.loc[(site, model)]
+            np.testing.assert_array_equal(
+                [(truth & ~call).sum(), (~truth & call).sum()],
+                [expected.missed_flood, expected.false_alarms],
+            )
+            np.testing.assert_allclose(roc_auc_score(truth, score), expected.roc_auc, rtol=0, atol=1e-12)
+            calls[model] = call
+
+        errors = (truth != calls["A"]) | (truth != calls["E"])
+        data = {"lon": coords.lon.to_numpy(), "lat": coords.lat.to_numpy(),
+                "flood": truth, **calls}
+        np.savez_compressed(DATA / f"test_errors_{site}.npz", **{key: values[errors] for key, values in data.items()})
+        print(f"{site}: {int((errors & truth).sum()):,} missed floods, {int((errors & ~truth).sum()):,} false alarms")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", required=True, type=Path, help="Original evaluation workspace's work directory")
+    parser.add_argument("--benchmark-dir", default=TRANSFER / "local_data", type=Path)
+    args = parser.parse_args()
+    build_test_errors(args.work.resolve(), args.benchmark_dir.resolve())

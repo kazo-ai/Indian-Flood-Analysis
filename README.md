@@ -421,7 +421,10 @@ python -m streamlit run app.py
   score maps, cutoff agreement, evaluation metrics, and full-resolution
   GeoTIFF links. In **A/E swipe**, drag the divider and click a cell to see
   both susceptibility scores and whether each exceeds its locked cutoff.
-  The interactive maps use sampled previews from the validated rasters.
+  The interactive score maps use sampled previews from the validated rasters.
+  In **Show test errors**, toggle missed floods and false alarms, then click a
+  labeled test point to see its reference label and both predictions at
+  their locked cutoffs. Each marker represents an error by A, E, or both.
 - **Model selection** ranks all 26 models from each saved evaluation run.
   Change the protocol, metric, or number of models shown to see how rankings
   change. Pick any two models to compare the selected metric across the four
