@@ -109,6 +109,41 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(trace["name"], "False alarms")
         self.assert_page_loads(app)
 
+    def test_test_error_model_filter_composes_with_error_types(self):
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        app.radio(key="map_view").set_value("Show test errors").run()
+        for site in SITES:
+            app.selectbox(key="study_area").select(site).run()
+            points = load_test_errors(site)
+            expected_outcomes = {
+                "Only A": (False, True),
+                "Only E": (True, False),
+                "Both": (False, False),
+            }
+            for choice, (a_correct, e_correct) in expected_outcomes.items():
+                with self.subTest(site=site, choice=choice):
+                    app.radio(key="error_model_filter").set_value(choice).run()
+                    truth = points["flood"]
+                    matches = ((points["A"] == truth) == a_correct) & ((points["E"] == truth) == e_correct)
+                    for missed_only in (False, True):
+                        app.checkbox(key="show_false_alarms").set_value(not missed_only).run()
+                        self.assert_page_loads(app)
+                        expected = {}
+                        for label, actual in (("Missed floods", True), ("False alarms", False)):
+                            ids = np.flatnonzero(matches & (truth == actual))
+                            if len(ids) and (actual or not missed_only):
+                                expected[label] = ids
+                        actual = {}
+                        for chart in app.get("plotly_chart"):
+                            for trace in json.loads(chart.proto.spec)["data"]:
+                                payload = trace["customdata"]
+                                actual[trace["name"]] = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"])
+                        self.assertEqual(actual.keys(), expected.keys())
+                        for label, indices in actual.items():
+                            np.testing.assert_array_equal(indices, expected[label])
+                        if not expected:
+                            self.assertIn("No test points match these filters.", [item.value for item in app.caption])
+
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (
             ("Original · Held-out events", "M21 Extra Trees"),

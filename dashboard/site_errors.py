@@ -23,19 +23,28 @@ def render_test_errors(site):
     data = load_test_errors(site)
     lon, lat, flood = data["lon"], data["lat"], data["flood"]
     st.caption("Markers show labeled test points where either model made an error at its locked cutoff.")
+    a_wrong = data["A"] != flood
+    e_wrong = data["E"] != flood
+    by_model = {
+        "All errors": a_wrong | e_wrong,
+        "Only A": a_wrong & ~e_wrong,
+        "Only E": e_wrong & ~a_wrong,
+        "Both": a_wrong & e_wrong,
+    }
+    choice = st.radio("Who got it wrong?", tuple(by_model), horizontal=True, key="error_model_filter")
+    model_errors = by_model[choice]
     with st.container(horizontal=True, gap="medium"):
-        show_misses = st.checkbox(f"Missed floods ({int(flood.sum()):,})", True, key="show_missed_floods")
-        show_alarms = st.checkbox(f"False alarms ({int((~flood).sum()):,})", True, key="show_false_alarms")
+        show_misses = st.checkbox(f"Missed floods ({(model_errors & flood).sum():,})", True, key="show_missed_floods")
+        show_alarms = st.checkbox(f"False alarms ({(model_errors & ~flood).sum():,})", True, key="show_false_alarms")
     if not (show_misses or show_alarms):
         st.caption("Turn on an error type to see its points.")
         return
 
-    detail = st.empty()
     figure = go.Figure()
     visible = np.zeros(len(flood), dtype=bool)
     for (actual, label, color), enabled in zip(ERROR_TYPES, (show_misses, show_alarms)):
-        if enabled:
-            mask = flood == actual
+        mask = model_errors & (flood == actual)
+        if enabled and mask.any():
             visible |= mask
             figure.add_trace(go.Scattermap(
                 lon=lon[mask], lat=lat[mask], customdata=np.flatnonzero(mask),
@@ -44,6 +53,11 @@ def render_test_errors(site):
                 unselected={"marker": {"opacity": 0.8}},
                 hovertemplate=f"{label}<br>%{{lat:.5f}}°, %{{lon:.5f}}°<extra></extra>",
             ))
+    if not visible.any():
+        st.caption("No test points match these filters.")
+        return
+
+    detail = st.empty()
     center = {"lon": (lon.min() + lon.max()) / 2, "lat": (lat.min() + lat.max()) / 2}
     cosine = np.cos(np.deg2rad(center["lat"]))
     span = max(np.ptp(lon) * cosine, np.ptp(lat), 0.01)
