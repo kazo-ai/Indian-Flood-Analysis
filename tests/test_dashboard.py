@@ -11,6 +11,7 @@ import pandas as pd
 from dashboard.data_sources import FIGURES, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import catalog
 from dashboard.methods import RERUN, cutoff_curve, leaderboard
+from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -118,13 +119,15 @@ class DashboardTest(unittest.TestCase):
         self.assertTrue(app.dataframe[0].value["Label date or window"].iloc[0].startswith("2020-"))
         self.assertEqual(len(app.get("download_button")), 1)
         trace = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]
-        self.assertEqual(trace["customdata"], [["assam_2020", "2020-06-30 to 2020-07-18", 4000, 4000]])
+        self.assertEqual(trace["customdata"], [["assam_2020", "2020-06-30 to 2020-07-18", 4000, 4000, "Earlier stage"]])
         app.session_state["training_event"] = "assam_2020"
         app.run()
         self.assert_page_loads(app)
         self.assertIn("4,000 flood samples · 4,000 dry samples", app.markdown[-1].value)
         self.assertIn("26.3597° N, 91.2646° E", app.caption[-1].value)
-        view = json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"]
+        chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+        self.assertEqual(chart["data"][0]["marker"]["color"], [FOCUSED_PIN_COLOR])
+        view = chart["layout"]["map"]
         self.assertEqual(view["center"], {"lat": 26.3597, "lon": 91.2646})
         self.assertEqual(view["zoom"], 9)
         app.selectbox(key="training_source").select("Global Flood Database").run()
@@ -140,6 +143,7 @@ class DashboardTest(unittest.TestCase):
     def test_training_stage_slider_reports_additions_at_each_stage(self):
         app = AppTest.from_string("from dashboard.training import render_training\nrender_training()").run()
         previous_size = 0
+        previous_events = 0
         for size, added_events in zip([32_000, 38_082, 46_988, 63_186, 81_922, 100_000, 150_000], [4, 3, 5, 5, 6, 8, 14]):
             app.sidebar.select_slider(key="training_stage").set_value(size).run()
             self.assert_page_loads(app)
@@ -147,11 +151,15 @@ class DashboardTest(unittest.TestCase):
             expected = [added_events, added_rows, added_rows // 2, added_rows // 2]
             self.assertEqual([card.value for card in app.metric], [f"{value:,}" for value in expected])
             self.assertEqual(app.dataframe[0].value["Training rows"].sum(), size)
+            trace = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]
+            self.assertEqual(trace["marker"]["color"], [EARLIER_PIN_COLOR] * previous_events + [ADDED_PIN_COLOR] * added_events)
             previous_size = size
+            previous_events += added_events
         app.radio(key="training_stage_view").set_value("Added at stage").run()
         app.sidebar.select_slider(key="training_stage").set_value(38_082).run()
         self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 6082)
-        self.assertEqual(len(json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]["lat"]), 3)
+        trace = json.loads(app.get("plotly_chart")[0].proto.spec)["data"][0]
+        self.assertEqual(trace["marker"]["color"], [ADDED_PIN_COLOR] * 3)
         app.text_input(key="training_query").set_value("Chennai").run()
         self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 1500)
         self.assertEqual([card.value for card in app.metric], ["3", "6,082", "3,041", "3,041"])
@@ -169,7 +177,9 @@ class DashboardTest(unittest.TestCase):
             app.run()
             self.assertEqual(app.dataframe[0].value["Training rows"].sum(), 46_988)
             self.assertEqual(app.sidebar.select_slider(key="training_stage").value, 46_988)
-            self.assertEqual(json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]["map"], camera)
+            chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+            self.assertEqual(chart["layout"]["map"], camera)
+            self.assertEqual(chart["data"][0]["marker"]["color"], [EARLIER_PIN_COLOR] * 7 + [ADDED_PIN_COLOR] * 5)
             app.button(key="training_play").click().run()
             now.return_value = 110.0
             app.run()

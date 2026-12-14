@@ -12,6 +12,9 @@ from dashboard.data_sources import DATA, read_csv
 ROSTER = DATA / "india_training_events.csv"
 FRAME_SECONDS = 1.6
 MAP_HEIGHT = 510
+ADDED_PIN_COLOR = "#B45128"
+EARLIER_PIN_COLOR = "#606D7B"
+FOCUSED_PIN_COLOR = "#6944A2"
 
 
 def reset_map():
@@ -68,27 +71,34 @@ def select_cell(key, event_ids):
         stop_expansion()
 
 
-def render_event_map(events, overview, selected):
+def render_event_map(events, overview, stage, selected):
     west, east = overview.longitude.min(), overview.longitude.max()
     south, north = overview.latitude.min(), overview.latitude.max()
     span = max(east - west, north - south, 0.5)
     center = {"lon": (west + east) / 2, "lat": (south + north) / 2}
     zoom = min(8.5, log2(180 / span))
-    colors = "#147078"
+    added = events.stage_rows.eq(stage)
+    colors = added.map({True: ADDED_PIN_COLOR, False: EARLIER_PIN_COLOR})
+    sizes = added.map({True: 16, False: 11})
+    pin_data = events[["event", "label_window", "flood", "non_flood"]].assign(
+        stage_status=added.map({True: "Added this stage", False: "Earlier stage"}),
+    )
     if selected is not None:
         center = {"lon": selected.longitude, "lat": selected.latitude}
         zoom = 9
-        colors = ["#B45128" if event == selected.event else "#147078" for event in events.event]
+        focused = events.event.eq(selected.event)
+        colors.loc[focused] = FOCUSED_PIN_COLOR
+        sizes.loc[focused] = 20
     figure = go.Figure(go.Scattermap(
         lon=events.longitude.tolist(),
         lat=events.latitude.tolist(),
         mode="markers",
-        marker={"size": 13, "color": colors},
+        marker={"size": sizes.tolist(), "color": colors.tolist()},
         text=events.study_area.tolist(),
-        customdata=events[["event", "label_window", "flood", "non_flood"]].values.tolist(),
+        customdata=pin_data.values.tolist(),
         hovertemplate=(
             "<b>%{text}</b><br>%{customdata[1]}<br>"
-            "Flood %{customdata[2]:,d} · Dry %{customdata[3]:,d}<extra></extra>"
+            "Flood %{customdata[2]:,d} · Dry %{customdata[3]:,d}<br>%{customdata[4]}<extra></extra>"
         ),
     ))
     focus = selected.event if selected is not None else "overview"
@@ -103,7 +113,7 @@ def render_event_map(events, overview, selected):
                     config={"displaylogo": False})
 
 
-def render_explorer(visible, overview, roster_size):
+def render_explorer(visible, overview, roster_size, stage):
     if visible.empty:
         st.info("No event groups match these filters.")
         return
@@ -112,7 +122,8 @@ def render_explorer(visible, overview, roster_size):
     st.subheader("Training event map", anchor="training-event-map")
     st.caption(f"{len(visible)} of {roster_size} event groups · {visible.rows.sum():,} training rows")
     st.caption("Click a pin for details. Pins mark the median sample coordinates.")
-    render_event_map(visible, overview, selected)
+    st.caption(":orange[●] Added this stage · :gray[●] Earlier stages · :violet[●] Focused event")
+    render_event_map(visible, overview, stage, selected)
 
     st.subheader("Event table")
     if selected is not None:
@@ -183,4 +194,4 @@ def render_training():
         matches &= search_text.str.contains(term, regex=False)
     overview = roster.loc[matches]
     at_stage = overview.stage_rows.eq(stage) if scope == "Added at stage" else overview.stage_rows.le(stage)
-    render_explorer(overview.loc[at_stage], overview, len(roster))
+    render_explorer(overview.loc[at_stage], overview, len(roster), stage)

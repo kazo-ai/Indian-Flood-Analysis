@@ -436,8 +436,9 @@ python -m streamlit run app.py
   stages and shows how many event groups, flood samples, and dry samples
   were added. Use **Through stage** for cumulative coverage or **Added at
   stage** for the new events. The on-page filters apply to the full-width
-  map, table, and CSV. Select an event to zoom to its pin, or use
-  **Play expansion** to step through the stages automatically.
+  map, table, and CSV. Orange pins show additions at the current stage,
+  gray pins show earlier events, and purple marks the focused event.
+  **Play expansion** steps through the stages automatically.
 
 The dashboard uses the tracked evaluation data and previews. The cutoff
 slider uses saved India holdout predictions and leaves the released A
