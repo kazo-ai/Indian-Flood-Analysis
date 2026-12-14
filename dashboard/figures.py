@@ -184,6 +184,50 @@ figure_grid = component(
     """,
 )
 
+figure_pan = component(
+    "research_figure_pan",
+    js="""
+        export default function({ parentElement, data }) {
+            const host = parentElement.getRootNode().host ?? parentElement;
+            const viewport = host.closest(`.st-key-${data}`);
+            if (!viewport) return;
+
+            const listeners = new AbortController();
+            const options = { signal: listeners.signal };
+            let drag = null;
+            viewport.classList.add('figure-pannable');
+            viewport.addEventListener('pointerdown', event => {
+                if (event.button !== 0 || event.pointerType === 'touch' ||
+                    !event.target.matches('[data-testid="stImage"] img')) return;
+                if (viewport.scrollWidth <= viewport.clientWidth &&
+                    viewport.scrollHeight <= viewport.clientHeight) return;
+
+                drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+                         left: viewport.scrollLeft, top: viewport.scrollTop };
+                viewport.setPointerCapture(drag.id);
+                viewport.classList.add('figure-panning');
+                event.preventDefault();
+            }, options);
+            viewport.addEventListener('pointermove', event => {
+                if (drag?.id !== event.pointerId) return;
+                viewport.scrollLeft = drag.left + drag.x - event.clientX;
+                viewport.scrollTop = drag.top + drag.y - event.clientY;
+            }, options);
+            viewport.addEventListener('lostpointercapture', event => {
+                if (drag?.id !== event.pointerId) return;
+                drag = null;
+                viewport.classList.remove('figure-panning');
+            }, options);
+
+            return () => {
+                listeners.abort();
+                if (drag && viewport.hasPointerCapture(drag.id)) viewport.releasePointerCapture(drag.id);
+                viewport.classList.remove('figure-pannable', 'figure-panning');
+            };
+        }
+    """,
+)
+
 
 def catalog():
     files = defaultdict(dict)
@@ -250,7 +294,7 @@ def render_zoomable_figure(path, index):
             max-height: var(--figure-height);
             overflow: auto;
         }}
-        .st-key-{viewport} > [data-testid="stElementContainer"] {{
+        .st-key-{viewport} > [data-testid="stElementContainer"]:first-child {{
             width: min({zoom}%, calc(var(--figure-height) * {scale_ratio:.8f})) !important;
             max-width: none !important;
             flex: none;
@@ -258,9 +302,14 @@ def render_zoomable_figure(path, index):
         }}
         .st-key-{viewport} [data-testid="stImage"],
         .st-key-{viewport} [data-testid="stImage"] img {{ width: 100% !important; }}
+        .st-key-{viewport}.figure-pannable img {{ cursor: grab; user-select: none; }}
+        .st-key-{viewport}.figure-panning,
+        .st-key-{viewport}.figure-panning img {{ cursor: grabbing; }}
     </style>""")
     with st.container(key=viewport, gap=None):
         st.image(path, width=width if step else "stretch")
+        if step:
+            figure_pan(data=viewport, key=f"{viewport}_pan")
 
 
 def render_enlarged_figure(figures):

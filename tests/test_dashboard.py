@@ -211,15 +211,18 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("5 of 7", [caption.value for caption in app.caption])
         self.assertIn("100%", [caption.value for caption in app.caption])
         self.assertTrue(app.button(key="figure_zoom_out").proto.disabled)
+        self.assertFalse(app.get("bidi_component"))
         for zoom in (150, 200, 300, 400):
             app.button(key="figure_zoom_in").click().run()
             self.assert_page_loads(app)
             self.assertIn(f"{zoom}%", [caption.value for caption in app.caption])
+            self.assertEqual([json.loads(pan.proto.json) for pan in app.get("bidi_component")], ["figure_viewport_4"])
         self.assertTrue(app.button(key="figure_zoom_in").proto.disabled)
         app.button(key="figure_zoom_out").click().run()
         self.assertIn("300%", [caption.value for caption in app.caption])
         app.button(key="figure_zoom_fit").click().run()
         self.assertIn("100%", [caption.value for caption in app.caption])
+        self.assertFalse(app.get("bidi_component"))
         app.button(key="figure_zoom_in").click().run()
         self.assertIn("150%", [caption.value for caption in app.caption])
 
@@ -229,6 +232,7 @@ class DashboardTest(unittest.TestCase):
         self.assertIn(CAPTIONS["study_windows"], [caption.value for caption in app.caption])
         self.assertIn("6 of 7", [caption.value for caption in app.caption])
         self.assertIn("100%", [caption.value for caption in app.caption])
+        self.assertFalse(app.get("bidi_component"))
         self.assertEqual([button.proto.label for button in app.get("download_button")], ["Download PDF"])
         self.assertNotIn(app.get("download_button")[0].proto.url, before)
 
