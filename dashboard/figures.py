@@ -28,6 +28,12 @@ GROUPS = {
         "m21_susceptibility_kerala_2018": "Original M21 · Kerala 2018",
         "m21_block_cv_susceptibility_points": "Original M21 · Spatial holdout point scores",
     },
+    "Cutoff map comparisons": {
+        "ae_cutoff_comparison_yeoju": "Yeoju · India-locked and test-sample cutoffs",
+        "ae_cutoff_comparison_england": "Lower Severn · India-locked and test-sample cutoffs",
+        "ae_cutoff_comparison_sao_paulo": "São Paulo · India-locked and test-sample cutoffs",
+        "ae_cutoff_comparison_oman": "Al Mudhaibi · India-locked and test-sample cutoffs",
+    },
     "Training data and validation": {
         "ae_india_training_coverage": "Indian training coverage · 32,000 to 150,000 rows",
         "16_dataset_class_balance": "Original dataset · Reference label balance",
@@ -83,6 +89,10 @@ CAPTIONS = {
     "ae_bonn_2021_benchmark": "Compare floods caught, missed floods, and false alarms on the same balanced Bonn sample.",
     "ae_susceptibility_external": "Compare A and E at each site on the same 0–1 susceptibility scale.",
     "ae_cutoff_agreement_external": "Use the legend to find where both models flag a cell and where only A or E does.",
+    "ae_cutoff_comparison_yeoju": "Compare how much more of Yeoju both models flag at the lower test-sample cutoffs.",
+    "ae_cutoff_comparison_england": "See how much of the Lower Severn remains flagged by both models at the higher test-sample cutoffs.",
+    "ae_cutoff_comparison_sao_paulo": "Follow the additional cells flagged in São Paulo as the cutoffs come down.",
+    "ae_cutoff_comparison_oman": "Look for the parts of Al Mudhaibi both models still flag after raising the cutoffs.",
     "ae_external_laos": "Compare the Nam Ngum score maps, then look for A-only and E-only cells in the right panel.",
     "ae_external_yeoju": "Follow the high-score corridors in both maps and check where their cutoff decisions diverge.",
     "ae_external_england": "Trace the Lower Severn’s high-score corridors and use the agreement map to locate differences.",

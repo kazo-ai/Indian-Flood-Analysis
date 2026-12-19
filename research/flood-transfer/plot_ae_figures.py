@@ -1,4 +1,4 @@
-"""Plot external A/E comparisons, detailed maps, and the India training roster."""
+"""Plot external A/E comparisons, susceptibility maps, and the India training roster."""
 
 import argparse
 import sys
@@ -118,6 +118,15 @@ def check_raster(path, record, model_hash, cutoff):
         return src.read(1, masked=True), src.bounds, src.transform
 
 
+def read_raster_pair(raster_dir, audit, site):
+    models = audit["regions"][site]["models"]
+    a, e = [check_raster(raster_dir / models[key]["raster"], models[key],
+                         audit["model_sha256"][key], models[key]["cutoff"]) for key in ("A", "E")]
+    if a[1:] != e[1:] or not np.array_equal(np.ma.getmaskarray(a[0]), np.ma.getmaskarray(e[0])):
+        raise ValueError(f"A and E grid alignment differs for {site}")
+    return a[0], e[0], a[1]
+
+
 def detail_maps(raster_dir, audit, output):
     cmap = plt.get_cmap("YlOrRd").with_extremes(bad="#dbe5ed")
     agreement = ListedColormap(AGREEMENT_COLORS).with_extremes(bad=MASKED)
@@ -125,17 +134,13 @@ def detail_maps(raster_dir, audit, output):
     score_norm = Normalize(0, 1)
     for site in audit["regions"]:
         region = audit["regions"][site]["models"]
-        a, e = [check_raster(raster_dir / region[key]["raster"], region[key],
-                             audit["model_sha256"][key], region[key]["cutoff"]) for key in ("A", "E")]
-        if a[1:] != e[1:] or not np.array_equal(np.ma.getmaskarray(a[0]), np.ma.getmaskarray(e[0])):
-            raise ValueError(f"A and E grid alignment differs for {site}")
-        a_high = (a[0] > region["A"]["cutoff"]).astype(np.uint8)
-        e_high = (e[0] > region["E"]["cutoff"]).astype(np.uint8)
+        a, e, bounds = read_raster_pair(raster_dir, audit, site)
+        a_high = (a > region["A"]["cutoff"]).astype(np.uint8)
+        e_high = (e > region["E"]["cutoff"]).astype(np.uint8)
         calls = a_high + 2 * e_high
         counts = np.bincount(calls.compressed(), minlength=4)
         saved_counts = audit["regions"][site]["locked_cutoff_agreement_pixels"]
         np.testing.assert_array_equal(counts, [saved_counts[key] for key in ("neither", "a_only", "e_only", "both")])
-        bounds = a[1]
         extent = (bounds.left, bounds.right, bounds.bottom, bounds.top)
         aspect = 1 / np.cos(np.deg2rad((bounds.top + bounds.bottom) / 2))
         title, footprint, _ = REGIONS[site]
@@ -144,8 +149,8 @@ def detail_maps(raster_dir, audit, output):
         fig.subplots_adjust(left=0.082, right=0.965, top=0.78, bottom=0.26, wspace=0.19)
         header(fig, title, f"{footprint} · Original 150k India models · 3 arc-second grid")
         panels = [
-            ("Model A · 17 predictor families", a[0], cmap, score_norm),
-            ("Model E · 19 predictor families", e[0], cmap, score_norm),
+            ("Model A · 17 predictor families", a, cmap, score_norm),
+            ("Model E · 19 predictor families", e, cmap, score_norm),
             ("Where A and E exceed their cutoffs", calls, agreement, mask_norm),
         ]
         for ax, (caption, values, colors, norm) in zip(axes, panels):
@@ -168,6 +173,45 @@ def detail_maps(raster_dir, audit, output):
         fig.text(0.085, 0.035, "Gray areas mark persistent water or missing terrain. A cutoff 0.24 · E cutoff 0.25.",
                  fontsize=9, color=MUTED)
         save_figure(fig, output / f"ae_external_{site}.png")
+
+
+def cutoff_comparison_maps(raster_dir, audit, counts_dir, output):
+    cmap = ListedColormap(AGREEMENT_COLORS).with_extremes(bad=MASKED)
+    norm = BoundaryNorm(np.arange(-0.5, 4), cmap.N)
+    labels = {"locked": "India-locked", "test_best": "Best on test sample"}
+    for csv_path in sorted(counts_dir.glob("*_cutoff_grid_counts.csv")):
+        site = csv_path.stem.removesuffix("_cutoff_grid_counts")
+        a, e, bounds = read_raster_pair(raster_dir, audit, site)
+        coverage = pd.read_csv(csv_path, float_precision="round_trip")
+        extent = (bounds.left, bounds.right, bounds.bottom, bounds.top)
+        aspect = 1 / np.cos(np.deg2rad((bounds.top + bounds.bottom) / 2))
+
+        fig, axes = plt.subplots(1, 2, figsize=(10.6, 6.0), sharex=True, sharey=True)
+        fig.subplots_adjust(left=0.09, right=0.96, top=0.73, bottom=0.21, wspace=0.08)
+        header(fig, REGIONS[site][0], "Flood susceptibility agreement at two cutoff settings", left=0.09)
+        for ax, row in zip(axes, coverage.itertuples(), strict=True):
+            calls = (a > row.a_cutoff).astype(np.uint8) + 2 * (e > row.e_cutoff)
+            counts = np.bincount(calls.compressed(), minlength=4)
+            np.testing.assert_array_equal(counts, [row.neither, row.a_only, row.e_only, row.both])
+            assert counts.sum() == row.cells
+            ax.imshow(calls, cmap=cmap, norm=norm, extent=extent, aspect=aspect, interpolation="nearest")
+            ax.set_title(f"{labels[row.policy]}\nA > {row.a_cutoff:g}   ·   E > {row.e_cutoff:g}",
+                         color=INK, fontweight="bold", pad=10)
+            ax.set_xlabel(f"A flags {(row.a_only + row.both) / row.cells:.2%}   ·   "
+                          f"E flags {(row.e_only + row.both) / row.cells:.2%}   ·   Both flag {row.both / row.cells:.2%}",
+                          labelpad=8)
+            ax.xaxis.set_major_locator(MaxNLocator(4))
+            ax.yaxis.set_major_locator(MaxNLocator(4))
+            ax.xaxis.set_major_formatter(FuncFormatter(format_longitude))
+            ax.yaxis.set_major_formatter(FuncFormatter(format_latitude))
+            ax.tick_params(length=2, labelsize=9)
+
+        legend = [Patch(facecolor=color, edgecolor="#7290a1", linewidth=0.4, label=label)
+                  for color, label in zip([*AGREEMENT_COLORS, MASKED], [*AGREEMENT_LABELS, "Masked"])]
+        fig.legend(handles=legend, loc="lower center", frameon=False, ncol=5, bbox_to_anchor=(0.53, 0.06))
+        fig.text(0.09, 0.035, f"Shares use all {coverage.cells.iloc[0]:,} mapped cells. "
+                 "Best cutoffs were chosen on the site's labeled test sample.", fontsize=9, color=MUTED)
+        save_figure(fig, output / f"ae_cutoff_comparison_{site}.png")
 
 
 def training_figure(training_root, research, output):
@@ -231,10 +275,15 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--training-root", type=Path, help="Optional root of the archived training rosters")
     parser.add_argument("--map-validation", type=Path, help="Render only the detailed maps in this validation record")
+    parser.add_argument("--cutoff-comparisons", type=Path, help="Render cutoff comparisons from the grid-count CSV directory")
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
     configure_plots()
+    if args.cutoff_comparisons:
+        path = args.map_validation or args.research / "outputs/ae_external_map_validation.json"
+        cutoff_comparison_maps(args.rasters, json.loads(path.read_text()), args.cutoff_comparisons, args.output)
+        return
     if args.map_validation:
         detail_maps(args.rasters, json.loads(args.map_validation.read_text()), args.output)
         return

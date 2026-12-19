@@ -469,15 +469,55 @@ python research/flood-transfer/map_ae.py \
 
 For Oman, use `--regions oman` and add `--hydrorivers-africa` with the Africa
 shapefile ZIP alongside the Asia and Europe and Middle East ZIPs. The Oman
-rasters cover the April 2024 study window on a **720 × 612** grid. All
-**440,640 cells** have scores from both models. At the locked cutoffs, both
-models flag **97.12%** of that grid. With the cutoffs chosen on the 82 labeled
-Oman points, both models flag **32.52%**. These percentages describe coverage
-across the full study grid. [Compare Oman cutoffs](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=Compare%20cutoffs)
+rasters cover the April 2024 study window on a **720 × 612** grid. The point
+validation reproduced both checkpoints’ archived scores and flood calls at
+all **82** Sentinel-1 test locations from 19 April. [Oman swipe map](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=A%2FE%20swipe)
 
-The point validation reproduced both
-checkpoints’ archived scores and flood calls at all **82** Sentinel-1 test
-locations from 19 April. [Oman swipe map](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=A%2FE%20swipe)
+### Comparing India-locked and test-sample cutoff maps
+
+In **Compare sites → Study area → Compare cutoffs**, the left map applies
+the original India-selected cutoffs. The right map applies the cutoffs that
+maximized accuracy on the site's labeled test sample. Each coverage percentage
+uses every grid cell with scores from both models. The A and E totals each
+include the cells flagged by both models.
+
+| Study area | Cutoff setting | Cutoff A / E | Mapped cells | A flags | E flags | Both flag |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| [Yeoju, South Korea](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 160,409 | 16.51% | 14.84% | 13.73% |
+| Yeoju | Best on test sample | 0.175 / 0.165 | 160,409 | 20.86% | 21.12% | 18.83% |
+| [Lower Severn, England](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=england&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 394,505 | 20.68% | 22.28% | 17.87% |
+| Lower Severn | Best on test sample | 0.32 / 0.2875 | 394,505 | 13.67% | 18.58% | 12.55% |
+| [São Paulo, Brazil](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=sao_paulo&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 386,400 | 13.94% | 11.58% | 9.44% |
+| São Paulo | Best on test sample | 0.23 / 0.1825 | 386,400 | 14.92% | 18.77% | 12.79% |
+| [Al Mudhaibi, Oman](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 440,640 | 99.77% | 97.13% | 97.12% |
+| Al Mudhaibi | Best on test sample | 0.72 / 0.53375 | 440,640 | 38.68% | 35.00% | 32.52% |
+
+<details>
+<summary>View the four side-by-side cutoff figures</summary>
+
+![Yeoju agreement at India-locked and test-sample cutoffs](outputs/figures/ae_cutoff_comparison_yeoju.png)
+
+![Lower Severn agreement at India-locked and test-sample cutoffs](outputs/figures/ae_cutoff_comparison_england.png)
+
+![São Paulo agreement at India-locked and test-sample cutoffs](outputs/figures/ae_cutoff_comparison_sao_paulo.png)
+
+![Al Mudhaibi agreement at India-locked and test-sample cutoffs](outputs/figures/ae_cutoff_comparison_oman.png)
+
+</details>
+
+<details>
+<summary>Reproduce the coverage table and figures from the released GeoTIFFs</summary>
+
+Place the A and E GeoTIFFs for the four sites in one directory. Run from the
+repository root with the research dependencies installed.
+
+```bash
+python dashboard/prepare_data.py --rasters /path/to/rasters --sites yeoju england sao_paulo oman
+python research/flood-transfer/plot_ae_figures.py --rasters /path/to/rasters \
+  --output outputs/figures --cutoff-comparisons dashboard/data
+```
+
+</details>
 
 ## Predictor overlap across ten external studies
 
@@ -620,10 +660,12 @@ python -m streamlit run app.py
 ```
 
 - **Compare sites** opens A and E score maps, cutoff agreement, evaluation
-  metrics, and GeoTIFF downloads for all five mapped study areas.
+  metrics, and GeoTIFF downloads for Yeoju, Lower Severn, São Paulo, and
+  Al Mudhaibi. The Nam Ngum results are in **All-site scorecard**, and its maps
+  are in **Research figures** and the GitHub release.
   **Show test errors** in Oman uses the 82 Sentinel-1 test locations.
-  **Compare cutoffs** shows Oman’s two agreement maps together and reports
-  full-grid coverage for A, E, and both models.
+  **Compare cutoffs** shows both cutoff settings side by side for each
+  selectable study area, with full-grid coverage for A, E, and both models.
   **Benchmark highlights**
   compares Yeoju, Lower Severn, São Paulo, and Oman with the published accuracy
   figures. **All-site

@@ -13,11 +13,13 @@ import rasterio
 ROOT = Path(__file__).resolve().parents[1]
 TRANSFER = ROOT / "research" / "flood-transfer"
 DATA = Path(__file__).resolve().parent / "data"
+CUTOFF_COMPARISON_SITES = ("yeoju", "england", "sao_paulo", "oman")
 
 
 def build_map_previews(raster_dir, sites=None):
     validation = json.loads((TRANSFER / "outputs" / "ae_external_map_validation.json").read_text())
     regions = validation["regions"]
+    sweep = pd.read_csv(TRANSFER / "outputs" / "external_best_accuracy_cutoffs.csv", float_precision="round_trip")
     for site in regions if sites is None else sites:
         region = regions[site]
         stride = math.ceil(max(region["height"], region["width"]) / 300)
@@ -25,7 +27,7 @@ def build_map_previews(raster_dir, sites=None):
         cols = np.arange(stride // 2, region["width"], stride)
         scores = {}
         masks = {}
-        oman_rasters = {}
+        full_scores = {}
         for model, record in region["models"].items():
             path = raster_dir / record["raster"]
             with path.open("rb") as stream:
@@ -36,8 +38,8 @@ def build_map_previews(raster_dir, sites=None):
                 if list(transform)[:6] != region["transform"]:
                     raise ValueError(f"Unexpected grid for {path.name}")
                 band = raster.read(1, masked=True)
-                if site == "oman":
-                    oman_rasters[model] = band
+                if site in CUTOFF_COMPARISON_SITES:
+                    full_scores[model] = band
                 values = band[np.ix_(rows, cols)]
                 scores[model] = values.filled(np.nan)
                 masks[model] = np.ma.getmaskarray(values)
@@ -45,26 +47,25 @@ def build_map_previews(raster_dir, sites=None):
         lon = transform.c + (cols + 0.5) * transform.a
         lat = transform.f + (rows + 0.5) * transform.e
         np.savez_compressed(DATA / f"{site}.npz", lon=lon, lat=lat, **scores)
-        if site == "oman":
-            build_oman_grid_counts(oman_rasters, region)
+        if full_scores:
+            best = sweep.loc[sweep.site.eq(site)].set_index("model").cutoff.to_dict()
+            build_grid_counts(site, full_scores, region, best)
 
 
-def build_oman_grid_counts(rasters, region):
+def build_grid_counts(site, rasters, region, best):
     a, e = rasters["A"], rasters["E"]
     np.testing.assert_array_equal(np.ma.getmaskarray(a), np.ma.getmaskarray(e))
     a, e = a.compressed(), e.compressed()
     assert len(a) == len(e) == region["models"]["A"]["valid_pixels"]
-    sweep = pd.read_csv(TRANSFER / "outputs" / "external_best_accuracy_cutoffs.csv", float_precision="round_trip")
-    best = sweep.query("site == 'oman'").set_index("model")
     rows = []
     for policy, cutoffs in (("locked", {k: region["models"][k]["cutoff"] for k in ("A", "E")}),
-                            ("test_best", best.cutoff.to_dict())):
+                            ("test_best", best)):
         flags = (a > cutoffs["A"]).astype(np.uint8) + 2 * (e > cutoffs["E"])
         counts = dict(zip(("neither", "a_only", "e_only", "both"), np.bincount(flags, minlength=4).tolist()))
         if policy == "locked":
             assert counts == region["locked_cutoff_agreement_pixels"]
         rows.append({"policy": policy, "a_cutoff": cutoffs["A"], "e_cutoff": cutoffs["E"], "cells": len(a), **counts})
-    pd.DataFrame(rows).to_csv(DATA / "oman_cutoff_grid_counts.csv", index=False)
+    pd.DataFrame(rows).to_csv(DATA / f"{site}_cutoff_grid_counts.csv", index=False)
 
 
 def build_cutoff_counts(prediction_path):

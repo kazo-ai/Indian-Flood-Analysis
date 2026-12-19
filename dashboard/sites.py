@@ -16,9 +16,8 @@ from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
-MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure")
 COMPARE_CUTOFFS = "Compare cutoffs"
-OMAN_MAP_VIEWS = (*MAP_VIEWS[:3], COMPARE_CUTOFFS, *MAP_VIEWS[3:])
+MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Show test errors", "Published figure")
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -44,7 +43,7 @@ ALL_SCORECARD_SITES = SITES | {
     "bonn": "Bonn, Germany",
 }
 HIGHLIGHT_SITES = {site: ALL_SCORECARD_SITES[site] for site in ("yeoju", "england", "sao_paulo", "oman")}
-STUDY_SITES = SITES | {"oman": ALL_SCORECARD_SITES["oman"]}
+STUDY_SITES = HIGHLIGHT_SITES
 ARCHIVE_100K = TRANSFER / "work/india_events_100k/results/external_scores.csv"
 BONN_RESULTS = TRANSFER / "outputs/bonn_2021/results.csv"
 BEST_CUTOFF_RESULTS = TRANSFER / "outputs/external_best_accuracy_cutoffs.csv"
@@ -132,7 +131,7 @@ def comparison_defaults():
         "scorecard_metric": choice("metric", SCORECARD_METRICS),
         "scorecard_cutoff": choice("cutoff", SCORECARD_CUTOFFS),
         "study_area": site,
-        "map_view": choice("map", OMAN_MAP_VIEWS if site == "oman" else MAP_VIEWS),
+        "map_view": choice("map", MAP_VIEWS),
         "error_model_filter": choice("model", ERROR_MODELS),
         "show_missed_floods": query.get("missed") != "0",
         "show_false_alarms": query.get("alarms") != "0",
@@ -303,23 +302,23 @@ def render_oman_test_errors(cutoffs, cutoff_mode):
     render_test_errors("oman", cutoff_mode, data=data)
 
 
-def render_oman_cutoff_comparison():
-    grid = read_csv(DATA / "oman_cutoff_grid_counts.csv").set_index("policy")
-    policies = {SCORECARD_CUTOFFS[key]: {"A": row.a_cutoff, "E": row.e_cutoff} for key, row in grid.iterrows()}
+def render_cutoff_comparison(site):
+    grid = pd.read_csv(DATA / f"{site}_cutoff_grid_counts.csv", float_precision="round_trip").set_index("policy")
+    policies = {SCORECARD_CUTOFFS[row.Index]: {"A": row.a_cutoff, "E": row.e_cutoff} for row in grid.itertuples()}
     coverage = pd.DataFrame({
         "Cutoff policy": grid.index.map(SCORECARD_CUTOFFS),
         "A flags": (grid.a_only + grid.both) / grid.cells,
         "E flags": (grid.e_only + grid.both) / grid.cells,
         "Both flag": grid.both / grid.cells,
     })
-    st.dataframe(coverage, hide_index=True, width="stretch", key="oman_grid_coverage",
+    st.dataframe(coverage, hide_index=True, width="stretch", key=f"{site}_grid_coverage",
                  column_config={col: st.column_config.NumberColumn(format="percent")
                                 for col in ("A flags", "E flags", "Both flag")})
     st.caption(f"Shares use all {grid.cells.iloc[0]:,} mapped cells. Each model total includes cells flagged by both.")
-    st.plotly_chart(make_agreement_map("oman", policies, COMPARE_CUTOFFS), width="stretch",
-                    key="oman_cutoff_comparison", config={"displaylogo": False})
-    st.caption("The maps show sampled previews. Best cutoffs were chosen on the 82 labeled Oman test points.")
-    render_map_downloads("oman")
+    st.plotly_chart(make_agreement_map(site, policies, COMPARE_CUTOFFS), width="stretch",
+                    key=f"{site}_cutoff_comparison", config={"displaylogo": False})
+    st.caption("The maps show sampled previews. Best cutoffs were chosen on this site's labeled test sample.")
+    render_map_downloads(site)
 
 
 def render_sites():
@@ -339,16 +338,15 @@ def render_sites():
             return
 
     site_control, cutoff_control = st.columns([1, 2])
+    if st.session_state.study_area not in STUDY_SITES:
+        st.session_state.study_area = next(iter(STUDY_SITES))
     site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
-    views = OMAN_MAP_VIEWS if site == "oman" else MAP_VIEWS
-    if st.session_state.map_view not in views:
-        st.session_state.map_view = views[0]
-    view = st.radio("Map view", views, horizontal=True, key="map_view")
+    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
     if view == COMPARE_CUTOFFS:
         with share:
             copy_view(site=site, map=view)
         st.subheader(STUDY_SITES[site])
-        render_oman_cutoff_comparison()
+        render_cutoff_comparison(site)
         return
 
     cutoff_mode = select_cutoff(cutoff_control)
