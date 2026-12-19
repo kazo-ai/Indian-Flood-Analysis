@@ -11,12 +11,13 @@ from dashboard.data_sources import (
     DATA, EXTERNAL_MAPS, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY,
     SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TRANSFER, raster_download, read_csv,
 )
-from dashboard.site_errors import ERROR_MODELS, render_test_errors
+from dashboard.site_errors import ERROR_MODELS, LABELS, point_map_layout, render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure")
+POINT_MAP_VIEWS = ("Scores", "Cutoff agreement", "Show test errors")
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -25,9 +26,9 @@ SCORECARD_METRICS = {
     "caught_flood": ("Floods caught", "localized"),
     "missed_flood": ("Missed floods", "localized"),
     "false_alarms": ("False alarms", "localized"),
-    "cutoff": ("Score cutoff", "%.4f"),
+    "cutoff": ("Score cutoff", "%.5f"),
 }
-SCORECARD_PANELS = {"scorecard": "Four-site scorecard", "all-sites": "All-site scorecard"}
+SCORECARD_PANELS = {"scorecard": "Benchmark highlights", "all-sites": "All-site scorecard"}
 SCORECARD_CUTOFFS = {"locked": "India-locked", "test_best": "Best on test sample"}
 SCORECARD_MODELS = {"A": "Model A", "E": "Model E", "100k": "Extra Trees 100k"}
 ALL_SCORECARD_SITES = SITES | {
@@ -41,6 +42,8 @@ ALL_SCORECARD_SITES = SITES | {
     "shebelle": "Shebelle, Somalia",
     "bonn": "Bonn, Germany",
 }
+HIGHLIGHT_SITES = {site: ALL_SCORECARD_SITES[site] for site in ("yeoju", "england", "sao_paulo", "oman")}
+STUDY_SITES = SITES | {"oman": ALL_SCORECARD_SITES["oman"]}
 ARCHIVE_100K = TRANSFER / "work/india_events_100k/results/external_scores.csv"
 BONN_RESULTS = TRANSFER / "outputs/bonn_2021/results.csv"
 BEST_CUTOFF_RESULTS = TRANSFER / "outputs/external_best_accuracy_cutoffs.csv"
@@ -115,7 +118,7 @@ def comparison_defaults():
         "comparison_view": SCORECARD_PANELS.get(query.get("panel"), "Study area"),
         "scorecard_metric": choice("metric", SCORECARD_METRICS),
         "scorecard_cutoff": choice("cutoff", SCORECARD_CUTOFFS),
-        "study_area": choice("site", SITES),
+        "study_area": choice("site", STUDY_SITES),
         "map_view": choice("map", MAP_VIEWS),
         "error_model_filter": choice("model", ERROR_MODELS),
         "show_missed_floods": query.get("missed") != "0",
@@ -174,11 +177,23 @@ def render_cutoff_curves(site_names, metrics):
     with st.expander("Cutoff curves"):
         site = st.selectbox("Study area", list(site_names), format_func=site_names.__getitem__,
                             key="scorecard_curve_site")
-        curves = pd.read_csv(SCORECARD_CUTOFF_CURVES)
+        curves = read_csv(SCORECARD_CUTOFF_CURVES)
+        curves = curves.loc[curves.site.eq(site)].set_index(["model", "cutoff"])
+        cutoffs = sorted(curves.index.unique("cutoff"))
+        shared_cutoff = st.select_slider("Shared cutoff", options=cutoffs, value=0.25,
+                                         format_func=lambda value: f"{value:g}", key="shared_score_cutoff")
+        comparison = curves.xs(shared_cutoff, level="cutoff").loc[list(SCORECARD_MODELS)]
+        results = pd.DataFrame({
+            "Accuracy": comparison.accuracy.map("{:.2%}".format),
+            "Flood F1": comparison.f1.map("{:.3f}".format),
+            "Floods caught": comparison.caught_flood.map("{:,}".format),
+            "False alarms": comparison.false_alarms.map("{:,}".format),
+        }).rename(index=SCORECARD_MODELS).T
+        st.dataframe(results, width="stretch", key="shared_cutoff_metrics")
         peaks = metrics.loc[metrics.site.eq(site)].set_index("model")
         figure = go.Figure()
         for model, label in SCORECARD_MODELS.items():
-            points = curves.loc[curves.site.eq(site) & curves.model.eq(model)].set_index("cutoff")
+            points = curves.loc[model]
             peak = peaks.loc[model]
             color = SCORECARD_COLORS[model]
             figure.add_scatter(
@@ -193,17 +208,18 @@ def render_cutoff_curves(site_names, metrics):
                 marker={"symbol": ["circle-open", "diamond"], "color": color, "size": 9},
                 text=["India-locked", "Best on test sample"], hovertemplate="%{text}<br>%{x:g} · %{y:.2%}",
             )
+        figure.add_vline(x=shared_cutoff, line_dash="dash", line_color="#7A8491", opacity=.8)
         figure.update_xaxes(title_text="Score cutoff", range=[0, 1])
         figure.update_yaxes(title_text="Test-sample accuracy", tickformat=".0%")
         figure.update_layout(height=340, margin={"l": 45, "r": 18, "t": 10, "b": 60},
                              legend={"orientation": "h", "y": -0.23})
-        st.caption("○ India-locked cutoff · ◆ Highest accuracy on this test sample. Hover for floods caught and false alarms.")
+        st.caption("○ India-locked cutoff · ◆ Best on test sample · Dashed line shows the shared cutoff.")
         st.plotly_chart(figure, key="external_cutoff_curves", config={"displaylogo": False})
 
 
 def render_scorecard(released, share, panel):
-    four_sites = panel == "scorecard"
-    site_names = SITES if four_sites else ALL_SCORECARD_SITES
+    highlights = panel == "scorecard"
+    site_names = HIGHLIGHT_SITES if highlights else ALL_SCORECARD_SITES
     metric_control, cutoff_control = st.columns([1, 2])
     metric = metric_control.selectbox("Metric", tuple(SCORECARD_METRICS),
                                       format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric")
@@ -225,7 +241,7 @@ def render_scorecard(released, share, panel):
     table = table.rename_axis("Study area").reset_index()
 
     _, number_format = SCORECARD_METRICS[metric]
-    score_width = 107 if four_sites or metric == "accuracy" else None
+    score_width = 107 if highlights or metric == "accuracy" else None
     if number_format == "localized" or metric == "cutoff":
         model_column = st.column_config.NumberColumn(format=number_format, width=score_width)
     else:
@@ -236,7 +252,7 @@ def render_scorecard(released, share, panel):
     }
     if metric == "accuracy":
         columns["Published result"] = st.column_config.TextColumn("Published result", width=234)
-    if four_sites or metric == "accuracy":
+    if highlights or metric == "accuracy":
         columns.update({
             "Study area": st.column_config.TextColumn(width=169),
             "Labeled test locations": st.column_config.NumberColumn("Test locations", format="localized", width=93),
@@ -244,25 +260,58 @@ def render_scorecard(released, share, panel):
     specs = {**MODEL_MANIFEST["models"], "100k": {"training_rows": 100_000, "predictors": 15, "cutoff": 0.26}}
     for column, (model, label) in zip(st.columns(3), SCORECARD_MODELS.items()):
         spec = specs[model]
+        locked_detail = "" if use_best else f" · India-locked cutoff {spec['cutoff']:.2f}"
         column.caption(f"**{label}** · {spec['training_rows']:,} Indian training rows · "
-                       f"{spec['predictors']} predictor families · India-locked cutoff {spec['cutoff']:.2f}")
+                       f"{spec['predictors']} predictor families{locked_detail}")
     if use_best:
         st.caption("Cutoffs maximize accuracy on each labeled test sample. Select Score cutoff to see them.")
     selection = {}
-    if four_sites:
-        st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
-        selection = {"selection_mode": "single-cell", "on_select": lambda: open_scorecard_site(list(SITES))}
+    if highlights:
+        st.caption("Click a row to open its map. Select Benchmark highlights to return to this metric.")
+        selection = {"selection_mode": "single-cell", "on_select": lambda: open_scorecard_site(list(site_names))}
     st.dataframe(
-        table, width="stretch", height="auto" if four_sites else 496, hide_index=True,
-        key="scorecard_sites" if four_sites else "all_scorecard_sites", column_config=columns, **selection,
+        table, width="stretch", height="auto" if highlights else 496, hide_index=True,
+        key="scorecard_sites" if highlights else "all_scorecard_sites", column_config=columns, **selection,
     )
     if metric == "accuracy":
         st.caption("🟢 lists models above the reported accuracy figure. Yeoju uses Random Forest balanced accuracy. "
                    "Samples or validation protocols may differ.")
     if use_best:
         render_cutoff_curves(site_names, metrics)
-    section = "a-vs-e-vs-published-benchmarks" if four_sites else "all-site-scorecard"
+    section = "where-our-scores-exceeded-the-listed-study-figure" if highlights else "all-site-scorecard"
     st.markdown(f"[See the test setups and score sources]({REPOSITORY}#{section})")
+
+
+def render_oman_map(view, cutoffs, cutoff_mode):
+    points = pd.read_csv(DATA / "oman_test_points.csv", float_precision="round_trip")
+    calls = {model: points[f"{model}_score"].to_numpy() > cutoff for model, cutoff in cutoffs.items()}
+    if view == "Show test errors":
+        data = {"lon": points.lon.to_numpy(), "lat": points.lat.to_numpy(),
+                "flood": points.flood.to_numpy(dtype=bool), **calls}
+        render_test_errors("oman", cutoff_mode, data=data)
+        return
+
+    figure = go.Figure()
+    details = points[["A_score", "E_score"]].assign(reference=points.flood.astype(bool).map(LABELS))
+    hover = "Reference: %{customdata[2]}<br>A: %{customdata[0]:.5f}<br>E: %{customdata[1]:.5f}<extra></extra>"
+    if view == "Scores":
+        model = st.radio("Score layer", ("A", "E"), format_func=SCORECARD_MODELS.__getitem__, horizontal=True)
+        figure.add_scattermap(
+            lon=points.lon, lat=points.lat, mode="markers", customdata=details, hovertemplate=hover,
+            marker={"size": 11, "color": points[f"{model}_score"], "colorscale": "YlOrRd", "cmin": 0, "cmax": 1,
+                    "showscale": True, "colorbar": {"title": "Score"}},
+        )
+    else:
+        flags = calls["A"].astype(int) + 2 * calls["E"]
+        for index, (label, color) in enumerate(zip(AGREEMENT_LABELS, AGREEMENT_COLORS)):
+            selected = flags == index
+            if selected.any():
+                figure.add_scattermap(lon=points.lon[selected], lat=points.lat[selected], mode="markers", name=label,
+                                      customdata=details[selected], hovertemplate=hover, marker={"size": 11, "color": color})
+    figure.update_layout(map=point_map_layout(points.lon.to_numpy(), points.lat.to_numpy(), st.context.theme.type == "dark"),
+                         height=440, margin={"l": 0, "r": 0, "t": 0, "b": 30}, legend={"orientation": "h"},
+                         uirevision="oman")
+    st.plotly_chart(figure, key="oman_test_points", config={"displaylogo": False})
 
 
 def render_sites():
@@ -282,10 +331,13 @@ def render_sites():
             return
 
     site_control, cutoff_control = st.columns([1, 2])
-    site = site_control.selectbox("Study area", list(SITES), format_func=SITES.__getitem__, key="study_area")
+    site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
     cutoff_mode = select_cutoff(cutoff_control)
     use_best = cutoff_mode == "test_best"
-    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
+    views = POINT_MAP_VIEWS if site == "oman" else MAP_VIEWS
+    if st.session_state.map_view not in views:
+        st.session_state.map_view = views[0]
+    view = st.radio("Map view", views, horizontal=True, key="map_view")
 
     share_params = {"site": site, "map": view}
     if use_best:
@@ -305,7 +357,7 @@ def render_sites():
     cutoffs = rows.cutoff.to_dict()
     a, e = rows.loc["A"], rows.loc["E"]
 
-    st.subheader(SITES[site])
+    st.subheader(STUDY_SITES[site])
     basis = "Chosen on this site’s labeled test sample." if use_best else "Chosen on Indian holdouts."
     st.caption(f"Model A cutoff **{a.cutoff:g}** · Model E cutoff **{e.cutoff:g}** · {basis}")
     cards = st.columns(4)
@@ -313,27 +365,12 @@ def render_sites():
         change = f"{100 * (row.accuracy - locked.loc[model, 'accuracy']):+.2f} pp vs locked" if use_best else None
         column.metric(f"Model {model} accuracy", f"{row.accuracy:.2%}", delta=change, border=True)
     cards[2].metric("Labeled test locations", f"{int(a.n):,}", border=True)
-    cells = EXTERNAL_MAPS["regions"][site]["models"]["A"]["valid_pixels"]
-    cards[3].metric("Mapped cells per model", f"{cells:,}", border=True)
-
-    downloads = st.columns(2)
-    for column, name in zip(downloads, ("A", "E")):
-        column.link_button(f"Download Model {name} GeoTIFF", raster_download(site, name), width="stretch")
-
-    if view == "Published figure":
-        if use_best:
-            st.caption("The published figure uses the India-locked cutoffs.")
-        st.image(FIGURES / f"ae_external_{site}.png", width="stretch")
-    elif view == "A/E swipe":
-        st.caption("Drag the divider to reveal each model. Click a cell to see both scores and flood flags. "
-                   "The map uses sampled previews. Gray cells are masked.")
-        render_swipe_map(site, load_preview(site), cutoffs)
-    elif view == "Show test errors":
-        render_test_errors(site, cutoff_mode)
+    if site == "oman":
+        cards[3].metric("Labeled floods", f"{int(a.actual_flood):,}", border=True)
+        st.caption("The map shows 82 Sentinel-1 test locations from 19 April 2024.")
+        render_oman_map(view, cutoffs, cutoff_mode)
     else:
-        st.plotly_chart(make_map(site, view, cutoffs), width="stretch", key="external_map",
-                        config={"displaylogo": False})
-        st.caption("Hover for scores and drag to zoom. The browser view samples the score raster. Gray areas are masked.")
+        render_raster_map(site, view, cutoffs, cutoff_mode, cards[3])
 
     st.subheader("Test metrics")
     table = pd.DataFrame({
@@ -356,8 +393,29 @@ def render_sites():
             "Flood recall": st.column_config.NumberColumn(format="percent"),
         },
     )
-    st.caption(
-        "Accuracy and error counts describe the labeled test sample. "
-        "The mapped cells use historical predictor layers across the study area."
-    )
-    st.markdown(f"[See the comparison with published studies]({REPOSITORY}#a-vs-e-vs-published-benchmarks)")
+    st.caption("Accuracy and error counts describe the labeled test sample.")
+    st.markdown(f"[See the comparison with published studies]({REPOSITORY}#all-site-scorecard)")
+
+
+def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
+    cells = EXTERNAL_MAPS["regions"][site]["models"]["A"]["valid_pixels"]
+    cell_card.metric("Mapped cells per model", f"{cells:,}", border=True)
+
+    downloads = st.columns(2)
+    for column, name in zip(downloads, ("A", "E")):
+        column.link_button(f"Download Model {name} GeoTIFF", raster_download(site, name), width="stretch")
+
+    if view == "Published figure":
+        if cutoff_mode == "test_best":
+            st.caption("The published figure uses the India-locked cutoffs.")
+        st.image(FIGURES / f"ae_external_{site}.png", width="stretch")
+    elif view == "A/E swipe":
+        st.caption("Drag the divider to reveal each model. Click a cell to see both scores and flood flags. "
+                   "The map uses sampled previews. Gray cells are masked.")
+        render_swipe_map(site, load_preview(site), cutoffs)
+    elif view == "Show test errors":
+        render_test_errors(site, cutoff_mode)
+    else:
+        st.plotly_chart(make_map(site, view, cutoffs), width="stretch", key="external_map",
+                        config={"displaylogo": False})
+        st.caption("Hover for scores and drag to zoom. The browser view samples the score raster. Gray areas are masked.")

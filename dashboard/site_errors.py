@@ -27,8 +27,17 @@ def load_test_errors(site, cutoff_mode="locked"):
         return {key: values[errors] for key, values in points.items()}
 
 
-def render_test_errors(site, cutoff_mode):
-    data = load_test_errors(site, cutoff_mode)
+def point_map_layout(lon, lat, dark):
+    center = {"lon": (lon.min() + lon.max()) / 2, "lat": (lat.min() + lat.max()) / 2}
+    cosine = np.cos(np.deg2rad(center["lat"]))
+    span = max(np.ptp(lon) * cosine, np.ptp(lat), 0.01)
+    return {"style": "carto-darkmatter" if dark else "carto-positron",
+            "center": center, "zoom": np.log2(205 * cosine / span)}
+
+
+def render_test_errors(site, cutoff_mode, data=None):
+    if data is None:
+        data = load_test_errors(site, cutoff_mode)
     lon, lat, flood = data["lon"], data["lat"], data["flood"]
     st.caption("Markers show labeled test points misclassified at the selected cutoffs.")
     a_wrong = data["A"] != flood
@@ -83,12 +92,8 @@ def render_test_errors(site, cutoff_mode):
         )
 
     detail = st.empty()
-    center = {"lon": (lon.min() + lon.max()) / 2, "lat": (lat.min() + lat.max()) / 2}
-    cosine = np.cos(np.deg2rad(center["lat"]))
-    span = max(np.ptp(lon) * cosine, np.ptp(lat), 0.01)
-    basemap = "carto-darkmatter" if dark else "carto-positron"
     figure.update_layout(
-        map={"style": basemap, "center": center, "zoom": np.log2(205 * cosine / span)},
+        map=point_map_layout(lon, lat, dark),
         height=460, margin={"l": 0, "r": 0, "t": 0, "b": 0},
         legend={"orientation": "h", "x": 0.02, "y": 0.99, "itemclick": False, "itemdoubleclick": False},
         showlegend=True, uirevision=site, clickmode="event+select",

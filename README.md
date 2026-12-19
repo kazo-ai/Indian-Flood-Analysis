@@ -285,9 +285,9 @@ cutoffs at every distinct score and both endpoints. For tied maxima it
 keeps the India-locked cutoff if it reaches the maximum, or uses the
 highest evaluated cutoff otherwise. Use **Score cutoff** in the metric
 menu to see the chosen values. Open **Cutoff curves** below either scorecard
-to compare all three models at one site. The curves show 0.01 increments
-and include the exact locked and best cutoffs. Hover to see flood F1, floods
-caught, and false alarms.
+and move **Shared cutoff** to compare accuracy, flood F1, floods caught, and
+false alarms for all three models at one threshold. The slider includes
+0.01 increments and each model’s exact locked and best cutoffs for that site.
 
 The sweep covers **all 13 sites for each of the three models**. A led at six
 sites, E at five, and Extra Trees 100k at two. A sweep result describes the
@@ -593,8 +593,8 @@ Feature importance refers to M21, the 21-predictor Extra Trees model.
 
 [Open the dashboard in your browser](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/)
 
-Select **Theme** under the sidebar page links to open the app menu, then choose
-**Dark**, **Light**, or **System**. The top-right **⋮** opens the same menu.
+Use the **☀ / ☾** switch under the sidebar page links for Light and Dark mode.
+The top-right **⋮** menu also offers System mode.
 
 To run it locally, install the dashboard dependencies and run Streamlit from the project root.
 
@@ -603,15 +603,17 @@ python -m pip install -r requirements_streamlit.txt
 python -m streamlit run app.py
 ```
 
-- **Compare sites** opens one of the four external benchmarks with A and E
-  score maps, cutoff agreement, evaluation metrics, and full-resolution
-  GeoTIFF links. **Four-site scorecard** compares A, E, and Extra Trees 100k
-  alongside the published accuracy figures. **All-site
+- **Compare sites** opens A and E score maps, cutoff agreement, and evaluation
+  metrics. The four original mapped sites include GeoTIFF links. Oman shows
+  the 82 Sentinel-1 test locations from 19 April 2024 as a point map, with
+  score layers, cutoff agreement, and test errors. **Benchmark highlights**
+  compares Yeoju, Lower Severn, São Paulo, and Oman with the published accuracy
+  figures. **All-site
   scorecard** shows the saved results for all 13 sites. The cutoff policy
   carries across both scorecards and **Study area**. Select **Best on test
   sample** to see the site-selected thresholds, associated accuracy changes,
-  agreement map, and test errors. In the four-site view, click a row to open its map,
-  then select **Four-site scorecard** to return to the same settings.
+  agreement map, and test errors. Click a row in **Benchmark highlights** to
+  open its map, then select **Benchmark highlights** to return to the same settings.
   **Copy this view** restores the cutoff policy with the scorecard metric or
   the selected site, map, and test-error filters.
   In **A/E swipe**, drag the divider and click a cell to see

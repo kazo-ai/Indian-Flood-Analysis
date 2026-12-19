@@ -1,6 +1,6 @@
 import streamlit as st
 
-from dashboard.appearance import theme_shortcut
+from dashboard.appearance import theme_toggle
 from dashboard.figures import render_figures
 from dashboard.methods import render_cutoffs, render_models
 from dashboard.predictors import render_predictors
@@ -25,5 +25,5 @@ page = st.navigation(
     ]
 )
 with st.sidebar:
-    theme_shortcut(key="theme_shortcut")
+    theme_toggle(key="theme_toggle")
 page.run()

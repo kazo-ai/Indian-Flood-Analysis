@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.data_sources import EXTENDED_100K_RESULTS, FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
-from dashboard.data_sources import SCORECARD_CUTOFF_CURVES
+from dashboard.data_sources import DATA, SCORECARD_CUTOFF_CURVES
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import (
     ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
@@ -27,7 +27,7 @@ from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
 from dashboard.prepare_scorecard_cutoffs import best_cutoff
 from dashboard.site_errors import load_test_errors
 from dashboard.sites import (
-    ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, SCORECARD_METRICS,
+    ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, HIGHLIGHT_SITES, SCORECARD_METRICS,
     SCORECARD_MODELS, load_preview, make_map, scorecard_scores,
 )
 from dashboard.swipe_map import swipe_payload
@@ -70,16 +70,16 @@ class DashboardTest(unittest.TestCase):
                 app.selectbox(key="scorecard_metric").select(metric).run()
                 self.assert_page_loads(app)
                 table = app.dataframe[0].value.set_index("Study area")
-                self.assertEqual(table.index.tolist(), list(SITES.values()))
-                for site, label in SITES.items():
+                self.assertEqual(table.index.tolist(), list(HIGHLIGHT_SITES.values()))
+                for site, label in HIGHLIGHT_SITES.items():
                     for model in ("A", "E"):
                         self.assertEqual(table.loc[label, f"Model {model}"], reference.loc[(site, model), metric])
                     self.assertEqual(table.loc[label, "Labeled test locations"], reference.loc[(site, "A"), "n"])
                     self.assertEqual(table.loc[label, "Extra Trees 100k"], scorecard_100k.loc[site, metric])
                 if metric == "accuracy":
                     self.assertEqual(table["Published result"].tolist(), [
-                        "95.70% accuracy", "84.93% bal. accuracy 🟢 100k",
-                        "80.00% accuracy 🟢 A/E/100k", "72.48% accuracy 🟢 A/E/100k",
+                        "84.93% bal. accuracy 🟢 100k", "80.00% accuracy 🟢 A/E/100k",
+                        "72.48% accuracy 🟢 A/E/100k", "83.00% accuracy",
                     ])
                 else:
                     self.assertNotIn("Published result", table)
@@ -102,7 +102,7 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(table.loc["Bonn, Germany", f"Model {model}"], row.caught_flood / row.actual_flood)
             self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
                              {"panel": ["all-sites"], "metric": ["recall"]})
-            app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+            app.radio(key="comparison_view").set_value("Benchmark highlights").run()
             self.assertEqual(app.selectbox(key="scorecard_metric").value, "recall")
 
     def test_all_site_published_comparisons_follow_the_selected_cutoff(self):
@@ -144,12 +144,20 @@ class DashboardTest(unittest.TestCase):
         app.query_params.update(panel="all-sites", cutoff="test_best")
         app.run()
         app.selectbox(key="scorecard_curve_site").select("oman").run()
+        app.select_slider(key="shared_score_cutoff").set_value(0.53375).run()
         self.assert_page_loads(app)
-        traces = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+        spec = json.loads(app.get("plotly_chart")[0].proto.spec)
+        traces = spec["data"]
         self.assertEqual([trace["name"] for trace in traces[::2]], list(SCORECARD_MODELS.values()))
         self.assertEqual(traces[3]["x"], [0.25, 0.53375])
-        self.assertTrue(any("**Model E** · 150,000 Indian training rows · 19 predictor families" in item.value
-                            for item in app.caption))
+        self.assertEqual(spec["layout"]["shapes"][0]["x0"], 0.53375)
+        result = app.dataframe[1].value
+        for model, label in SCORECARD_MODELS.items():
+            expected = curves.loc[("oman", model, 0.53375)]
+            self.assertEqual(result[label].tolist(), [f"{expected.accuracy:.2%}", f"{expected.f1:.3f}",
+                                                     f"{expected.caught_flood:,.0f}", f"{expected.false_alarms:,.0f}"])
+        self.assertIn("**Model E** · 150,000 Indian training rows · 19 predictor families", [item.value for item in app.caption])
+        self.assertFalse(any("India-locked cutoff 0." in item.value for item in app.caption))
 
     def test_best_accuracy_view_uses_the_saved_sweeps_and_shares_the_policy(self):
         best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
@@ -173,11 +181,11 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
                              {"panel": ["all-sites"], "metric": ["accuracy"], "cutoff": ["test_best"]})
 
-            app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+            app.radio(key="comparison_view").set_value("Benchmark highlights").run()
             app.selectbox(key="scorecard_metric").select("cutoff").run()
             self.assert_page_loads(app)
             table = app.dataframe[0].value.set_index("Study area")
-            self.assertEqual(table.loc[SITES["laos"], SCORECARD_MODELS["100k"]], 0.0525)
+            self.assertEqual(table.loc[HIGHLIGHT_SITES["oman"], SCORECARD_MODELS["100k"]], 0.73125)
             self.assertEqual(table.loc[SITES["england"], SCORECARD_MODELS["100k"]],
                              best.loc[("england", "100k"), "cutoff"])
 
@@ -185,7 +193,7 @@ class DashboardTest(unittest.TestCase):
         app = AppTest.from_file(str(ROOT / "app.py"))
         app.query_params.update(panel="scorecard", metric="f1")
         app.run()
-        for row, (site, label) in enumerate(SITES.items()):
+        for row, (site, label) in enumerate(HIGHLIGHT_SITES.items()):
             with self.subTest(site=site):
                 # Send a grid selection event from the same widget state as a browser click.
                 state = app._tree.get_widget_states()
@@ -198,9 +206,9 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(app.subheader[0].value, label)
                 self.assertTrue(app.get("plotly_chart"))
 
-                app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+                app.radio(key="comparison_view").set_value("Benchmark highlights").run()
                 self.assertEqual(app.selectbox(key="scorecard_metric").value, "f1")
-                self.assertEqual(app.dataframe[0].value["Study area"].tolist(), list(SITES.values()))
+                self.assertEqual(app.dataframe[0].value["Study area"].tolist(), list(HIGHLIGHT_SITES.values()))
 
     def test_shared_comparison_links_restore_map_and_error_filters(self):
         for site in SITES:
@@ -218,7 +226,7 @@ class DashboardTest(unittest.TestCase):
                 self.assertFalse(app.checkbox(key="show_false_alarms").value)
                 self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]), expected)
 
-                app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+                app.radio(key="comparison_view").set_value("Benchmark highlights").run()
                 app.radio(key="comparison_view").set_value("Study area").run()
                 self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]), expected)
                 app.checkbox(key="show_false_alarms").check().run()
@@ -273,12 +281,44 @@ class DashboardTest(unittest.TestCase):
                     expected[~np.isfinite(preview["A"]) | ~np.isfinite(preview["E"])] = np.nan
                     np.testing.assert_array_equal(make_map(site, "Cutoff agreement", cutoffs).data[0].z, expected)
 
-            app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+            app.radio(key="comparison_view").set_value("Benchmark highlights").run()
             self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
             captions = [item.value for item in app.caption]
-            self.assertIn("**Model A** · 150,000 Indian training rows · 17 predictor families · India-locked cutoff 0.24", captions)
-            self.assertIn("**Model E** · 150,000 Indian training rows · 19 predictor families · India-locked cutoff 0.25", captions)
-            self.assertIn("**Extra Trees 100k** · 100,000 Indian training rows · 15 predictor families · India-locked cutoff 0.26", captions)
+            self.assertIn("**Model A** · 150,000 Indian training rows · 17 predictor families", captions)
+            self.assertIn("**Model E** · 150,000 Indian training rows · 19 predictor families", captions)
+            self.assertIn("**Extra Trees 100k** · 100,000 Indian training rows · 15 predictor families", captions)
+            app.radio(key="scorecard_cutoff").set_value("locked").run()
+            locked = [item.value for item in app.caption]
+            for cutoff in ("0.24", "0.25", "0.26"):
+                self.assertTrue(any(item.endswith(f"India-locked cutoff {cutoff}") for item in locked))
+
+    def test_oman_point_agreement_and_errors_match_the_archived_cutoffs(self):
+        points = pd.read_csv(DATA / "oman_test_points.csv", float_precision="round_trip")
+        self.assertEqual((len(points), points.flood.sum()), (82, 41))
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(site="oman", map="Cutoff agreement")
+        app.run()
+        self.assertEqual(app.selectbox(key="study_area").value, "oman")
+        self.assertFalse(app.get("link_button"))
+        for policy in ("locked", "test_best"):
+            app.radio(key="scorecard_cutoff").set_value(policy).run()
+            app.radio(key="map_view").set_value("Cutoff agreement").run()
+            self.assert_page_loads(app)
+            metrics = app.dataframe[0].value
+            for name, short in (("Model A", "A"), ("Model E", "E")):
+                call = points[f"{short}_score"] > metrics.loc[name, "Score cutoff"]
+                self.assertAlmostEqual((call == points.flood).mean(), metrics.loc[name, "Accuracy"])
+            with patch("dashboard.site_errors.st.download_button", wraps=st.download_button) as download:
+                app.radio(key="map_view").set_value("Show test errors").run()
+            self.assert_page_loads(app)
+            self.assertEqual(download.call_count, 1)
+            errors = pd.read_csv(StringIO(download.call_args.kwargs["data"]))
+            for name in ("A", "E"):
+                results = errors[f"model_{name.lower()}_prediction"]
+                missed = ((errors.reference_label == "Flood") & (results == "Dry")).sum()
+                alarms = ((errors.reference_label == "Dry") & (results == "Flood")).sum()
+                self.assertEqual(missed, metrics.loc[f"Model {name}", "Missed floods"])
+                self.assertEqual(f"{alarms} / 41", metrics.loc[f"Model {name}", "False alarms"])
 
     def test_test_error_points_match_both_cutoff_benchmarks(self):
         for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),

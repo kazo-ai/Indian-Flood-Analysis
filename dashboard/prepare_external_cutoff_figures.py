@@ -1,6 +1,8 @@
 """Generate cutoff curves and publication figures from the archived test predictions."""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -22,7 +24,8 @@ def generate_curves(work, peaks):
         assert len(points) == peak.n == locked.n
         flood = points.flood.to_numpy(dtype=bool)
         scores = points[score_column].to_numpy()
-        cutoffs = np.unique(np.r_[np.linspace(0, 1, 101).round(2), locked.cutoff, peak.cutoff])
+        site_peaks = peaks.loc[locked.site]
+        cutoffs = np.unique(np.r_[np.linspace(0, 1, 101).round(2), site_peaks.locked_cutoff, site_peaks.cutoff])
         caught, alarms = threshold_counts(flood, scores, cutoffs)
         accuracy = (caught + (~flood).sum() - alarms) / len(flood)
         locked_index, peak_index = np.searchsorted(cutoffs, [locked.cutoff, peak.cutoff])
@@ -36,6 +39,19 @@ def generate_curves(work, peaks):
     curves = pd.concat(results, ignore_index=True)
     assert len(results) == len(peaks) == 39
     return curves
+
+
+def export_oman_points(work):
+    labels = work / "eight_external_150k/points/oman_labels.csv"
+    receipt = json.loads(labels.with_suffix(".json").read_text())
+    assert hashlib.sha256(labels.read_bytes()).hexdigest() == receipt["coordinate_file_sha256"]
+    points = pd.read_csv(labels, usecols=["rid", "lon", "lat", "flood"], float_precision="round_trip")
+    scores = pd.read_csv(work / "india_def_150k/results/oman_predictions.csv.gz",
+                         usecols=["rid", "flood", "A_score", "E_score"], float_precision="round_trip")
+    np.testing.assert_array_equal(points[["rid", "flood"]], scores[["rid", "flood"]])
+    points.merge(scores, on=["rid", "flood"], validate="one_to_one").to_csv(
+        SCORECARD_CUTOFF_CURVES.with_name("oman_test_points.csv"), index=False,
+    )
 
 
 def save_accuracy_gains(peaks):
@@ -88,9 +104,12 @@ def save_accuracy_curves(curves, peaks):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True, help="Workspace work directory with archived predictions")
+    parser.add_argument("--dashboard-data-only", action="store_true", help="Update the dashboard data without redrawing the PNGs")
     args = parser.parse_args()
     peaks = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
     curves = generate_curves(args.work.resolve(), peaks)
     curves.to_csv(SCORECARD_CUTOFF_CURVES, index=False, float_format="%.12g")
-    save_accuracy_gains(peaks)
-    save_accuracy_curves(curves.groupby(["site", "model"]), peaks)
+    export_oman_points(args.work.resolve())
+    if not args.dashboard_data_only:
+        save_accuracy_gains(peaks)
+        save_accuracy_curves(curves.groupby(["site", "model"]), peaks)
