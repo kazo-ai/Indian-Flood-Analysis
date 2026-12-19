@@ -163,7 +163,7 @@ def render_scorecard(released, share, panel):
             params["cutoff"] = cutoff_mode
         copy_view(**params)
 
-    metrics = read_csv(BEST_CUTOFF_RESULTS) if use_best else scorecard_scores(released)
+    metrics = pd.read_csv(BEST_CUTOFF_RESULTS) if use_best else scorecard_scores(released)
     table = metrics.pivot(index="site", columns="model", values=metric).loc[list(site_names), list(SCORECARD_MODELS)]
     table = table.rename(columns=SCORECARD_MODELS)
     table["Labeled test locations"] = metrics.loc[metrics.model.eq("A")].set_index("site").n.astype(int)
