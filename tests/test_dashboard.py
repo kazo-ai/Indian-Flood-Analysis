@@ -76,7 +76,10 @@ class DashboardTest(unittest.TestCase):
                     self.assertEqual(table.loc[label, "Labeled test locations"], reference.loc[(site, "A"), "n"])
                     self.assertEqual(table.loc[label, "Extra Trees 100k"], scorecard_100k.loc[site, metric])
                 if metric == "accuracy":
-                    self.assertEqual(table.loc[SITES["yeoju"], "Published result"], "84.93% balanced accuracy")
+                    self.assertEqual(table["Published result"].tolist(), [
+                        "95.70% accuracy", "84.93% balanced accuracy 🟢 100k",
+                        "80.00% accuracy 🟢 A/E/100k", "72.48% accuracy 🟢 A/E/100k",
+                    ])
                 else:
                     self.assertNotIn("Published result", table)
                 query = parse_qs(copy.call_args.kwargs["data"]["query"])
@@ -100,6 +103,24 @@ class DashboardTest(unittest.TestCase):
                              {"panel": ["all-sites"], "metric": ["recall"]})
             app.radio(key="comparison_view").set_value("Four-site scorecard").run()
             self.assertEqual(app.selectbox(key="scorecard_metric").value, "recall")
+
+    def test_all_site_published_comparisons_follow_the_selected_cutoff(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params["panel"] = "all-sites"
+        app.run()
+        for policy, expected in (("locked", "83.00% accuracy"), ("test_best", "83.00% accuracy 🟢 E")):
+            with self.subTest(policy=policy):
+                app.radio(key="scorecard_cutoff").set_value(policy).run()
+                self.assert_page_loads(app)
+                published = app.dataframe[0].value.set_index("Study area")["Published result"]
+                self.assertEqual(published.size, 13)
+                self.assertTrue(published.notna().all())
+                self.assertEqual(published[ALL_SCORECARD_SITES["oman"]], expected)
+                self.assertEqual(published[ALL_SCORECARD_SITES["italy"]], "0.812 ROC-AUC")
+                self.assertEqual(published[ALL_SCORECARD_SITES["busan"]], "0.835 ROC-AUC")
+                self.assertEqual(published[ALL_SCORECARD_SITES["bonn"]], "Flood map only")
+                expected_yeoju = "84.93% balanced accuracy 🟢 " + ("A/E/100k" if policy == "test_best" else "100k")
+                self.assertEqual(published[ALL_SCORECARD_SITES["yeoju"]], expected_yeoju)
 
     def test_best_cutoff_uses_score_breakpoints_and_keeps_a_tied_india_cutoff(self):
         flood = np.array([False, False, True, True])

@@ -1,0 +1,14 @@
+site,metric,value,model,evaluation,source
+laos,accuracy,0.957,Random Forest,Local 70/30 test,https://doi.org/10.1080/19475705.2024.2357650
+yeoju,balanced_accuracy,0.8492935350506565,Random Forest,Mean from the authors’ grouped spatial evaluation archive,https://data.kigam.re.kr/data/PA-132
+england,accuracy,0.80,XGBoost,England-wide cross-validation in Table 2,https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002
+sao_paulo,accuracy,0.7248,Random Forest,Metropolitan-region test,https://link.springer.com/article/10.1007/s44288-025-00362-9
+yangon,accuracy,0.804,Random Forest,Mean stratified five-fold cross-validation on Table S1,https://www.sciencedirect.com/science/article/pii/S2950492926000131
+sylhet,accuracy,0.8838520148796235,XGBoost,Mean 10 km spatial-block accuracy in the authors’ Zenodo archive,https://doi.org/10.5281/zenodo.23334392
+italy,roc_auc,0.812,ANN,59-event out-of-time test in Section 4.1,https://isprs-archives.copernicus.org/articles/L-M-1-2026/477/2026/isprs-archives-L-M-1-2026-477-2026.pdf#page=4
+demak,accuracy,0.791,Random Forest,Random split at the optimized cutoff,https://journal.unnes.ac.id/journals/smds/article/view/62500
+busan,roc_auc,0.835,XGBoost,Full-city holdout in Table 4,https://www.mdpi.com/2073-4441/18/21/2715
+yom,accuracy,0.896,Random Forest,Verification set in Table 2,https://www.tandfonline.com/doi/pdf/10.1080/10106049.2025.2461531#page=16
+oman,accuracy,0.83,AdaBoost,Oman external test in Table 5,https://www.mdpi.com/2673-7418/6/4/78
+shebelle,accuracy,0.9126,Stacking ensemble,Shebelle River Basin study,https://doi.org/10.1080/10106049.2026.2756764
+bonn,,,,Copernicus EMSR517 flood delineation,https://mapping.emergency.copernicus.eu/activations/EMSR517/

@@ -225,21 +225,29 @@ the same test locations as A and E. The refit reproduced every probability
 within (10^{-12}) and every flood call on the four archived sites. Its
 serialized checkpoint has a different file hash.
 
-| Test site | Model A · 150k | Model E · 150k | Extra Trees 100k |
-| --- | ---: | ---: | ---: |
-| Nam Ngum, Laos | 84.28% | 85.31% | 82.22% |
-| Yeoju, South Korea | 84.01% | 82.45% | 85.74% |
-| Lower Severn, England | 86.17% | 84.58% | 80.08% |
-| São Paulo, Brazil | 78.14% | 77.05% | 73.22% |
-| Yangon, Myanmar | 65.20% | 64.80% | 64.80% |
-| Sylhet, Bangladesh | 64.60% | 68.05% | 64.65% |
-| Forlì, Italy | 65.00% | 65.75% | 63.75% |
-| Semarang–Demak, Indonesia | 63.00% | 65.33% | 62.33% |
-| Busan, South Korea | 67.00% | 58.58% | 74.83% |
-| Yom River, Thailand | 56.58% | 55.08% | 58.00% |
-| Al Mudhaibi, Oman | 51.22% | 51.22% | 50.00% |
-| Shebelle, Somalia | 52.08% | 53.25% | 49.33% |
-| Bonn, Germany | 83.92% | 83.33% | 77.17% |
+| Test site | Model A · 150k | Model E · 150k | Extra Trees 100k | Published result |
+| --- | ---: | ---: | ---: | --- |
+| Nam Ngum, Laos | 84.28% | 85.31% | 82.22% | 95.70% accuracy, [Random Forest](https://doi.org/10.1080/19475705.2024.2357650) |
+| Yeoju, South Korea | 84.01% | 82.45% | 85.74% | 84.93% balanced accuracy, [Random Forest archive](https://data.kigam.re.kr/data/PA-132) |
+| Lower Severn, England | 86.17% | 84.58% | 80.08% | 80.00% accuracy, [XGBoost](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
+| São Paulo, Brazil | 78.14% | 77.05% | 73.22% | 72.48% accuracy, [Random Forest](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
+| Yangon, Myanmar | 65.20% | 64.80% | 64.80% | 80.40% accuracy, [Random Forest](https://www.sciencedirect.com/science/article/pii/S2950492926000131) |
+| Sylhet, Bangladesh | 64.60% | 68.05% | 64.65% | 88.39% mean spatial-block accuracy, [XGBoost archive](https://doi.org/10.5281/zenodo.23334392) |
+| Forlì, Italy | 65.00% | 65.75% | 63.75% | 0.812 ROC-AUC, [ANN](https://isprs-archives.copernicus.org/articles/L-M-1-2026/477/2026/isprs-archives-L-M-1-2026-477-2026.pdf#page=4) |
+| Semarang–Demak, Indonesia | 63.00% | 65.33% | 62.33% | 79.10% accuracy, [Random Forest](https://journal.unnes.ac.id/journals/smds/article/view/62500) |
+| Busan, South Korea | 67.00% | 58.58% | 74.83% | 0.835 ROC-AUC, [XGBoost](https://www.mdpi.com/2073-4441/18/21/2715) |
+| Yom River, Thailand | 56.58% | 55.08% | 58.00% | 89.60% verification accuracy, [Random Forest](https://www.tandfonline.com/doi/pdf/10.1080/10106049.2025.2461531#page=16) |
+| Al Mudhaibi, Oman | 51.22% | 51.22% | 50.00% | 83.00% Oman test accuracy, [AdaBoost](https://www.mdpi.com/2673-7418/6/4/78) |
+| Shebelle, Somalia | 52.08% | 53.25% | 49.33% | 91.26% accuracy, [Stacking ensemble](https://doi.org/10.1080/10106049.2026.2756764) |
+| Bonn, Germany | 83.92% | 83.33% | 77.17% | [Copernicus flood delineation](https://mapping.emergency.copernicus.eu/activations/EMSR517/) |
+
+Both website scorecards show a green dot and list the models whose selected
+accuracy exceeds the source figure. The figure may come from a different
+sample or validation protocol. In Yeoju, the balanced test roster makes our
+accuracy equal to our balanced accuracy. The dot compares against the authors’
+Random Forest. Their GAT reached 89.78% mean balanced accuracy. Forlì and
+Busan list ROC-AUC as context. Bonn’s Copernicus source supplies the flood map.
+[Benchmark metrics and evaluation protocols](dashboard/data/external_benchmarks.csv)
 
 [Interactive scorecard](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?panel=all-sites) ·
 [12-site A/E scores](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv) ·

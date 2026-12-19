@@ -44,12 +44,7 @@ ALL_SCORECARD_SITES = SITES | {
 ARCHIVE_100K = TRANSFER / "work/india_events_100k/results/external_scores.csv"
 BONN_RESULTS = TRANSFER / "outputs/bonn_2021/results.csv"
 BEST_CUTOFF_RESULTS = TRANSFER / "outputs/external_best_accuracy_cutoffs.csv"
-PUBLISHED_RESULTS = {
-    "laos": "95.70% accuracy",
-    "yeoju": "84.93% balanced accuracy",
-    "england": "80.00% accuracy",
-    "sao_paulo": "72.48% accuracy",
-}
+PUBLISHED_BENCHMARKS = DATA / "external_benchmarks.csv"
 
 
 @st.cache_data(show_spinner=False)
@@ -148,6 +143,30 @@ def scorecard_scores(released):
     return pd.concat([frame[fields] for frame in (released, old, additional, bonn)], ignore_index=True)
 
 
+def published_comparisons(sites, metrics):
+    benchmarks = pd.read_csv(PUBLISHED_BENCHMARKS).set_index("site").loc[sites]
+    scores = metrics.set_index(["site", "model"])
+    results = []
+    for site, benchmark in benchmarks.iterrows():
+        if pd.isna(benchmark.value):
+            results.append("Flood map only")
+            continue
+        if benchmark.metric == "roc_auc":
+            results.append(f"{benchmark.value:.3f} ROC-AUC")
+            continue
+
+        models = scores.loc[site].reindex(SCORECARD_MODELS)
+        values = models.accuracy
+        if benchmark.metric == "balanced_accuracy":
+            dry = models.n - models.caught_flood - models.missed_flood
+            values = (models.recall + (dry - models.false_alarms) / dry) / 2
+        label = benchmark.metric.replace("_", " ")
+        higher = "/".join(values.index[values > benchmark.value])
+        marker = f" 🟢 {higher}" if higher else ""
+        results.append(f"{benchmark.value:.2%} {label}{marker}")
+    return results
+
+
 def render_scorecard(released, share, panel):
     four_sites = panel == "scorecard"
     site_names = SITES if four_sites else ALL_SCORECARD_SITES
@@ -167,13 +186,13 @@ def render_scorecard(released, share, panel):
     table = metrics.pivot(index="site", columns="model", values=metric).loc[list(site_names), list(SCORECARD_MODELS)]
     table = table.rename(columns=SCORECARD_MODELS)
     table["Labeled test locations"] = metrics.loc[metrics.model.eq("A")].set_index("site").n.astype(int)
-    if four_sites and metric == "accuracy":
-        table["Published result"] = table.index.map(PUBLISHED_RESULTS)
+    if metric == "accuracy":
+        table["Published result"] = published_comparisons(table.index, metrics)
     table.index = table.index.map(site_names)
     table = table.rename_axis("Study area").reset_index()
 
     _, number_format = SCORECARD_METRICS[metric]
-    score_width = 112 if four_sites else None
+    score_width = 107 if four_sites or metric == "accuracy" else None
     if number_format == "localized" or metric == "cutoff":
         model_column = st.column_config.NumberColumn(format=number_format, width=score_width)
     else:
@@ -182,6 +201,13 @@ def render_scorecard(released, share, panel):
         **dict.fromkeys(SCORECARD_MODELS.values(), model_column),
         "Labeled test locations": st.column_config.NumberColumn(format="localized"),
     }
+    if metric == "accuracy":
+        columns["Published result"] = st.column_config.TextColumn("Published result", width=234)
+    if four_sites or metric == "accuracy":
+        columns.update({
+            "Study area": st.column_config.TextColumn(width=169),
+            "Labeled test locations": st.column_config.NumberColumn("Test locations", format="localized", width=93),
+        })
     st.caption("Extra Trees 100k used 100,000 Indian training rows, 15 predictor families, "
                "and an India-selected cutoff of 0.26.")
     if use_best:
@@ -191,18 +217,13 @@ def render_scorecard(released, share, panel):
     if four_sites:
         st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
         selection = {"selection_mode": "single-cell", "on_select": lambda: open_scorecard_site(list(SITES))}
-        columns.update({
-            "Study area": st.column_config.TextColumn(width=160),
-            "Labeled test locations": st.column_config.NumberColumn("Test locations", format="localized", width=108),
-        })
-        if metric == "accuracy":
-            columns["Published result"] = st.column_config.TextColumn(width=184)
     st.dataframe(
         table, width="stretch", height="auto" if four_sites else 496, hide_index=True,
         key="scorecard_sites" if four_sites else "all_scorecard_sites", column_config=columns, **selection,
     )
-    if four_sites and metric == "accuracy":
-        st.caption("Published results use the papers’ own samples or validation protocols.")
+    if metric == "accuracy":
+        st.caption("🟢 lists models above the reported accuracy figure. Yeoju uses Random Forest balanced accuracy. "
+                   "Samples or validation protocols may differ.")
     section = "a-vs-e-vs-published-benchmarks" if four_sites else "all-site-scorecard"
     st.markdown(f"[See the test setups and score sources]({REPOSITORY}#{section})")
 
