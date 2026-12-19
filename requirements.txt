@@ -1,4 +1,4 @@
-# Dashboard dependencies for the root Streamlit entry point
+# Dashboard dependencies for the root entry point, including the tested Streamlit version
 -r requirements_streamlit.txt
 
 # Core scientific Python
