@@ -27,7 +27,7 @@ from dashboard.prepare_scorecard_cutoffs import best_cutoff
 from dashboard.site_errors import load_test_errors
 from dashboard.sites import (
     ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, SCORECARD_METRICS,
-    SCORECARD_MODELS, load_preview, scorecard_scores,
+    SCORECARD_MODELS, load_preview, make_map, scorecard_scores,
 )
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
@@ -216,7 +216,8 @@ class DashboardTest(unittest.TestCase):
             self.assert_page_loads(app)
             self.assertTrue(any("Drag the divider" in item.value for item in app.caption))
             preview = load_preview(site)
-            payload = swipe_payload(preview)
+            cutoffs = {model: MODEL_MANIFEST["models"][model]["cutoff"] for model in ("A", "E")}
+            payload = swipe_payload(preview, cutoffs)
             self.assertEqual(payload["lon"], preview["lon"].tolist())
             self.assertEqual(payload["lat"], preview["lat"].tolist())
             self.assertTrue(np.all(np.diff(payload["lon"]) > 0))
@@ -226,19 +227,48 @@ class DashboardTest(unittest.TestCase):
                 np.testing.assert_array_equal(scores.reshape(preview[model].shape), preview[model])
                 self.assertEqual(payload["cutoffs"][model], MODEL_MANIFEST["models"][model]["cutoff"])
 
-    def test_test_error_points_match_the_locked_benchmarks(self):
-        reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
-        for site in SITES:
-            with self.subTest(site=site):
-                points = load_test_errors(site)
-                truth = points["flood"]
-                self.assertTrue(((truth != points["A"]) | (truth != points["E"])).all())
-                self.assertTrue(np.isfinite(points["lon"]).all() and np.isfinite(points["lat"]).all())
-                for model in ("A", "E"):
-                    missed = int((truth & ~points[model]).sum())
-                    alarms = int((~truth & points[model]).sum())
-                    expected = reference.loc[(site, model)]
-                    self.assertEqual((missed, alarms), (expected.missed_flood, expected.false_alarms))
+    def test_study_area_best_cutoffs_drive_the_shared_view_and_map(self):
+        best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(cutoff="test_best", map="A/E swipe")
+        with patch("dashboard.comparison_share.copy_button") as copy, patch("dashboard.swipe_map.swipe_component") as swipe:
+            app.run()
+            for site in SITES:
+                with self.subTest(site=site):
+                    app.selectbox(key="study_area").select(site).run()
+                    self.assert_page_loads(app)
+                    models = best.loc[site].loc[["A", "E"]]
+                    cutoffs = models.cutoff.to_dict()
+                    self.assertEqual([card.value for card in app.metric[:2]],
+                                     [f"{accuracy:.2%}" for accuracy in models.accuracy])
+                    self.assertEqual(app.dataframe[0].value["Score cutoff"].tolist(), list(cutoffs.values()))
+                    self.assertEqual(swipe.call_args.kwargs["data"]["cutoffs"], cutoffs)
+                    self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                                     {"site": [site], "map": ["A/E swipe"], "cutoff": ["test_best"]})
+                    preview = load_preview(site)
+                    expected = (preview["A"] > cutoffs["A"]).astype(float) + 2 * (preview["E"] > cutoffs["E"])
+                    expected[~np.isfinite(preview["A"]) | ~np.isfinite(preview["E"])] = np.nan
+                    np.testing.assert_array_equal(make_map(site, "Cutoff agreement", cutoffs).data[0].z, expected)
+
+            app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+            self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
+            self.assertFalse(any("100,000 Indian training rows" in item.value for item in app.caption))
+
+    def test_test_error_points_match_both_cutoff_benchmarks(self):
+        for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),
+                               ("test_best", BEST_CUTOFF_RESULTS)):
+            reference = pd.read_csv(source).set_index(["site", "model"])
+            for site in SITES:
+                with self.subTest(site=site, policy=policy):
+                    points = load_test_errors(site, policy)
+                    truth = points["flood"]
+                    self.assertTrue(((truth != points["A"]) | (truth != points["E"])).all())
+                    self.assertTrue(np.isfinite(points["lon"]).all() and np.isfinite(points["lat"]).all())
+                    for model in ("A", "E"):
+                        missed = int((truth & ~points[model]).sum())
+                        alarms = int((~truth & points[model]).sum())
+                        expected = reference.loc[(site, model)]
+                        self.assertEqual((missed, alarms), (expected.missed_flood, expected.false_alarms))
 
     def test_test_error_filters_and_point_details(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()

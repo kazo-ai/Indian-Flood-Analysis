@@ -1,7 +1,16 @@
 [theme]
 base = "light"
+font = "sans serif"
+
+[theme.light]
 primaryColor = "#12727A"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F0F5F7"
 textColor = "#182D3D"
-font = "sans serif"
+
+[theme.dark]
+primaryColor = "#147C82"
+backgroundColor = "#111B24"
+secondaryBackgroundColor = "#1B2833"
+textColor = "#E7F0F5"
+linkColor = "#80D1D3"

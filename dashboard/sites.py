@@ -53,7 +53,7 @@ def load_preview(site):
         return {name: archive[name] for name in ("lon", "lat", "A", "E")}
 
 
-def make_map(site, view):
+def make_map(site, view, cutoffs):
     preview = load_preview(site)
     coords = {"x": preview["lon"], "y": preview["lat"]}
     region = EXTERNAL_MAPS["regions"][site]
@@ -76,9 +76,7 @@ def make_map(site, view):
         figure.update_xaxes(matches="x", row=1, col=2)
     else:
         a, e = preview["A"], preview["E"]
-        a_cutoff = models["A"]["cutoff"]
-        e_cutoff = models["E"]["cutoff"]
-        flags = (a > a_cutoff).astype(float) + 2 * (e > e_cutoff)
+        flags = (a > cutoffs["A"]).astype(float) + 2 * (e > cutoffs["E"])
         flags[~np.isfinite(a) | ~np.isfinite(e)] = np.nan
         scale = [(edge, color) for index, color in enumerate(AGREEMENT_COLORS)
                  for edge in (index / 4, (index + 1) / 4)]
@@ -101,7 +99,7 @@ def make_map(site, view):
         yaxis={"scaleanchor": "x", "scaleratio": ratio, "title": "Latitude"},
         margin={"l": 48, "r": 24, "t": 50 if view == "Scores" else 15, "b": 42},
         height=470, dragmode="zoom",
-        plot_bgcolor="#E7EDF2", font={"color": "#334C60"}, uirevision=f"{site}-{view}",
+        plot_bgcolor="#E7EDF2", uirevision=f"{site}-{view}",
     )
     return figure
 
@@ -167,14 +165,18 @@ def published_comparisons(sites, metrics):
     return results
 
 
+def select_cutoff(container):
+    return container.radio("Cutoff policy", tuple(SCORECARD_CUTOFFS), horizontal=True,
+                           format_func=SCORECARD_CUTOFFS.__getitem__, key="scorecard_cutoff")
+
+
 def render_scorecard(released, share, panel):
     four_sites = panel == "scorecard"
     site_names = SITES if four_sites else ALL_SCORECARD_SITES
     metric_control, cutoff_control = st.columns([1, 2])
     metric = metric_control.selectbox("Metric", tuple(SCORECARD_METRICS),
                                       format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric")
-    cutoff_mode = cutoff_control.radio("Cutoff policy", tuple(SCORECARD_CUTOFFS), horizontal=True,
-                                       format_func=SCORECARD_CUTOFFS.__getitem__, key="scorecard_cutoff")
+    cutoff_mode = select_cutoff(cutoff_control)
     use_best = cutoff_mode == "test_best"
     with share:
         params = {"panel": panel, "metric": metric}
@@ -208,11 +210,8 @@ def render_scorecard(released, share, panel):
             "Study area": st.column_config.TextColumn(width=169),
             "Labeled test locations": st.column_config.NumberColumn("Test locations", format="localized", width=93),
         })
-    st.caption("Extra Trees 100k used 100,000 Indian training rows, 15 predictor families, "
-               "and an India-selected cutoff of 0.26.")
     if use_best:
-        st.caption("Each model uses the cutoff that maximized accuracy on that site’s labeled test sample. "
-                   "F1, recall, and error counts use that cutoff. Select Score cutoff to see the thresholds.")
+        st.caption("Cutoffs maximize accuracy on each labeled test sample. Select Score cutoff to see them.")
     selection = {}
     if four_sites:
         st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
@@ -233,7 +232,6 @@ def render_sites():
     for key, default in comparison_defaults().items():
         st.session_state[key] = st.session_state.get(key, default)
     st.title("Flood susceptibility")
-    st.write("Explore four susceptibility maps and compare India-trained Extra Trees runs across external test sites.")
     mode, share = st.columns([3, 1], vertical_alignment="center")
     with mode:
         comparison = st.radio("Comparison view", ("Study area", *SCORECARD_PANELS.values()),
@@ -245,13 +243,15 @@ def render_sites():
             render_scorecard(metrics, share, panel)
             return
 
-    site_control, view_control = st.columns([1, 2.5])
-    with site_control:
-        site = st.selectbox("Study area", list(SITES), format_func=SITES.__getitem__, key="study_area")
-    with view_control:
-        view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
+    site_control, cutoff_control = st.columns([1, 2])
+    site = site_control.selectbox("Study area", list(SITES), format_func=SITES.__getitem__, key="study_area")
+    cutoff_mode = select_cutoff(cutoff_control)
+    use_best = cutoff_mode == "test_best"
+    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
 
     share_params = {"site": site, "map": view}
+    if use_best:
+        share_params["cutoff"] = cutoff_mode
     if view == "Show test errors":
         share_params.update(model=st.session_state.error_model_filter,
                             missed=int(st.session_state.show_missed_floods),
@@ -259,13 +259,21 @@ def render_sites():
     with share:
         copy_view(**share_params)
 
-    rows = metrics.loc[metrics.site.eq(site)].set_index("model").loc[["A", "E"]]
+    locked = metrics.loc[metrics.site.eq(site)].set_index("model").loc[["A", "E"]]
+    rows = locked
+    if use_best:
+        sweep = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")
+        rows = sweep.loc[sweep.site.eq(site)].set_index("model").loc[locked.index]
+    cutoffs = rows.cutoff.to_dict()
     a, e = rows.loc["A"], rows.loc["E"]
 
     st.subheader(SITES[site])
+    basis = "Chosen on this site’s labeled test sample." if use_best else "Chosen on Indian holdouts."
+    st.caption(f"Model A cutoff **{a.cutoff:g}** · Model E cutoff **{e.cutoff:g}** · {basis}")
     cards = st.columns(4)
-    cards[0].metric("Model A accuracy", f"{a.accuracy:.2%}", border=True)
-    cards[1].metric("Model E accuracy", f"{e.accuracy:.2%}", border=True)
+    for column, (model, row) in zip(cards, rows.iterrows()):
+        change = f"{100 * (row.accuracy - locked.loc[model, 'accuracy']):+.2f} pp vs locked" if use_best else None
+        column.metric(f"Model {model} accuracy", f"{row.accuracy:.2%}", delta=change, border=True)
     cards[2].metric("Labeled test locations", f"{int(a.n):,}", border=True)
     cells = EXTERNAL_MAPS["regions"][site]["models"]["A"]["valid_pixels"]
     cards[3].metric("Mapped cells per model", f"{cells:,}", border=True)
@@ -275,24 +283,23 @@ def render_sites():
         column.link_button(f"Download Model {name} GeoTIFF", raster_download(site, name), width="stretch")
 
     if view == "Published figure":
+        if use_best:
+            st.caption("The published figure uses the India-locked cutoffs.")
         st.image(FIGURES / f"ae_external_{site}.png", width="stretch")
     elif view == "A/E swipe":
         st.caption("Drag the divider to reveal each model. Click a cell to see both scores and flood flags. "
                    "The map uses sampled previews. Gray cells are masked.")
-        render_swipe_map(site, load_preview(site))
+        render_swipe_map(site, load_preview(site), cutoffs)
     elif view == "Show test errors":
-        render_test_errors(site)
+        render_test_errors(site, cutoff_mode)
     else:
-        st.plotly_chart(make_map(site, view), width="stretch", key="external_map",
+        st.plotly_chart(make_map(site, view, cutoffs), width="stretch", key="external_map",
                         config={"displaylogo": False})
         st.caption("Hover for scores and drag to zoom. The browser view samples the score raster. Gray areas are masked.")
-    if view == "Cutoff agreement":
-        cutoffs = MODEL_MANIFEST["models"]
-        st.caption(f"A flags cells with scores above {cutoffs['A']['cutoff']:.2f}. "
-                   f"E flags cells with scores above {cutoffs['E']['cutoff']:.2f}.")
 
-    st.subheader("Benchmark metrics")
+    st.subheader("Test metrics")
     table = pd.DataFrame({
+        "Score cutoff": rows.cutoff,
         "Accuracy": rows.accuracy,
         "ROC-AUC": rows.roc_auc,
         "Flood F1": rows.f1,
@@ -300,16 +307,15 @@ def render_sites():
         "Floods caught": [f"{int(row.caught_flood):,} / {int(row.actual_flood):,}" for row in rows.itertuples()],
         "Missed floods": rows.missed_flood.astype(int),
         "False alarms": [f"{int(row.false_alarms):,} / {int(row.actual_dry):,}" for row in rows.itertuples()],
-        "Locked cutoff": rows.cutoff,
     }).rename(index={"A": "Model A", "E": "Model E"})
     st.dataframe(
         table, width="stretch",
         column_config={
+            "Score cutoff": st.column_config.NumberColumn(format="%.5f" if use_best else "%.2f"),
             "Accuracy": st.column_config.NumberColumn(format="percent"),
             "ROC-AUC": st.column_config.NumberColumn(format="%.3f"),
             "Flood F1": st.column_config.NumberColumn(format="%.3f"),
             "Flood recall": st.column_config.NumberColumn(format="percent"),
-            "Locked cutoff": st.column_config.NumberColumn(format="%.2f"),
         },
     )
     st.caption(

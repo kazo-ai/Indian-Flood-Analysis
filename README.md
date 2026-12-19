@@ -536,6 +536,8 @@ Feature importance refers to M21, the 21-predictor Extra Trees model.
 
 [Open the dashboard in your browser](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/)
 
+Choose **Dark**, **Light**, or **System** from the top-right app menu.
+
 To run it locally, install the dashboard dependencies and run Streamlit from the project root.
 
 ```bash
@@ -547,18 +549,19 @@ python -m streamlit run app.py
   score maps, cutoff agreement, evaluation metrics, and full-resolution
   GeoTIFF links. **Four-site scorecard** compares A, E, and Extra Trees 100k
   alongside the published accuracy figures. **All-site
-  scorecard** shows the saved results for all 13 sites. Both offer a cutoff
-  policy control for the India-locked scores and the best accuracy on each
-  labeled test sample. In the four-site view, click a row to open its map,
+  scorecard** shows the saved results for all 13 sites. The cutoff policy
+  carries across both scorecards and **Study area**. Select **Best on test
+  sample** to see the site-selected thresholds, associated accuracy changes,
+  agreement map, and test errors. In the four-site view, click a row to open its map,
   then select **Four-site scorecard** to return to the same settings.
-  **Copy this view** restores the scorecard metric and cutoff policy or
+  **Copy this view** restores the cutoff policy with the scorecard metric or
   the selected site, map, and test-error filters.
   In **A/E swipe**, drag the divider and click a cell to see
-  both susceptibility scores and whether each exceeds its locked cutoff.
+  both susceptibility scores and whether each exceeds the selected cutoff.
   The interactive score maps use sampled previews from the validated rasters.
   In **Show test errors**, toggle missed floods and false alarms and filter
   to points where only A, only E, or both were wrong. Click a point to see
-  its reference label and both predictions at their locked cutoffs. Use
+  its reference label and both predictions at the selected cutoffs. Use
   **Download CSV** to export the matching points with latitude, longitude,
   reference labels, and both predictions.
 - **Model selection** ranks all 26 models from each saved evaluation run.

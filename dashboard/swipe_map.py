@@ -8,9 +8,6 @@ import numpy as np
 from plotly.colors import sample_colorscale
 from streamlit.components.v2 import component
 
-from dashboard.data_sources import MODEL_MANIFEST
-
-
 ASSETS = Path(__file__).with_name("swipe")
 PALETTE = np.rint(255 * np.array(sample_colorscale("YlOrRd", 256, colortype="tuple"))).astype(int).tolist()
 swipe_component = component(
@@ -21,7 +18,7 @@ swipe_component = component(
 )
 
 
-def swipe_payload(preview):
+def swipe_payload(preview, cutoffs):
     lon, lat = preview["lon"], preview["lat"]
     return {
         "lon": lon.tolist(),
@@ -31,10 +28,10 @@ def swipe_payload(preview):
             model: b64encode(np.ascontiguousarray(preview[model], dtype="<f8").tobytes()).decode("ascii")
             for model in ("A", "E")
         },
-        "cutoffs": {model: MODEL_MANIFEST["models"][model]["cutoff"] for model in ("A", "E")},
+        "cutoffs": cutoffs,
         "palette": PALETTE,
     }
 
 
-def render_swipe_map(site, preview):
-    swipe_component(data=swipe_payload(preview), key=f"ae_swipe_{site}")
+def render_swipe_map(site, preview, cutoffs):
+    swipe_component(data=swipe_payload(preview, cutoffs), key=f"ae_swipe_{site}")

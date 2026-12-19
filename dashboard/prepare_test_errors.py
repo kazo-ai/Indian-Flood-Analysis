@@ -22,6 +22,8 @@ def build_test_errors(work, benchmark_dir):
 
     manifest = json.loads((TRANSFER / "models.json").read_text())
     reference = pd.read_csv(TRANSFER / manifest["reference_metrics"]).set_index(["site", "model"])
+    sweep = pd.read_csv(TRANSFER / "outputs/external_best_accuracy_cutoffs.csv",
+                        float_precision="round_trip").set_index(["site", "model"])
     archive = work / "india_ae_blend"
     lock = json.loads((archive / "india_blend_lock.json").read_text())
     for model, settings in manifest["models"].items():
@@ -64,11 +66,19 @@ def build_test_errors(work, benchmark_dir):
             np.testing.assert_allclose(roc_auc_score(truth, score), expected.roc_auc, rtol=0, atol=1e-12)
             calls[model] = call
 
-        errors = (truth != calls["A"]) | (truth != calls["E"])
+            best = sweep.loc[(site, model)]
+            best_call = score.to_numpy() > best.cutoff
+            np.testing.assert_array_equal(
+                [(truth & ~best_call).sum(), (~truth & best_call).sum()],
+                [best.missed_flood, best.false_alarms],
+            )
+            calls[f"{model}_test_best"] = best_call
+
+        errors = np.logical_or.reduce([truth != call for call in calls.values()])
         data = {"lon": coords.lon.to_numpy(), "lat": coords.lat.to_numpy(),
                 "flood": truth, **calls}
         np.savez_compressed(DATA / f"test_errors_{site}.npz", **{key: values[errors] for key, values in data.items()})
-        print(f"{site}: {int((errors & truth).sum()):,} missed floods, {int((errors & ~truth).sum()):,} false alarms")
+        print(f"{site}: {int(errors.sum()):,} locations with an error under either cutoff policy")
 
 
 if __name__ == "__main__":

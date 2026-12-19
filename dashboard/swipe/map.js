@@ -76,7 +76,7 @@ export default function({ parentElement, data }) {
     for (const { scores, output, cutoff } of layers) {
       const score = scores.getFloat64((row * width + col) * 8, true);
       output.textContent = Number.isFinite(score)
-        ? `${score.toFixed(4)} · ${score > cutoff ? "Flagged" : "Unflagged"} (cutoff ${cutoff.toFixed(2)})`
+        ? `${score.toFixed(5)} · ${score > cutoff ? "Flagged" : "Unflagged"} (cutoff ${cutoff})`
         : "Masked";
     }
   }
