@@ -14,6 +14,7 @@ models, A and E, each use **150,000 India-only training rows**.
 [India maps](#150k-a-and-e-susceptibility-maps) ·
 [External maps](#a-and-e-susceptibility-maps-outside-india) ·
 [GeoTIFF downloads](#download-the-external-geotiffs) ·
+[All-site scorecard](#all-site-scorecard) ·
 [Ten-study predictor comparison](#predictor-overlap-across-ten-external-studies) ·
 [Study figures](#study-figures-and-diagnostics) ·
 [Interactive dashboard](#interactive-dashboard) ·
@@ -197,14 +198,14 @@ The A and E scores use the same test points within each site. Both models
 were trained only on Indian flood data. The external labels were used to
 evaluate the predictions.
 
-| Test site | Model A · 150k | Model E · 150k | Published benchmark |
-| --- | ---: | ---: | --- |
-| Nam Ngum, Laos | 84.28% | **85.31%** | 95.70% · Random Forest, [Mangkhaseum et al.](https://doi.org/10.1080/19475705.2024.2357650) |
-| Yeoju, South Korea | **84.01%** | 82.45% | 84.93% · Random Forest mean balanced accuracy, [Han et al. reproducibility archive](https://data.kigam.re.kr/data/PA-132) |
-| Lower Severn, England | **86.17%** | 84.58% | 80.00% · XGBoost, [Dawson et al., Table 2](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
-| São Paulo, Brazil | **78.14%** | 77.05% | 72.48% · Random Forest, [Alcântara et al.](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
+| Test site | Model A · 150k | Model E · 150k | Extra Trees 100k | Published benchmark |
+| --- | ---: | ---: | ---: | --- |
+| Nam Ngum, Laos | 84.28% | **85.31%** | 82.22% | 95.70% · Random Forest, [Mangkhaseum et al.](https://doi.org/10.1080/19475705.2024.2357650) |
+| Yeoju, South Korea | 84.01% | 82.45% | **85.74%** | 84.93% · Random Forest mean balanced accuracy, [Han et al. reproducibility archive](https://data.kigam.re.kr/data/PA-132) |
+| Lower Severn, England | **86.17%** | 84.58% | — | 80.00% · XGBoost, [Dawson et al., Table 2](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
+| São Paulo, Brazil | **78.14%** | 77.05% | — | 72.48% · Random Forest, [Alcântara et al.](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
 
-**A averaged 83.15% across the four sites.** Both India-trained models scored
+**A averaged 83.15% across the four sites.** A and E scored
 above the published figures for England and São Paulo on our samples. A was
 6.17 percentage points above the England figure and 5.66 points above the São
 Paulo figure. The England paper evaluated a country-scale dataset, while our
@@ -213,6 +214,35 @@ and local controls. The papers use different samples or validation designs.
 We revisited the external sites in multiple experiments, so the results are
 exploratory cross-region benchmarks.
 [Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
+
+## All-site scorecard
+
+**Extra Trees 100k** is the archived model trained on 100,000 Indian rows
+with 15 predictor families and an India-selected cutoff of 0.26. It has
+saved results for Laos, Yeoju, Yangon, and Sylhet. A and E have saved results
+for 13 sites, including the exploratory Oman and Somalia tests and the later
+Bonn test. A dash marks a site without a saved Extra Trees 100k result.
+
+| Test site | Model A · 150k | Model E · 150k | Extra Trees 100k |
+| --- | ---: | ---: | ---: |
+| Nam Ngum, Laos | 84.28% | 85.31% | 82.22% |
+| Yeoju, South Korea | 84.01% | 82.45% | 85.74% |
+| Lower Severn, England | 86.17% | 84.58% | — |
+| São Paulo, Brazil | 78.14% | 77.05% | — |
+| Yangon, Myanmar | 65.20% | 64.80% | 64.80% |
+| Sylhet, Bangladesh | 64.60% | 68.05% | 64.65% |
+| Forlì, Italy | 65.00% | 65.75% | — |
+| Semarang–Demak, Indonesia | 63.00% | 65.33% | — |
+| Busan, South Korea | 67.00% | 58.58% | — |
+| Yom River, Thailand | 56.58% | 55.08% | — |
+| Al Mudhaibi, Oman | 51.22% | 51.22% | — |
+| Shebelle, Somalia | 52.08% | 53.25% | — |
+| Bonn, Germany | 83.92% | 83.33% | — |
+
+[Interactive scorecard](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?panel=all-sites) ·
+[12-site A/E scores](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv) ·
+[Extra Trees 100k scores](research/flood-transfer/work/india_events_100k/results/external_scores.csv) ·
+[Bonn scores](research/flood-transfer/outputs/bonn_2021/results.csv)
 
 ## 150k A and E susceptibility maps
 
@@ -484,8 +514,10 @@ python -m streamlit run app.py
 
 - **Compare sites** opens one of the four external benchmarks with A and E
   score maps, cutoff agreement, evaluation metrics, and full-resolution
-  GeoTIFF links. **Four-site scorecard** compares A and E across all four
-  sites for the chosen metric. Click a row to open its map, then select
+  GeoTIFF links. **Four-site scorecard** compares A, E, and Extra Trees 100k
+  where archived, alongside the published accuracy figures. **All-site
+  scorecard** shows the saved results for all 13 sites. In the four-site
+  view, click a row to open its map, then select
   **Four-site scorecard** to return to the same metric. **Copy this view**
   shares a link that restores the scorecard metric or the selected site,
   map, and test-error filters.

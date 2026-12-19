@@ -1,4 +1,4 @@
-"""Compare the frozen India-trained models across the four external sites."""
+"""Compare susceptibility maps and archived scores for India-trained models."""
 
 import numpy as np
 import pandas as pd
@@ -26,6 +26,21 @@ SCORECARD_METRICS = {
     "missed_flood": ("Missed floods", "localized"),
     "false_alarms": ("False alarms", "localized"),
 }
+SCORECARD_PANELS = {"scorecard": "Four-site scorecard", "all-sites": "All-site scorecard"}
+SCORECARD_MODELS = {"A": "Model A", "E": "Model E", "100k": "Extra Trees 100k"}
+ALL_SCORECARD_SITES = SITES | {
+    "yangon": "Yangon, Myanmar",
+    "sylhet": "Sylhet, Bangladesh",
+    "italy": "Forlì, Italy",
+    "demak": "Semarang–Demak, Indonesia",
+    "busan": "Busan, South Korea",
+    "yom": "Yom River, Thailand",
+    "oman": "Al Mudhaibi, Oman",
+    "shebelle": "Shebelle, Somalia",
+    "bonn": "Bonn, Germany",
+}
+ARCHIVE_100K = TRANSFER / "work/india_events_100k/results/external_scores.csv"
+BONN_RESULTS = TRANSFER / "outputs/bonn_2021/results.csv"
 PUBLISHED_RESULTS = {
     "laos": "95.70% accuracy",
     "yeoju": "84.93% balanced accuracy",
@@ -101,7 +116,7 @@ def comparison_defaults():
         return value if value in options else next(iter(options))
 
     return {
-        "comparison_view": "Four-site scorecard" if query.get("panel") == "scorecard" else "Study area",
+        "comparison_view": SCORECARD_PANELS.get(query.get("panel"), "Study area"),
         "scorecard_metric": choice("metric", SCORECARD_METRICS),
         "study_area": choice("site", SITES),
         "map_view": choice("map", MAP_VIEWS),
@@ -118,38 +133,63 @@ def open_scorecard_site(sites):
         st.session_state.comparison_view = "Study area"
 
 
-def render_scorecard(metrics, share):
+def scorecard_scores(released):
+    old = read_csv(ARCHIVE_100K)
+    old = old.loc[old.model_key.eq("more") & old.cutoff_policy.eq("india_locked")]
+    old = old.rename(columns={"region": "site"}).assign(model="100k")
+    bonn = read_csv(BONN_RESULTS).rename(columns={"flood_f1": "f1"})
+    bonn = bonn.assign(site="bonn", recall=bonn.caught_flood / bonn.actual_flood)
+    fields = ["site", "model", "n", *SCORECARD_METRICS]
+    return pd.concat([frame[fields] for frame in (released, old, bonn)], ignore_index=True)
+
+
+def render_scorecard(released, share, panel):
+    four_sites = panel == "scorecard"
+    site_names = SITES if four_sites else ALL_SCORECARD_SITES
     metric = st.selectbox("Metric", tuple(SCORECARD_METRICS),
                           format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric", width=240)
     with share:
-        copy_view(panel="scorecard", metric=metric)
+        copy_view(panel=panel, metric=metric)
 
-    table = metrics.pivot(index="site", columns="model", values=metric).loc[list(SITES), ["A", "E"]]
-    table = table.rename(columns={"A": "Model A", "E": "Model E"})
+    metrics = scorecard_scores(released)
+    table = metrics.pivot(index="site", columns="model", values=metric).loc[list(site_names), list(SCORECARD_MODELS)]
+    table = table.rename(columns=SCORECARD_MODELS)
     table["Labeled test locations"] = metrics.loc[metrics.model.eq("A")].set_index("site").n.astype(int)
-    if metric == "accuracy":
+    if four_sites and metric == "accuracy":
         table["Published result"] = table.index.map(PUBLISHED_RESULTS)
-    sites = table.index.tolist()
-    table.index = table.index.map(SITES)
+    table.index = table.index.map(site_names)
     table = table.rename_axis("Study area").reset_index()
 
     _, number_format = SCORECARD_METRICS[metric]
+    score_width = 112 if four_sites else None
     if number_format == "localized":
-        model_column = st.column_config.NumberColumn(format=number_format)
+        model_column = st.column_config.NumberColumn(format=number_format, width=score_width)
     else:
-        model_column = st.column_config.ProgressColumn(format=number_format, min_value=0, max_value=1)
-    st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
+        model_column = st.column_config.ProgressColumn(format=number_format, min_value=0, max_value=1, width=score_width)
+    columns = {
+        **dict.fromkeys(SCORECARD_MODELS.values(), model_column),
+        "Labeled test locations": st.column_config.NumberColumn(format="localized"),
+    }
+    st.caption("Extra Trees 100k used 100,000 Indian training rows, 15 predictor families, and an India-selected cutoff of 0.26. "
+               "Blank cells have no archived result for that run.")
+    selection = {}
+    if four_sites:
+        st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
+        selection = {"selection_mode": "single-cell", "on_select": lambda: open_scorecard_site(list(SITES))}
+        columns.update({
+            "Study area": st.column_config.TextColumn(width=160),
+            "Labeled test locations": st.column_config.NumberColumn("Test locations", format="localized", width=108),
+        })
+        if metric == "accuracy":
+            columns["Published result"] = st.column_config.TextColumn(width=184)
     st.dataframe(
-        table, width="stretch", hide_index=True, key="scorecard_sites",
-        selection_mode="single-cell", on_select=lambda: open_scorecard_site(sites),
-        column_config={
-            "Model A": model_column, "Model E": model_column,
-            "Labeled test locations": st.column_config.NumberColumn(format="localized"),
-        },
+        table, width="stretch", height="auto" if four_sites else 496, hide_index=True,
+        key="scorecard_sites" if four_sites else "all_scorecard_sites", column_config=columns, **selection,
     )
-    if metric == "accuracy":
+    if four_sites and metric == "accuracy":
         st.caption("Published results use the papers’ own samples or validation protocols.")
-    st.markdown(f"[See the test setups and published sources]({REPOSITORY}#a-vs-e-vs-published-benchmarks)")
+    section = "a-vs-e-vs-published-benchmarks" if four_sites else "all-site-scorecard"
+    st.markdown(f"[See the test setups and score sources]({REPOSITORY}#{section})")
 
 
 def render_sites():
@@ -157,16 +197,17 @@ def render_sites():
     for key, default in comparison_defaults().items():
         st.session_state[key] = st.session_state.get(key, default)
     st.title("Flood susceptibility")
-    st.write("Compare the two Extra Trees models trained on 150,000 Indian samples across four external study areas.")
+    st.write("Explore four susceptibility maps and compare India-trained Extra Trees runs across external test sites.")
     mode, share = st.columns([3, 1], vertical_alignment="center")
     with mode:
-        comparison = st.radio("Comparison view", ("Study area", "Four-site scorecard"),
+        comparison = st.radio("Comparison view", ("Study area", *SCORECARD_PANELS.values()),
                               horizontal=True, label_visibility="collapsed", key="comparison_view")
     metrics = read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"])
-    metrics = metrics.loc[metrics.site.isin(SITES) & metrics.model.isin(("A", "E"))]
-    if comparison == "Four-site scorecard":
-        render_scorecard(metrics, share)
-        return
+    metrics = metrics.loc[metrics.model.isin(("A", "E"))]
+    for panel, label in SCORECARD_PANELS.items():
+        if comparison == label:
+            render_scorecard(metrics, share, panel)
+            return
 
     site_control, view_control = st.columns([1, 2.5])
     with site_control:

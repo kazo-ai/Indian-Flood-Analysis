@@ -24,7 +24,7 @@ from dashboard.model_index import MODELS
 from dashboard.predictor_audit import RELEASED_INPUTS, STUDIES, STUDY_INPUTS, study_counts
 from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
 from dashboard.site_errors import load_test_errors
-from dashboard.sites import SCORECARD_METRICS, load_preview
+from dashboard.sites import ALL_SCORECARD_SITES, ARCHIVE_100K, BONN_RESULTS, SCORECARD_METRICS, load_preview
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
 
@@ -57,6 +57,8 @@ class DashboardTest(unittest.TestCase):
         app.query_params["panel"] = "scorecard"
         app.run()
         reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
+        archive = pd.read_csv(ARCHIVE_100K).query('model_key == "more" and cutoff_policy == "india_locked"')
+        archive = archive.set_index("region")
         for metric in SCORECARD_METRICS:
             with self.subTest(metric=metric), patch("dashboard.comparison_share.copy_button") as copy:
                 app.selectbox(key="scorecard_metric").select(metric).run()
@@ -67,12 +69,38 @@ class DashboardTest(unittest.TestCase):
                     for model in ("A", "E"):
                         self.assertEqual(table.loc[label, f"Model {model}"], reference.loc[(site, model), metric])
                     self.assertEqual(table.loc[label, "Labeled test locations"], reference.loc[(site, "A"), "n"])
+                    if site in archive.index:
+                        self.assertEqual(table.loc[label, "Extra Trees 100k"], archive.loc[site, metric])
+                    else:
+                        self.assertTrue(pd.isna(table.loc[label, "Extra Trees 100k"]))
                 if metric == "accuracy":
                     self.assertEqual(table.loc[SITES["yeoju"], "Published result"], "84.93% balanced accuracy")
                 else:
                     self.assertNotIn("Published result", table)
                 query = parse_qs(copy.call_args.kwargs["data"]["query"])
                 self.assertEqual(query, {"panel": ["scorecard"], "metric": [metric]})
+
+    def test_all_site_scorecard_includes_archived_sites_and_shares_the_metric(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(panel="all-sites", metric="recall")
+        with patch("dashboard.comparison_share.copy_button") as copy:
+            app.run()
+            self.assert_page_loads(app)
+            self.assertEqual(app.radio(key="comparison_view").value, "All-site scorecard")
+            table = app.dataframe[0].value.set_index("Study area")
+            self.assertEqual(table.index.tolist(), list(ALL_SCORECARD_SITES.values()))
+            self.assertEqual(len(table), 13)
+            self.assertCountEqual(
+                table["Extra Trees 100k"].dropna().index,
+                [ALL_SCORECARD_SITES[site] for site in ("laos", "yeoju", "yangon", "sylhet")],
+            )
+            bonn = pd.read_csv(BONN_RESULTS).set_index("model")
+            for model, row in bonn.iterrows():
+                self.assertEqual(table.loc["Bonn, Germany", f"Model {model}"], row.caught_flood / row.actual_flood)
+            self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                             {"panel": ["all-sites"], "metric": ["recall"]})
+            app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+            self.assertEqual(app.selectbox(key="scorecard_metric").value, "recall")
 
     def test_scorecard_rows_open_each_map_and_keep_the_metric(self):
         app = AppTest.from_file(str(ROOT / "app.py"))
