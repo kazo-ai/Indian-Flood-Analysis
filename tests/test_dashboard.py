@@ -20,6 +20,8 @@ from dashboard.methods import (
     ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
     cutoff_curve, held_out_event_scores, leaderboard,
 )
+from dashboard.model_index import MODELS
+from dashboard.predictor_audit import RELEASED_INPUTS, STUDIES, STUDY_INPUTS, study_counts
 from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
 from dashboard.site_errors import load_test_errors
 from dashboard.sites import SCORECARD_METRICS, load_preview
@@ -299,6 +301,15 @@ class DashboardTest(unittest.TestCase):
             expected = source.loc[source.model.eq(trace["name"]) & source.threshold_policy.eq("fixed_0.50")]
             np.testing.assert_array_equal(trace["x"], expected.sort_values("event").accuracy.tolist())
 
+    def test_model_index_matches_the_original_rankings(self):
+        ranking = leaderboard("Original · Held-out events")
+        self.assertCountEqual([label for _, label, _, _ in MODELS], ranking.model)
+        app = AppTest.from_string("from dashboard.methods import render_models\nrender_models()").run()
+        self.assert_page_loads(app)
+        index = app.expander[0].dataframe[0].value.set_index("ID")
+        self.assertEqual(index.loc["M21", "Model"], "Extra Trees")
+        self.assertIn("H2 Soft-Voting", index.loc["M07", "Original ranking label"])
+
     def test_cutoff_controls_preserve_the_model_specific_locks(self):
         app = AppTest.from_string("from dashboard.methods import render_cutoffs\nrender_cutoffs()").run()
         app.radio(key="cutoff_protocol").set_value(ORIGINAL_HOLDOUTS).run()
@@ -395,6 +406,22 @@ class DashboardTest(unittest.TestCase):
         app.multiselect(key=f"predictor_families_{stage}").set_value(["relative_extreme_rain"]).run()
         self.assert_page_loads(app)
         self.assertEqual(app.dataframe[-1].value["Variant"].tolist(), ["F · Add rainfall extreme"])
+
+    def test_external_predictor_audit_matches_the_readme_and_study_picker(self):
+        self.assertEqual(len(STUDIES), 10)
+        self.assertEqual(len(STUDY_INPUTS), 45)
+        self.assertEqual(len(STUDY_INPUTS & RELEASED_INPUTS), 16)
+        readme = (ROOT / "README.md").read_text()
+        for study in STUDIES:
+            counts = " | ".join(str(value) for value in study_counts(study).values())
+            self.assertIn(f'| [{study["site"]}]({study["source"]}) | {counts} |', readme)
+        app = AppTest.from_string("from dashboard.predictors import render_predictors\nrender_predictors()").run()
+        picker = app.selectbox(key="reference_predictors")
+        self.assertCountEqual(picker.options, [study["site"] for study in STUDIES])
+        picker.select(STUDIES[-1]).run()
+        self.assert_page_loads(app)
+        detail = app.expander[1].dataframe[1].value
+        self.assertEqual(detail["Study predictor"].tolist(), list(STUDIES[-1]["inputs"].values()))
 
     def test_gallery_covers_the_published_figure_files(self):
         files = {

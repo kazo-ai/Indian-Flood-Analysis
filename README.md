@@ -14,6 +14,7 @@ models, A and E, each use **150,000 India-only training rows**.
 [India maps](#150k-a-and-e-susceptibility-maps) ·
 [External maps](#a-and-e-susceptibility-maps-outside-india) ·
 [GeoTIFF downloads](#download-the-external-geotiffs) ·
+[Ten-study predictor comparison](#predictor-overlap-across-ten-external-studies) ·
 [Study figures](#study-figures-and-diagnostics) ·
 [Interactive dashboard](#interactive-dashboard) ·
 [Original M21 maps](#8-susceptibility-maps)
@@ -344,6 +345,37 @@ python research/flood-transfer/map_ae.py \
 
 </details>
 
+## Predictor overlap across ten external studies
+
+The ten retained comparison studies used **45 distinct predictor concepts**
+under this audit’s grouping. The released models use **22 concepts** between
+them, **16** of which also appear in the studies. That leaves **29
+study concepts outside both models** and **51 distinct concepts** across
+the studies and the two releases together.
+
+| Site and source | Study inputs | In A | In E | In either | Outside both |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Nam Ngum, Laos](https://doi.org/10.1080/19475705.2024.2357650) | 11 | 10 | 7 | 10 | 1 |
+| [Yeoju, South Korea](https://doi.org/10.1080/19475705.2026.2764487) | 12 | 3 | 3 | 3 | 9 |
+| [Lower Severn, England](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88) | 9 | 3 | 3 | 4 | 5 |
+| [São Paulo, Brazil](https://link.springer.com/article/10.1007/s44288-025-00362-9/tables/1) | 15 | 6 | 8 | 8 | 7 |
+| [Yangon, Myanmar](https://doi.org/10.1016/j.susgeo.2026.100025) | 5 | 4 | 4 | 4 | 1 |
+| [Sylhet, Bangladesh](https://doi.org/10.5281/zenodo.23334392) | 11 | 9 | 8 | 10 | 1 |
+| [Forlì, Italy](https://doi.org/10.5194/isprs-archives-L-M-1-2026-477-2026) | 5 | 3 | 3 | 3 | 2 |
+| [Semarang–Demak, Indonesia](https://doi.org/10.15294/smds.v1i1.62500) | 15 | 8 | 8 | 9 | 6 |
+| [Busan, South Korea](https://doi.org/10.3390/w18212715) | 11 | 8 | 6 | 8 | 3 |
+| [Yom River, Thailand](https://doi.org/10.1080/10106049.2025.2461531) | 13 | 10 | 8 | 11 | 2 |
+
+“In either” counts a concept once if it appears in A, E, or both.
+Matching concepts can use different source layers, formulas, or spatial
+scales. One-hot land cover and aspect encodings each count as one family.
+Rainfall averages, historical rainfall extremes, and each event or
+antecedent accumulation window are counted separately. The inventory
+covers the ten sites kept after the Oman and Somalia screen and compares
+published inputs with the two released models.
+[Input names and source notes](dashboard/data/external_predictor_audit.json) ·
+[Explore the comparison](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/predictors-and-cutoffs)
+
 ## Study figures and diagnostics
 
 ### Training data coverage
@@ -382,6 +414,39 @@ sample. The trial blend has its own India-selected settings.
 ![São Paulo point classification errors for A, E, and the trial blend](research/flood-transfer/outputs/figures/sao_paulo_model_errors.png)
 
 </details>
+
+### Released-model predictors and cutoffs
+
+The five India validation folds cover **45 event groups**. The importance
+figure measures the average ROC-AUC loss after each predictor family is
+shuffled. The cutoff figure shows the event-weighted trade-off between
+flood recall and false alarms, with the deployed cutoffs marked at
+**0.24 for A** and **0.25 for E**.
+
+![Held-out permutation importance for the released A and E models](research/flood-transfer/outputs/figures/ae_150k_predictor_importance.png)
+
+![Flood F1, recall, and false alarm rate at different cutoffs on 45 Indian event groups](research/flood-transfer/outputs/figures/ae_india_45_event_cutoff_curves.png)
+
+[Predictor trial scores](research/flood-transfer/outputs/figures/india_predictor_trial_scores.png) ·
+[Ten-study overlap figure](research/flood-transfer/outputs/figures/external_predictor_overlap.png) ·
+[Figure generator](research/flood-transfer/plot_predictor_cutoff_figures.py)
+
+### Additional transfer test in Bonn, Germany
+
+We scored the released India-trained models at their locked cutoffs on
+1,200 cells from the 15 July 2021 flood near Bonn. The reference sample
+contains 600 Copernicus-mapped flood cells and 600 nearby radar-stable dry
+cells. These scores characterize the balanced Bonn sample.
+[Copernicus EMSR517](https://mapping.emergency.copernicus.eu/activations/EMSR517/)
+
+| Model | Cutoff | Accuracy | ROC-AUC | Flood F1 | Floods caught | False alarms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 0.24 | 83.92% | 0.9087 | 0.8412 | 511 / 600 | 104 / 600 |
+| E | 0.25 | 83.33% | 0.9003 | 0.8358 | 509 / 600 | 109 / 600 |
+
+[Bonn comparison figure](research/flood-transfer/outputs/figures/ae_bonn_2021_benchmark.png) ·
+[Results CSV](research/flood-transfer/outputs/bonn_2021/results.csv) ·
+[Sampling and extraction record](research/flood-transfer/outputs/bonn_2021/protocol.json)
 
 ### Original four-event diagnostics
 
@@ -433,12 +498,16 @@ python -m streamlit run app.py
   **Download CSV** to export the matching points with latitude, longitude,
   reference labels, and both predictions.
 - **Model selection** ranks all 26 models from each saved evaluation run.
+  Open **Model index** for the configuration codes, ranking labels, and a
+  description of each model. M21 is Extra Trees, and H2 (M07) is the
+  soft-voting hybrid of Random Forest, XGBoost, and a multilayer perceptron.
   Change the protocol, metric, or number of models shown to see how rankings
   change. Pick any two models to compare the selected metric across the four
   held-out Indian floods. The comparison uses the selected event run or the
   original event scores alongside spatial-block rankings.
 - **Predictors** compares A and E with held-out permutation importance and
-  lists their shared and model-specific inputs. The trial explorer filters
+  lists their shared and model-specific inputs. Open the ten-study comparison
+  to inspect the published inputs and see which ones overlap. The trial explorer filters
   saved predictor combinations and shows how accuracy, ROC-AUC and flood F1
   changed on the selected evaluation set.
 - **Cutoffs** compares trial and locked confusion matrices across all 45

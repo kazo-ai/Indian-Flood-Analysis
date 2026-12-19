@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from dashboard.data_sources import DATA, MODEL_COLORS, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER, read_csv
+from dashboard.predictor_audit import A_INPUTS, E_INPUTS, RELEASED_INPUTS, STUDIES, STUDY_INPUTS, study_counts
 
 PREDICTORS = {
     "elevation": ("Elevation", "Height above sea level from the elevation model."),
@@ -95,31 +96,6 @@ SCREEN_INPUTS = {
 }
 SCREEN_INPUTS[11] = SCREEN_INPUTS[7] + ["ndvi", "land_cover", "rainfall", "soil_texture"]
 SCREEN_INPUTS[15] = SCREEN_INPUTS[11] + ["hand", "relative_elevation_300m", "relief_300m", "channel_fraction_1km"]
-REFERENCE_INPUTS = {
-    "Original India study": (
-        ("elevation", "slope", "curvature", "twi", "hand", "distance_to_river", "rainfall", "ndvi", "land_cover"),
-        "Event and antecedent rainfall windows, and separate clay and sand fractions.",
-        f"{REPOSITORY}#4-predictor-variables",
-    ),
-    "Nam Ngum, Laos": (
-        tuple(SCREEN_INPUTS[11]),
-        "The study used its own predictor rasters and labels for the Nam Ngum basin.",
-        "https://doi.org/10.1080/19475705.2024.2357650",
-    ),
-    "Yangon, Myanmar": (
-        ("elevation", "slope", "rainfall", "land_cover", "distance_to_river"),
-        "Table S1 gives rainfall in mm, slope in percent, and river distance in decimal degrees.",
-        "https://doi.org/10.1016/j.susgeo.2026.100025",
-    ),
-    "Sylhet, Bangladesh": (
-        ("elevation", "hand", "slope", "curvature", "twi", "distance_to_river", "drainage_density_2km",
-         "rainfall", "land_cover", "soil_texture"),
-        "Their archive also includes the sediment transport index and uses its own raster definitions.",
-        "https://doi.org/10.5281/zenodo.23334392",
-    ),
-}
-
-
 def families(columns):
     return [column for column in columns if column != "aspect_north"]
 
@@ -273,19 +249,31 @@ def render_inputs():
         ]
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
         st.caption("Aspect is one predictor family encoded as separate east and north components in Model A.")
-    with st.expander("Compare inputs with earlier studies"):
-        study = st.selectbox("Study", list(REFERENCE_INPUTS), key="reference_predictors")
-        columns, detail, source = REFERENCE_INPUTS[study]
-        used = {model: set(settings["columns"]) for model, settings in MODEL_MANIFEST["models"].items()}
+    with st.expander("Compare inputs across 10 external studies"):
+        st.caption(
+            f"The 10 studies use {len(STUDY_INPUTS)} distinct predictor concepts. "
+            f"{len(STUDY_INPUTS & RELEASED_INPUTS)} appear in A or E and "
+            f"{len(STUDY_INPUTS - RELEASED_INPUTS)} appear outside both released models."
+        )
+        st.dataframe(pd.DataFrame([
+            {"Site": study["site"], **study_counts(study)} for study in STUDIES
+        ]), hide_index=True, width="stretch")
+        study = st.selectbox("Inspect a study", STUDIES, format_func=lambda item: item["site"],
+                             key="reference_predictors")
         table = pd.DataFrame([
-            {"Predictor concept": family_name(column),
-             "Model A": "Yes" if column in used["A"] else "—",
-             "Model E": "Yes" if column in used["E"] else "—"}
-            for column in columns
+            {"Study predictor": label,
+             "Model A": family_name(concept) if concept in A_INPUTS else "—",
+             "Model E": family_name(concept) if concept in E_INPUTS else "—"}
+            for concept, label in study["inputs"].items()
         ])
         st.dataframe(table, hide_index=True, width="stretch")
-        st.caption("Matches are by predictor concept. Data sources, dates, units, or formulas can differ. " + detail)
-        st.markdown(f"[Study source]({source})")
+        st.caption("Matches are by predictor concept. Source layers, dates, units, or formulas can differ. "
+                   + study["note"])
+        links = f'[{study["study"]}]({study["source"]}) · {study["evidence"]}'
+        if "archive" in study:
+            links += f' · [Feature archive]({study["archive"]})'
+        st.markdown(links)
+        st.markdown(f"[Original India predictor list]({REPOSITORY}#4-predictor-variables)")
 
 
 def render_predictors():

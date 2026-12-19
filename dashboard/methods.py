@@ -8,6 +8,7 @@ from dashboard.data_sources import (
     DATA, FIGURES, H2, M21, MODEL_COLORS, MODEL_MANIFEST, OUTPUTS, REPOSITORY, TRANSFER,
     read_csv,
 )
+from dashboard.model_index import MODELS
 
 LEADERBOARDS = {
     "Original · Held-out events": "combined_event_leaderboard.csv",
@@ -105,6 +106,18 @@ def render_models():
     )
     st.caption("The 26-model rerun used the 15-family inputs and original four events. "
                "Models A and E are Extra Trees refits on 150,000 rows with 17 and 19 families.")
+    with st.expander("Model index · 26 configurations"):
+        st.write(
+            "The project uses M codes for model configurations and H labels for the original hybrid runs. "
+            "M21 identifies Extra Trees. H2 (M07) identifies the soft-voting hybrid that averages scores "
+            "from Random Forest, XGBoost, and a multilayer perceptron."
+        )
+        st.dataframe(
+            pd.DataFrame(MODELS, columns=["ID", "Original ranking label", "Model", "What it does"]),
+            width="stretch", hide_index=True,
+            column_config={"ID": st.column_config.TextColumn(width="small")},
+        )
+        st.caption("H4 has its own ranking label. A and E are release labels for the two Extra Trees models.")
     protocol_col, metric_col = st.columns([1.5, 1])
     with protocol_col:
         protocol = st.selectbox("Evaluation run", list(LEADERBOARDS), key="model_protocol")

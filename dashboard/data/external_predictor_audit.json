@@ -1,0 +1,200 @@
+[
+  {
+    "site": "Nam Ngum, Laos",
+    "study": "Mangkhaseum et al. (2024)",
+    "source": "https://doi.org/10.1080/19475705.2024.2357650",
+    "evidence": "Table 2, Figure 3 and the archived 11-factor data",
+    "note": "The FAO soil-type class is distinct from A and E’s surface soil texture. The rainfall input is a long-term annual average.",
+    "inputs": {
+      "elevation": "Elevation",
+      "slope": "Slope",
+      "aspect_east": "Aspect",
+      "curvature": "Curvature",
+      "twi": "Topographic wetness index",
+      "spi": "Stream power index",
+      "distance_to_river": "Distance to river",
+      "ndvi": "NDVI",
+      "land_cover": "Land use and land cover",
+      "rainfall": "Mean annual rainfall",
+      "soil_type": "FAO soil type"
+    }
+  },
+  {
+    "site": "Yeoju, South Korea",
+    "study": "Han et al. (2026)",
+    "source": "https://doi.org/10.1080/19475705.2026.2764487",
+    "archive": "https://doi.org/10.22747/paper_data.20261016.72",
+    "evidence": "Twelve columns in the archived feature matrix for the first repeat",
+    "note": "Deep-soil texture is distinct from surface texture. The archived Topography field is counted separately from bare-earth elevation.",
+    "inputs": {
+      "deep_soil_texture": "Deep-soil texture",
+      "fault_distance": "Distance to faults",
+      "forest_density": "Forest density",
+      "land_cover": "Land use",
+      "geology": "Lithology",
+      "ls_factor": "Slope length–steepness factor",
+      "slope": "Slope",
+      "soil_depth": "Soil depth",
+      "soil_drainage": "Soil drainage class",
+      "twi": "Topographic wetness index",
+      "topography_class": "Topography layer",
+      "wind_exposure": "Wind exposure"
+    }
+  },
+  {
+    "site": "Lower Severn, England",
+    "study": "Dawson et al. (2023)",
+    "source": "https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88",
+    "evidence": "Table 1 of the England-wide study",
+    "note": "OpenStreetMap distance to water matches E at the surface-water proximity level. The local and water-relative elevation layers are kept separate from A and E’s 300 m neighborhood elevation and modeled-channel HAND.",
+    "inputs": {
+      "land_cover": "Land cover",
+      "permanent_water_distance_m": "Distance from mapped water",
+      "nearest_grip_road_m": "Distance from roads",
+      "nearest_water_type": "Closest water type",
+      "catchment_relative_elevation": "Local elevation change within catchment",
+      "water_relative_elevation": "Elevation relative to water",
+      "slope": "Surface slope",
+      "peak_rain_climatology": "Maximum precipitation, 2000–2020",
+      "rainfall": "Mean precipitation, 2000–2020"
+    }
+  },
+  {
+    "site": "São Paulo, Brazil",
+    "study": "Alcântara et al. (2025)",
+    "source": "https://link.springer.com/article/10.1007/s44288-025-00362-9/tables/1",
+    "evidence": "All 15 modeled layers in Table 1",
+    "note": "The digital surface model matches the elevation concept. EMBRAPA soil taxonomy and valley depth have separate meanings from soil texture and HAND.",
+    "inputs": {
+      "ndvi": "NDVI",
+      "slope": "Slope in degrees",
+      "distance_to_river": "Distance to rivers",
+      "land_cover": "Land use and land cover",
+      "ndwi": "NDWI",
+      "ndmi": "NDMI",
+      "hillshade": "Hillshade",
+      "nearest_grip_road_m": "Distance to roads",
+      "drainage_density_2km": "Drainage density within 10 cells",
+      "soil_type": "EMBRAPA soil type",
+      "twi": "Topographic wetness index",
+      "geology": "Geology",
+      "curve_number": "Runoff curve number",
+      "elevation": "Digital surface elevation model",
+      "valley_depth": "Valley depth"
+    }
+  },
+  {
+    "site": "Yangon, Myanmar",
+    "study": "Mone et al. (2026)",
+    "source": "https://doi.org/10.1016/j.susgeo.2026.100025",
+    "evidence": "Methods and Supplementary Table S1",
+    "note": "The rainfall predictor represents annual rainfall maxima. Model A uses long-term mean annual rainfall.",
+    "inputs": {
+      "peak_rain_climatology": "Extreme rainfall from annual maxima",
+      "elevation": "Elevation",
+      "slope": "Slope (%)",
+      "distance_to_river": "Distance to river (decimal degrees)",
+      "land_cover": "Land use and land cover"
+    }
+  },
+  {
+    "site": "Sylhet, Bangladesh",
+    "study": "Riad and Hamim (2026)",
+    "source": "https://doi.org/10.5281/zenodo.23334392",
+    "evidence": "Released 11-factor dataset and modeling code",
+    "note": "The study removed terrain ruggedness after its collinearity check. Sediment transport index (STI) is distinct from stream power index (SPI).",
+    "inputs": {
+      "elevation": "Elevation",
+      "hand": "Height above nearest drainage",
+      "slope": "Slope",
+      "curvature": "Total curvature",
+      "twi": "Topographic wetness index",
+      "sti": "Sediment transport index",
+      "distance_to_river": "Distance to streams",
+      "drainage_density_2km": "Drainage density",
+      "rainfall": "Mean annual rainfall",
+      "land_cover": "Land use and land cover",
+      "soil_texture": "Soil texture"
+    }
+  },
+  {
+    "site": "Forlì, Italy",
+    "study": "Saavedra Navarro and Manfreda (2026)",
+    "source": "https://doi.org/10.5194/isprs-archives-L-M-1-2026-477-2026",
+    "evidence": "Five inputs in the national study’s RF and ANN",
+    "note": "GFI 2.0 is the geomorphic flood index in the main model. The 24-hour rainfall describes each event.",
+    "inputs": {
+      "gfi": "Geomorphic flood index 2.0",
+      "distance_to_river": "Distance to nearest river",
+      "elevation": "Elevation",
+      "twi": "Topographic wetness index",
+      "rain_24h": "Event rainfall over 24 hours"
+    }
+  },
+  {
+    "site": "Semarang–Demak, Indonesia",
+    "study": "Hakim et al. (2026)",
+    "source": "https://doi.org/10.15294/smds.v1i1.62500",
+    "evidence": "Table 1 and Figures 4–6 show 14 numerical inputs plus land cover",
+    "note": "The binary permanent-water mask helps construct labels. Distance to permanent water is a model input. The upstream-area concept is shared, with A and E using the maximum within 1 km.",
+    "inputs": {
+      "elevation": "Elevation",
+      "slope": "Slope",
+      "aspect_east": "Aspect",
+      "hand": "Height above nearest drainage",
+      "max_log_upstream_area_1km": "Log upstream drainage area",
+      "river_width": "River width",
+      "distance_to_river": "Distance to river",
+      "permanent_water_distance_m": "Distance to permanent water",
+      "rain_7d": "7-day antecedent rainfall",
+      "rain_30d": "30-day antecedent rainfall",
+      "ndvi": "NDVI",
+      "ndwi": "NDWI",
+      "mndwi": "Modified NDWI",
+      "ndbi": "Built-up index (NDBI)",
+      "land_cover": "Land-cover class"
+    }
+  },
+  {
+    "site": "Busan, South Korea",
+    "study": "Lee et al. (2026)",
+    "source": "https://doi.org/10.3390/w18212715",
+    "evidence": "Table 1 and Figure 3",
+    "note": "Convexity matches the curvature family. GNDVI uses a different spectral band from NDVI. Soil drainage grade is a distinct soil property.",
+    "inputs": {
+      "elevation": "Elevation",
+      "slope": "Slope",
+      "aspect_east": "Aspect",
+      "twi": "Topographic wetness index",
+      "curvature": "Topographic convexity",
+      "soil_drainage": "Soil drainage grade",
+      "soil_texture": "Soil texture",
+      "geology": "Geology class",
+      "land_cover": "Land cover",
+      "distance_to_river": "Distance to river",
+      "gndvi": "Green vegetation index (GNDVI)"
+    }
+  },
+  {
+    "site": "Yom River, Thailand",
+    "study": "Long et al. (2025)",
+    "source": "https://doi.org/10.1080/10106049.2025.2461531",
+    "evidence": "Section 3.1.2 and Table 1",
+    "note": "The precipitation layer uses the historical 1981–2022 record. The mapped soil-permeability class is counted separately from E’s numerical topsoil hydraulic conductivity.",
+    "inputs": {
+      "elevation": "Elevation",
+      "slope": "Slope",
+      "aspect_east": "Aspect",
+      "curvature": "Curvature",
+      "rainfall": "Historical precipitation",
+      "land_cover": "Land use and land cover",
+      "ndvi": "NDVI",
+      "twi": "Topographic wetness index",
+      "spi": "Stream power index",
+      "drainage_density_2km": "River density",
+      "distance_to_river": "Distance from river",
+      "soil_permeability_class": "Soil permeability class",
+      "geology": "Geology"
+    }
+  }
+]

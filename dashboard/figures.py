@@ -48,6 +48,7 @@ GROUPS = {
     },
     "Generalization and errors": {
         "ae_external_error_rates": "External A and E · Missed floods and false alarms",
+        "ae_bonn_2021_benchmark": "Bonn 2021 · Additional locked A/E transfer test",
         "sao_paulo_model_errors": "São Paulo · Point errors and the A/E blend trial",
         "06_event_auc_heatmap": "Original study · ROC-AUC by held-out event",
         "07_finalists_by_event": "Original study · Finalists by event",
@@ -59,6 +60,10 @@ GROUPS = {
         "13_event_precision_recall_curves": "Original study · Event precision–recall curves",
     },
     "Predictors and cutoffs": {
+        "ae_150k_predictor_importance": "150k A and E · Held-out predictor importance",
+        "india_predictor_trial_scores": "India · Scores across predictor trials",
+        "external_predictor_overlap": "External studies · Predictor overlap with A and E",
+        "ae_india_45_event_cutoff_curves": "150k A and E · Cutoffs across 45 event groups",
         "m21_feature_importance_comparison": "Original M21 · Permutation importance",
         "14_threshold_sensitivity": "Original study · Threshold sensitivity",
         "15_event_calibration": "Original study · Event calibration",
@@ -66,6 +71,11 @@ GROUPS = {
 }
 
 CAPTIONS = {
+    "ae_150k_predictor_importance": "Longer bars show a larger ROC-AUC drop when a predictor family is shuffled within the held-out India events.",
+    "india_predictor_trial_scores": "Follow score changes within each experiment. The four-event screen and the 150k trials used different samples and holdouts.",
+    "external_predictor_overlap": "Read the green bars to see how many input concepts each study shares with either released model.",
+    "ae_india_45_event_cutoff_curves": "Follow the dashed lines to find the flood recall and false-alarm rates at the released cutoffs.",
+    "ae_bonn_2021_benchmark": "Compare floods caught, missed floods, and false alarms on the same balanced Bonn sample.",
     "ae_susceptibility_external": "Compare A and E at each site on the same 0–1 susceptibility scale.",
     "ae_cutoff_agreement_external": "Use the legend to find where both models flag a cell and where only A or E does.",
     "ae_external_laos": "Compare the Nam Ngum score maps, then look for A-only and E-only cells in the right panel.",
