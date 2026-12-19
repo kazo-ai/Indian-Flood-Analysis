@@ -160,7 +160,7 @@ def published_comparisons(sites, metrics):
         if benchmark.metric == "balanced_accuracy":
             dry = models.n - models.caught_flood - models.missed_flood
             values = (models.recall + (dry - models.false_alarms) / dry) / 2
-        label = benchmark.metric.replace("_", " ")
+        label = "bal. accuracy" if benchmark.metric == "balanced_accuracy" else "accuracy"
         higher = "/".join(values.index[values > benchmark.value])
         marker = f" 🟢 {higher}" if higher else ""
         results.append(f"{benchmark.value:.2%} {label}{marker}")

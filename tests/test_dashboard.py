@@ -77,7 +77,7 @@ class DashboardTest(unittest.TestCase):
                     self.assertEqual(table.loc[label, "Extra Trees 100k"], scorecard_100k.loc[site, metric])
                 if metric == "accuracy":
                     self.assertEqual(table["Published result"].tolist(), [
-                        "95.70% accuracy", "84.93% balanced accuracy 🟢 100k",
+                        "95.70% accuracy", "84.93% bal. accuracy 🟢 100k",
                         "80.00% accuracy 🟢 A/E/100k", "72.48% accuracy 🟢 A/E/100k",
                     ])
                 else:
@@ -119,7 +119,7 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(published[ALL_SCORECARD_SITES["italy"]], "0.812 ROC-AUC")
                 self.assertEqual(published[ALL_SCORECARD_SITES["busan"]], "0.835 ROC-AUC")
                 self.assertEqual(published[ALL_SCORECARD_SITES["bonn"]], "Flood map only")
-                expected_yeoju = "84.93% balanced accuracy 🟢 " + ("A/E/100k" if policy == "test_best" else "100k")
+                expected_yeoju = "84.93% bal. accuracy 🟢 " + ("A/E/100k" if policy == "test_best" else "100k")
                 self.assertEqual(published[ALL_SCORECARD_SITES["yeoju"]], expected_yeoju)
 
     def test_best_cutoff_uses_score_breakpoints_and_keeps_a_tied_india_cutoff(self):
