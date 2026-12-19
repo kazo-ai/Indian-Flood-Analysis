@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUTS = ROOT / "outputs"
 FIGURES = OUTPUTS / "figures"
 TRANSFER = ROOT / "research" / "flood-transfer"
+EXTENDED_100K_RESULTS = TRANSFER / "outputs" / "extra_trees_100k_additional_sites.csv"
 DATA = Path(__file__).resolve().parent / "data"
 REPOSITORY = "https://github.com/kazo-ai/Indian-Flood-Analysis"
 RELEASE = f"{REPOSITORY}/releases/download/flood-transfer-models-v1"

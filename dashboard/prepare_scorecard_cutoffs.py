@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from dashboard.data_sources import MODEL_MANIFEST, TRANSFER
+from dashboard.data_sources import EXTENDED_100K_RESULTS, MODEL_MANIFEST, TRANSFER
 
 OUTPUT = TRANSFER / "outputs" / "external_best_accuracy_cutoffs.csv"
 
@@ -54,6 +54,11 @@ def benchmark_rows():
         assert record.cutoff == 0.26
         yield directory / f"{record.site}_predictions.csv.gz", "more_score", record
 
+    additional = pd.read_csv(EXTENDED_100K_RESULTS)
+    for record in additional.itertuples():
+        assert record.cutoff == 0.26 and record.model == "100k"
+        yield Path("extra_trees_100k_additional") / f"{record.site}_predictions.csv.gz", "more_score", record
+
     bonn = pd.read_csv(TRANSFER / "outputs" / "bonn_2021" / "results.csv")
     bonn = bonn.rename(columns={"flood_f1": "f1"}).assign(site="bonn")
     for record in bonn.itertuples():
@@ -85,7 +90,7 @@ def generate(work, output):
 
     table = pd.DataFrame(rows)
     assert not table.duplicated(["site", "model"]).any()
-    assert table.groupby("model").size().to_dict() == {"100k": 4, "A": 13, "E": 13}
+    assert table.groupby("model").size().to_dict() == {"100k": 13, "A": 13, "E": 13}
     table.to_csv(output, index=False)
     print(f"Verified all {len(table)} archived score series and wrote {output.name}.")
 

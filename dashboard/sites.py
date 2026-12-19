@@ -8,7 +8,7 @@ import streamlit as st
 
 from dashboard.comparison_share import copy_view
 from dashboard.data_sources import (
-    DATA, EXTERNAL_MAPS, FIGURES, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER,
+    DATA, EXTERNAL_MAPS, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER,
     raster_download, read_csv,
 )
 from dashboard.site_errors import ERROR_MODELS, render_test_errors
@@ -141,10 +141,11 @@ def scorecard_scores(released):
     old = read_csv(ARCHIVE_100K)
     old = old.loc[old.model_key.eq("more") & old.cutoff_policy.eq("india_locked")]
     old = old.rename(columns={"region": "site"}).assign(model="100k")
+    additional = read_csv(EXTENDED_100K_RESULTS)
     bonn = read_csv(BONN_RESULTS).rename(columns={"flood_f1": "f1"})
     bonn = bonn.assign(site="bonn", recall=bonn.caught_flood / bonn.actual_flood)
     fields = ["site", "model", "n", *SCORECARD_METRICS]
-    return pd.concat([frame[fields] for frame in (released, old, bonn)], ignore_index=True)
+    return pd.concat([frame[fields] for frame in (released, old, additional, bonn)], ignore_index=True)
 
 
 def render_scorecard(released, share, panel):
@@ -181,8 +182,8 @@ def render_scorecard(released, share, panel):
         **dict.fromkeys(SCORECARD_MODELS.values(), model_column),
         "Labeled test locations": st.column_config.NumberColumn(format="localized"),
     }
-    st.caption("Extra Trees 100k used 100,000 Indian training rows, 15 predictor families, and an India-selected cutoff of 0.26. "
-               "Blank cells have no archived result for that run.")
+    st.caption("Extra Trees 100k used 100,000 Indian training rows, 15 predictor families, "
+               "and an India-selected cutoff of 0.26.")
     if use_best:
         st.caption("Each model uses the cutoff that maximized accuracy on that site’s labeled test sample. "
                    "F1, recall, and error counts use that cutoff. Select Score cutoff to see the thresholds.")

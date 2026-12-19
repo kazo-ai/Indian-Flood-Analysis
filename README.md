@@ -202,8 +202,8 @@ evaluate the predictions.
 | --- | ---: | ---: | ---: | --- |
 | Nam Ngum, Laos | 84.28% | **85.31%** | 82.22% | 95.70% · Random Forest, [Mangkhaseum et al.](https://doi.org/10.1080/19475705.2024.2357650) |
 | Yeoju, South Korea | 84.01% | 82.45% | **85.74%** | 84.93% · Random Forest mean balanced accuracy, [Han et al. reproducibility archive](https://data.kigam.re.kr/data/PA-132) |
-| Lower Severn, England | **86.17%** | 84.58% | — | 80.00% · XGBoost, [Dawson et al., Table 2](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
-| São Paulo, Brazil | **78.14%** | 77.05% | — | 72.48% · Random Forest, [Alcântara et al.](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
+| Lower Severn, England | **86.17%** | 84.58% | 80.08% | 80.00% · XGBoost, [Dawson et al., Table 2](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
+| São Paulo, Brazil | **78.14%** | 77.05% | 73.22% | 72.48% · Random Forest, [Alcântara et al.](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
 
 **A averaged 83.15% across the four sites.** A and E scored
 above the published figures for England and São Paulo on our samples. A was
@@ -218,30 +218,34 @@ exploratory cross-region benchmarks.
 ## All-site scorecard
 
 **Extra Trees 100k** is the archived model trained on 100,000 Indian rows
-with 15 predictor families and an India-selected cutoff of 0.26. It has
-saved results for Laos, Yeoju, Yangon, and Sylhet. A and E have saved results
-for 13 sites, including the exploratory Oman and Somalia tests and the later
-Bonn test. A dash marks a site without a saved Extra Trees 100k result.
+with 15 predictor families and an India-selected cutoff of 0.26. Its original
+archive covered Laos, Yeoju, Yangon, and Sylhet. We refit the same 100,000 rows
+with the archived Extra Trees settings, then scored the other nine sites on
+the same test locations as A and E. The refit reproduced every probability
+within (10^{-12}) and every flood call on the four archived sites. Its
+serialized checkpoint has a different file hash.
 
 | Test site | Model A · 150k | Model E · 150k | Extra Trees 100k |
 | --- | ---: | ---: | ---: |
 | Nam Ngum, Laos | 84.28% | 85.31% | 82.22% |
 | Yeoju, South Korea | 84.01% | 82.45% | 85.74% |
-| Lower Severn, England | 86.17% | 84.58% | — |
-| São Paulo, Brazil | 78.14% | 77.05% | — |
+| Lower Severn, England | 86.17% | 84.58% | 80.08% |
+| São Paulo, Brazil | 78.14% | 77.05% | 73.22% |
 | Yangon, Myanmar | 65.20% | 64.80% | 64.80% |
 | Sylhet, Bangladesh | 64.60% | 68.05% | 64.65% |
-| Forlì, Italy | 65.00% | 65.75% | — |
-| Semarang–Demak, Indonesia | 63.00% | 65.33% | — |
-| Busan, South Korea | 67.00% | 58.58% | — |
-| Yom River, Thailand | 56.58% | 55.08% | — |
-| Al Mudhaibi, Oman | 51.22% | 51.22% | — |
-| Shebelle, Somalia | 52.08% | 53.25% | — |
-| Bonn, Germany | 83.92% | 83.33% | — |
+| Forlì, Italy | 65.00% | 65.75% | 63.75% |
+| Semarang–Demak, Indonesia | 63.00% | 65.33% | 62.33% |
+| Busan, South Korea | 67.00% | 58.58% | 74.83% |
+| Yom River, Thailand | 56.58% | 55.08% | 58.00% |
+| Al Mudhaibi, Oman | 51.22% | 51.22% | 50.00% |
+| Shebelle, Somalia | 52.08% | 53.25% | 49.33% |
+| Bonn, Germany | 83.92% | 83.33% | 77.17% |
 
 [Interactive scorecard](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?panel=all-sites) ·
 [12-site A/E scores](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv) ·
-[Extra Trees 100k scores](research/flood-transfer/work/india_events_100k/results/external_scores.csv) ·
+[Original 100k scores](research/flood-transfer/work/india_events_100k/results/external_scores.csv) ·
+[Additional 100k site scores](research/flood-transfer/outputs/extra_trees_100k_additional_sites.csv) ·
+[100k refit and scoring script](dashboard/prepare_scorecard_100k.py) ·
 [Bonn scores](research/flood-transfer/outputs/bonn_2021/results.csv)
 
 ### Best accuracy on the test sample
@@ -253,9 +257,9 @@ keeps the India-locked cutoff if it reaches the maximum, or uses the
 highest evaluated cutoff otherwise. Use **Score cutoff** in the metric
 menu to see the chosen values.
 
-Every model and site with archived scores had a higher accuracy somewhere
-in the sweep. For Extra Trees 100k, the maxima were **89.43% in Laos**,
-**85.82% in Yeoju**, **74.00% in Yangon**, and **78.14% in Sylhet**.
+The sweep covers **all 13 sites for each of the three models**.
+Model A led at six sites, Model E at five, and Extra Trees 100k at two.
+Extra Trees 100k led in **Yeoju (85.82%)** and **Yangon (74.00%)**.
 These cutoffs use the labeled external samples. The India-locked view
 reports performance at the cutoffs chosen before external evaluation.
 
@@ -534,7 +538,7 @@ python -m streamlit run app.py
 - **Compare sites** opens one of the four external benchmarks with A and E
   score maps, cutoff agreement, evaluation metrics, and full-resolution
   GeoTIFF links. **Four-site scorecard** compares A, E, and Extra Trees 100k
-  where archived, alongside the published accuracy figures. **All-site
+  alongside the published accuracy figures. **All-site
   scorecard** shows the saved results for all 13 sites. Both offer a cutoff
   policy control for the India-locked scores and the best accuracy on each
   labeled test sample. In the four-site view, click a row to open its map,

@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from dashboard.data_sources import FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
+from dashboard.data_sources import EXTENDED_100K_RESULTS, FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import (
     ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
@@ -62,7 +62,8 @@ class DashboardTest(unittest.TestCase):
         app.run()
         reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
         archive = pd.read_csv(ARCHIVE_100K).query('model_key == "more" and cutoff_policy == "india_locked"')
-        archive = archive.set_index("region")
+        additional = pd.read_csv(EXTENDED_100K_RESULTS)
+        scorecard_100k = pd.concat([archive.rename(columns={"region": "site"}), additional]).set_index("site")
         for metric in SCORECARD_METRICS:
             with self.subTest(metric=metric), patch("dashboard.comparison_share.copy_button") as copy:
                 app.selectbox(key="scorecard_metric").select(metric).run()
@@ -73,10 +74,7 @@ class DashboardTest(unittest.TestCase):
                     for model in ("A", "E"):
                         self.assertEqual(table.loc[label, f"Model {model}"], reference.loc[(site, model), metric])
                     self.assertEqual(table.loc[label, "Labeled test locations"], reference.loc[(site, "A"), "n"])
-                    if site in archive.index:
-                        self.assertEqual(table.loc[label, "Extra Trees 100k"], archive.loc[site, metric])
-                    else:
-                        self.assertTrue(pd.isna(table.loc[label, "Extra Trees 100k"]))
+                    self.assertEqual(table.loc[label, "Extra Trees 100k"], scorecard_100k.loc[site, metric])
                 if metric == "accuracy":
                     self.assertEqual(table.loc[SITES["yeoju"], "Published result"], "84.93% balanced accuracy")
                 else:
@@ -94,10 +92,7 @@ class DashboardTest(unittest.TestCase):
             table = app.dataframe[0].value.set_index("Study area")
             self.assertEqual(table.index.tolist(), list(ALL_SCORECARD_SITES.values()))
             self.assertEqual(len(table), 13)
-            self.assertCountEqual(
-                table["Extra Trees 100k"].dropna().index,
-                [ALL_SCORECARD_SITES[site] for site in ("laos", "yeoju", "yangon", "sylhet")],
-            )
+            self.assertTrue(table["Extra Trees 100k"].notna().all())
             bonn = pd.read_csv(BONN_RESULTS).set_index("model")
             for model, row in bonn.iterrows():
                 self.assertEqual(table.loc["Bonn, Germany", f"Model {model}"], row.caught_flood / row.actual_flood)
@@ -116,9 +111,10 @@ class DashboardTest(unittest.TestCase):
         best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
         released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
         locked = scorecard_scores(released).set_index(["site", "model"]).loc[best.index]
-        self.assertEqual(len(best), 30)
+        self.assertEqual(len(best), 39)
         self.assertTrue(best.index.is_unique)
-        self.assertTrue(best.accuracy.gt(locked.accuracy).all())
+        self.assertEqual(best.groupby("model").size().to_dict(), {"100k": 13, "A": 13, "E": 13})
+        self.assertTrue(best.accuracy.ge(locked.accuracy).all())
         np.testing.assert_allclose(best.roc_auc, locked.roc_auc)
         np.testing.assert_array_equal(best.n, locked.n)
 
@@ -138,7 +134,8 @@ class DashboardTest(unittest.TestCase):
             self.assert_page_loads(app)
             table = app.dataframe[0].value.set_index("Study area")
             self.assertEqual(table.loc[SITES["laos"], SCORECARD_MODELS["100k"]], 0.0525)
-            self.assertTrue(pd.isna(table.loc[SITES["england"], SCORECARD_MODELS["100k"]]))
+            self.assertEqual(table.loc[SITES["england"], SCORECARD_MODELS["100k"]],
+                             best.loc[("england", "100k"), "cutoff"])
 
     def test_scorecard_rows_open_each_map_and_keep_the_metric(self):
         app = AppTest.from_file(str(ROOT / "app.py"))
