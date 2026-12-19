@@ -1,5 +1,6 @@
 import streamlit as st
 
+from dashboard.appearance import theme_shortcut
 from dashboard.figures import render_figures
 from dashboard.methods import render_cutoffs, render_models
 from dashboard.predictors import render_predictors
@@ -12,7 +13,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.navigation(
+page = st.navigation(
     [
         st.Page(render_sites, title="Compare sites", default=True),
         st.Page(render_models, title="Model selection", url_path="model-selection"),
@@ -22,4 +23,7 @@ st.navigation(
         st.Page("dashboard/original.py", title="Original India study", url_path="original-india-study"),
         st.Page(render_training, title="150k India study", url_path="india-150k-study"),
     ]
-).run()
+)
+with st.sidebar:
+    theme_shortcut(key="theme_shortcut")
+page.run()

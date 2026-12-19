@@ -8,8 +8,8 @@ import streamlit as st
 
 from dashboard.comparison_share import copy_view
 from dashboard.data_sources import (
-    DATA, EXTERNAL_MAPS, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER,
-    raster_download, read_csv,
+    DATA, EXTERNAL_MAPS, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY,
+    SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TRANSFER, raster_download, read_csv,
 )
 from dashboard.site_errors import ERROR_MODELS, render_test_errors
 from dashboard.swipe_map import render_swipe_map
@@ -170,6 +170,37 @@ def select_cutoff(container):
                            format_func=SCORECARD_CUTOFFS.__getitem__, key="scorecard_cutoff")
 
 
+def render_cutoff_curves(site_names, metrics):
+    with st.expander("Cutoff curves"):
+        site = st.selectbox("Study area", list(site_names), format_func=site_names.__getitem__,
+                            key="scorecard_curve_site")
+        curves = pd.read_csv(SCORECARD_CUTOFF_CURVES)
+        peaks = metrics.loc[metrics.site.eq(site)].set_index("model")
+        figure = go.Figure()
+        for model, label in SCORECARD_MODELS.items():
+            points = curves.loc[curves.site.eq(site) & curves.model.eq(model)].set_index("cutoff")
+            peak = peaks.loc[model]
+            color = SCORECARD_COLORS[model]
+            figure.add_scatter(
+                x=points.index, y=points.accuracy, mode="lines", name=label, legendgroup=model,
+                line={"color": color}, customdata=points[["f1", "caught_flood", "false_alarms"]],
+                hovertemplate=("Cutoff %{x:.5g}<br>Accuracy %{y:.2%}<br>Flood F1 %{customdata[0]:.3f}"
+                               "<br>Floods caught %{customdata[1]:,.0f}<br>False alarms %{customdata[2]:,.0f}"),
+            )
+            figure.add_scatter(
+                x=[peak.locked_cutoff, peak.cutoff], y=[peak.locked_accuracy, peak.accuracy],
+                mode="markers", name=label, legendgroup=model, showlegend=False,
+                marker={"symbol": ["circle-open", "diamond"], "color": color, "size": 9},
+                text=["India-locked", "Best on test sample"], hovertemplate="%{text}<br>%{x:g} · %{y:.2%}",
+            )
+        figure.update_xaxes(title_text="Score cutoff", range=[0, 1])
+        figure.update_yaxes(title_text="Test-sample accuracy", tickformat=".0%")
+        figure.update_layout(height=340, margin={"l": 45, "r": 18, "t": 10, "b": 60},
+                             legend={"orientation": "h", "y": -0.23})
+        st.caption("○ India-locked cutoff · ◆ Highest accuracy on this test sample. Hover for floods caught and false alarms.")
+        st.plotly_chart(figure, key="external_cutoff_curves", config={"displaylogo": False})
+
+
 def render_scorecard(released, share, panel):
     four_sites = panel == "scorecard"
     site_names = SITES if four_sites else ALL_SCORECARD_SITES
@@ -210,6 +241,11 @@ def render_scorecard(released, share, panel):
             "Study area": st.column_config.TextColumn(width=169),
             "Labeled test locations": st.column_config.NumberColumn("Test locations", format="localized", width=93),
         })
+    specs = {**MODEL_MANIFEST["models"], "100k": {"training_rows": 100_000, "predictors": 15, "cutoff": 0.26}}
+    for column, (model, label) in zip(st.columns(3), SCORECARD_MODELS.items()):
+        spec = specs[model]
+        column.caption(f"**{label}** · {spec['training_rows']:,} Indian training rows · "
+                       f"{spec['predictors']} predictor families · India-locked cutoff {spec['cutoff']:.2f}")
     if use_best:
         st.caption("Cutoffs maximize accuracy on each labeled test sample. Select Score cutoff to see them.")
     selection = {}
@@ -223,6 +259,8 @@ def render_scorecard(released, share, panel):
     if metric == "accuracy":
         st.caption("🟢 lists models above the reported accuracy figure. Yeoju uses Random Forest balanced accuracy. "
                    "Samples or validation protocols may differ.")
+    if use_best:
+        render_cutoff_curves(site_names, metrics)
     section = "a-vs-e-vs-published-benchmarks" if four_sites else "all-site-scorecard"
     st.markdown(f"[See the test setups and score sources]({REPOSITORY}#{section})")
 

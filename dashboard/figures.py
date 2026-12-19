@@ -60,6 +60,8 @@ GROUPS = {
         "13_event_precision_recall_curves": "Original study · Event precision–recall curves",
     },
     "Predictors and cutoffs": {
+        "external_cutoff_accuracy_gains": "External sites · Accuracy gained from test-sample cutoffs",
+        "external_cutoff_accuracy_curves": "Four external sites · Accuracy across score cutoffs",
         "ae_150k_predictor_importance": "150k A and E · Held-out predictor importance",
         "india_predictor_trial_scores": "India · Scores across predictor trials",
         "external_predictor_overlap": "External studies · Predictor overlap with A and E",
@@ -71,6 +73,8 @@ GROUPS = {
 }
 
 CAPTIONS = {
+    "external_cutoff_accuracy_gains": "Compare the accuracy gains in percentage points from choosing a cutoff on each labeled test sample.",
+    "external_cutoff_accuracy_curves": "Compare the circles for India-locked cutoffs with the diamonds for cutoffs that maximize accuracy on the labeled test samples.",
     "ae_150k_predictor_importance": "Longer bars show a larger ROC-AUC drop when a predictor family is shuffled within the held-out India events.",
     "india_predictor_trial_scores": "Follow score changes within each experiment. The four-event screen and the 150k trials used different samples and holdouts.",
     "external_predictor_overlap": "Read the green bars to see how many input concepts each study shares with either released model.",

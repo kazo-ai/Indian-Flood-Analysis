@@ -12,13 +12,19 @@ from dashboard.data_sources import EXTENDED_100K_RESULTS, MODEL_MANIFEST, TRANSF
 OUTPUT = TRANSFER / "outputs" / "external_best_accuracy_cutoffs.csv"
 
 
+def threshold_counts(flood, scores, cutoffs):
+    positives = np.sort(scores[flood])
+    negatives = np.sort(scores[~flood])
+    caught = len(positives) - positives.searchsorted(cutoffs, side="right")
+    alarms = len(negatives) - negatives.searchsorted(cutoffs, side="right")
+    return caught, alarms
+
+
 def best_cutoff(flood, scores, locked):
     # Strictly greater scores are flooded, so predictions change only at observed scores.
     cutoffs = np.unique(np.r_[0.0, 1.0, locked, scores])
-    positives = np.sort(scores[flood])
-    negatives = np.sort(scores[~flood])
-    correct = len(positives) - positives.searchsorted(cutoffs, side="right")
-    correct += negatives.searchsorted(cutoffs, side="right")
+    caught, alarms = threshold_counts(flood, scores, cutoffs)
+    correct = caught + (~flood).sum() - alarms
     locked_correct = correct[np.searchsorted(cutoffs, locked)]
     if locked_correct == correct.max():
         return locked

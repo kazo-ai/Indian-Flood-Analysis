@@ -22,6 +22,8 @@ SITES = {
     "sao_paulo": "São Paulo, Brazil",
 }
 MODEL_COLORS = {"A": "#B45128", "E": "#147078"}
+SCORECARD_COLORS = {**MODEL_COLORS, "100k": "#7750A0"}
+SCORECARD_CUTOFF_CURVES = DATA / "external_cutoff_curves.csv"
 M21 = "M21 Extra Trees"
 H2 = "H2 Soft-Voting (RF+XGB+MLP)"
 MODEL_MANIFEST = json.loads((TRANSFER / "models.json").read_text())

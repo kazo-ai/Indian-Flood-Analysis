@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.data_sources import EXTENDED_100K_RESULTS, FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
+from dashboard.data_sources import SCORECARD_CUTOFF_CURVES
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import (
     ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
@@ -127,6 +128,28 @@ class DashboardTest(unittest.TestCase):
         scores = np.array([0.00, 0.0525, 0.0526, 0.07])
         self.assertEqual(best_cutoff(flood, scores, 0.26), 0.0525)
         self.assertEqual(best_cutoff(flood, scores, 0.05255), 0.05255)
+
+    def test_cutoff_curves_include_both_cutoffs_and_match_all_39_benchmarks(self):
+        curves = pd.read_csv(SCORECARD_CUTOFF_CURVES).set_index(["site", "model", "cutoff"])
+        best = pd.read_csv(BEST_CUTOFF_RESULTS)
+        self.assertTrue(curves.index.is_unique)
+        self.assertEqual(len(curves.groupby(level=["site", "model"])), 39)
+        for row in best.itertuples():
+            locked = curves.loc[(row.site, row.model, row.locked_cutoff)]
+            peak = curves.loc[(row.site, row.model, row.cutoff)]
+            self.assertAlmostEqual(locked.accuracy, row.locked_accuracy)
+            np.testing.assert_allclose(peak, [row.accuracy, row.f1, row.caught_flood, row.false_alarms])
+
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(panel="all-sites", cutoff="test_best")
+        app.run()
+        app.selectbox(key="scorecard_curve_site").select("oman").run()
+        self.assert_page_loads(app)
+        traces = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+        self.assertEqual([trace["name"] for trace in traces[::2]], list(SCORECARD_MODELS.values()))
+        self.assertEqual(traces[3]["x"], [0.25, 0.53375])
+        self.assertTrue(any("**Model E** · 150,000 Indian training rows · 19 predictor families" in item.value
+                            for item in app.caption))
 
     def test_best_accuracy_view_uses_the_saved_sweeps_and_shares_the_policy(self):
         best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
@@ -252,7 +275,10 @@ class DashboardTest(unittest.TestCase):
 
             app.radio(key="comparison_view").set_value("Four-site scorecard").run()
             self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
-            self.assertFalse(any("100,000 Indian training rows" in item.value for item in app.caption))
+            captions = [item.value for item in app.caption]
+            self.assertIn("**Model A** · 150,000 Indian training rows · 17 predictor families · India-locked cutoff 0.24", captions)
+            self.assertIn("**Model E** · 150,000 Indian training rows · 19 predictor families · India-locked cutoff 0.25", captions)
+            self.assertIn("**Extra Trees 100k** · 100,000 Indian training rows · 15 predictor families · India-locked cutoff 0.26", captions)
 
     def test_test_error_points_match_both_cutoff_benchmarks(self):
         for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),

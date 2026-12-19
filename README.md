@@ -28,7 +28,7 @@ The original dataset had **32,000 rows**, with 8,000 each from Kerala 2018,
 Assam 2020, Assam 2022, and Bihar 2020. It used Sentinel-1-derived flood labels
 and the **21 predictors** used by M21, the original Extra Trees mapping model.
 
-The archived comparison used spatial blocks and whole-event holdouts.
+We compared 26 model configurations using spatial blocks and whole-event holdouts.
 **H2 Soft-Voting** led the combined spatial leaderboard by mean ROC-AUC
 (0.9125), and **M21 Extra Trees** led the combined event leaderboard (0.8673).
 Those are different validation questions. Whole-event results motivated
@@ -169,10 +169,36 @@ cutoffs, and checkpoint hashes. On the 388-point Laos sample, A caught
 with one false alarm. [River predictor experiment](research/flood-transfer/work/river_predictor_trial/README.md) ·
 [Full A and E results](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
 
-### 6. Check which tuning changes transfer
+### 6. Add, remove, and group predictors across ten external sites
 
-We screened predictor variants across [12 external sites](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
-and focused later comparisons on Laos, Yeoju, England, and São Paulo.
+We first screened 12 external sites. The common ten-site follow-ups covered
+**Nam Ngum, Yangon, Yeoju, Sylhet, Lower Severn, Forlì, Semarang–Demak, Yom River,
+São Paulo, and Busan**. Oman and Shebelle remained in the 12-site screen.
+Bonn was added later as a separate external test. The [ten-study predictor audit](#predictor-overlap-across-ten-external-studies)
+identified source-study inputs to consider alongside the layers already available in India.
+
+We used the same 150,000 Indian rows for the predictor add/remove experiments
+and chose cutoffs on Indian holdouts for each refit. Each external comparison
+kept the test locations fixed for its site. The means below give each of the
+ten sites equal weight.
+
+| Experiment | Change | Mean accuracy across ten sites |
+| --- | --- | --- |
+| Baseline and first variants | A kept 17 families. B removed annual rainfall. C added stream order and runoff curve number to A. | A **71.40%**, B 71.53%, C 70.18%. [A–C results](research/flood-transfer/outputs/india_150k_ABC_12_sites.csv) |
+| Grouped hydrology | D added five hydrology and soil layers. E removed annual rainfall, aspect, and curvature from D. F added a relative three-day rainfall extreme to E. | D 70.06%, E **70.70%**, F 69.64%. [D–F results](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv) |
+| One removal at a time | Dropped annual rainfall from D, then removed aspect or curvature in separate refits. | D without rainfall 70.22%, then without aspect 70.53% or without curvature 70.36%. [Rainfall removal](research/flood-transfer/outputs/india_150k_D_no_annual_rain_10_sites.csv) · [Aspect and curvature](research/flood-transfer/outputs/india_150k_aspect_curvature_10_sites.csv) |
+| Single and paired additions | Added distance to permanent water, drainage density, and topsoil conductivity to A individually. Also tested distance to water and drainage density together. | Water 71.21%, drainage 71.02%, conductivity 70.70%, water and drainage 70.67%. [Single additions](research/flood-transfer/outputs/india_150k_A_single_additions_10_sites.csv) · [Paired addition](research/flood-transfer/outputs/india_150k_A_water_and_drainage_10_sites.csv) |
+| India cutoff selection | Compared A's original cutoff with F1 and balanced-accuracy cutoffs from expanded Indian holdouts. | Original 71.40%, F1 70.50%, balanced accuracy 69.67%. [Cutoff results](research/flood-transfer/outputs/india_150k_expanded_cutoffs_10_sites.csv) |
+| Urban flood labels | Kept E's predictors and 150,000-row training budget while testing more Indian urban flood points and verified replacement labels. | E 70.70%, urban E 70.42%, verified urban E 70.59%. [Urban label results](research/flood-transfer/outputs/india_150k_E_verified_urban_10_sites.csv) |
+
+Predictor changes affected the sites differently. B gained 0.13 percentage
+points over A in the ten-site mean. Pairing two additions to A gave a lower
+mean than either single addition. We kept A and E as the released models to
+show the transfer behavior of their two predictor sets.
+
+### 7. Stress-test the four priority sites
+
+Later comparisons focused on Laos, Yeoju, England, and São Paulo.
 We tested [built-up fraction](research/flood-transfer/work/built_fraction/),
 [recent rainfall](research/flood-transfer/work/recent_rainfall/),
 [ponding](research/flood-transfer/outputs/india_150k_A_ponding_4_sites.csv),
@@ -194,9 +220,8 @@ Laos** and rose from **82.45% to 83.91% in Yeoju**. Of the four 150k and
 
 ## A vs E vs published benchmarks
 
-The A and E scores use the same test points within each site. Both models
-were trained only on Indian flood data. The external labels were used to
-evaluate the predictions.
+All three models were trained in India and evaluated on the same test
+locations within each site. This table uses the India-locked cutoffs.
 
 | Test site | Model A · 150k | Model E · 150k | Extra Trees 100k | Published benchmark |
 | --- | ---: | ---: | ---: | --- |
@@ -205,14 +230,10 @@ evaluate the predictions.
 | Lower Severn, England | **86.17%** | 84.58% | 80.08% | 80.00% · XGBoost, [Dawson et al., Table 2](https://onlinelibrary.wiley.com/doi/full/10.1002/ail2.88#ail288-tbl-0002) |
 | São Paulo, Brazil | **78.14%** | 77.05% | 73.22% | 72.48% · Random Forest, [Alcântara et al.](https://link.springer.com/article/10.1007/s44288-025-00362-9) |
 
-**A averaged 83.15% across the four sites.** A and E scored
-above the published figures for England and São Paulo on our samples. A was
-6.17 percentage points above the England figure and 5.66 points above the São
-Paulo figure. The England paper evaluated a country-scale dataset, while our
+**A averaged 83.15% across the four sites.** The England paper evaluated a country-scale dataset, while our
 sample comes from the Lower Severn. Our São Paulo sample uses one dated flood
-and local controls. The papers use different samples or validation designs.
-We revisited the external sites in multiple experiments, so the results are
-exploratory cross-region benchmarks.
+and local controls. The papers use different samples or validation designs,
+and we returned to several external sites during tuning.
 [Accuracy, ROC-AUC, F1, floods caught, and false alarms](research/flood-transfer/outputs/india_150k_DEF_12_sites.csv)
 
 ## All-site scorecard
@@ -263,17 +284,53 @@ The sweep uses saved scores from the same trained models and evaluates the
 cutoffs at every distinct score and both endpoints. For tied maxima it
 keeps the India-locked cutoff if it reaches the maximum, or uses the
 highest evaluated cutoff otherwise. Use **Score cutoff** in the metric
-menu to see the chosen values.
+menu to see the chosen values. Open **Cutoff curves** below either scorecard
+to compare all three models at one site. The curves show 0.01 increments
+and include the exact locked and best cutoffs. Hover to see flood F1, floods
+caught, and false alarms.
 
-The sweep covers **all 13 sites for each of the three models**.
-Model A led at six sites, Model E at five, and Extra Trees 100k at two.
-Extra Trees 100k led in **Yeoju (85.82%)** and **Yangon (74.00%)**.
-These cutoffs use the labeled external samples. The India-locked view
-reports performance at the cutoffs chosen before external evaluation.
+The sweep covers **all 13 sites for each of the three models**. A led at six
+sites, E at five, and Extra Trees 100k at two. A sweep result describes the
+labeled sample used to choose the cutoff. Use the India-locked figures when
+reporting transfer at thresholds chosen in India.
 
-[Best-on-test scorecard](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?panel=all-sites&cutoff=test_best) ·
+| Site | Highest test-sample accuracy of the three models | Model | Score cutoff |
+| --- | ---: | --- | ---: |
+| Nam Ngum | 89.95% | E | 0.045 |
+| Yeoju | 85.82% | Extra Trees 100k | 0.27 |
+| Lower Severn | 86.92% | A | 0.32 |
+| São Paulo | 78.69% | A | 0.23 |
+| Yangon | 74.00% | Extra Trees 100k | 0.0175 |
+| Sylhet | 79.65% | A | 0.66625 |
+| Forlì | 68.83% | E | 0.385 |
+| Semarang–Demak | 76.58% | A | 0.66375 |
+| Busan | 78.92% | A | 0.07 |
+| Yom River | 73.58% | E | 0.5725 |
+| Al Mudhaibi | 85.37% | E | 0.53375 |
+| Shebelle | 61.33% | E | 0.5575 |
+| Bonn | 84.50% | A | 0.215 |
+
+#### Where our scores exceeded the listed study figure
+
+| Site | Study benchmark | Highest India-locked score | Highest test-sample score |
+| --- | --- | --- | --- |
+| Yeoju | Random Forest, 84.93% mean balanced accuracy | Extra Trees 100k, **85.74%** at **0.26** | Extra Trees 100k, **85.82%** at **0.27** |
+| Lower Severn | England-wide XGBoost, 80.00% accuracy | A, **86.17%** at **0.24** | A, **86.92%** at **0.32** |
+| São Paulo | Random Forest, 72.48% accuracy | A, **78.14%** at **0.24** | A, **78.69%** at **0.23** |
+| Al Mudhaibi | AdaBoost, 83.00% Oman test accuracy | A and E, 51.22% at 0.24 and 0.25 | E, **85.37%** at **0.53375** |
+
+The Yeoju comparison uses Random Forest. The same authors reported **89.78%**
+mean balanced accuracy for GAT. Oman's higher value comes from choosing E's
+cutoff using the 82 labeled Oman test points. Each row compares scores across
+the evaluation protocols documented in the [benchmark sources](dashboard/data/external_benchmarks.csv).
+
+![Accuracy gains in percentage points from test-sample cutoffs across 13 sites](outputs/figures/external_cutoff_accuracy_gains.png)
+
+![Test accuracy curves with India-locked and best test-sample cutoffs for four priority sites](outputs/figures/external_cutoff_accuracy_curves.png)
+
+[Interactive cutoff curves](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?panel=all-sites&cutoff=test_best) ·
 [All cutoffs and metrics](research/flood-transfer/outputs/external_best_accuracy_cutoffs.csv) ·
-[Reproduction script](dashboard/prepare_scorecard_cutoffs.py)
+[Sweep reproduction](dashboard/prepare_scorecard_cutoffs.py) · [Figure reproduction](dashboard/prepare_external_cutoff_figures.py)
 
 ## 150k A and E susceptibility maps
 
@@ -536,7 +593,8 @@ Feature importance refers to M21, the 21-predictor Extra Trees model.
 
 [Open the dashboard in your browser](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/)
 
-Choose **Dark**, **Light**, or **System** from the top-right app menu.
+Select **Theme** under the sidebar page links to open the app menu, then choose
+**Dark**, **Light**, or **System**. The top-right **⋮** opens the same menu.
 
 To run it locally, install the dashboard dependencies and run Streamlit from the project root.
 
