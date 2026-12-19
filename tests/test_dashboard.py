@@ -23,8 +23,12 @@ from dashboard.methods import (
 from dashboard.model_index import MODELS
 from dashboard.predictor_audit import RELEASED_INPUTS, STUDIES, STUDY_INPUTS, study_counts
 from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
+from dashboard.prepare_scorecard_cutoffs import best_cutoff
 from dashboard.site_errors import load_test_errors
-from dashboard.sites import ALL_SCORECARD_SITES, ARCHIVE_100K, BONN_RESULTS, SCORECARD_METRICS, load_preview
+from dashboard.sites import (
+    ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, SCORECARD_METRICS,
+    SCORECARD_MODELS, load_preview, scorecard_scores,
+)
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
 
@@ -101,6 +105,40 @@ class DashboardTest(unittest.TestCase):
                              {"panel": ["all-sites"], "metric": ["recall"]})
             app.radio(key="comparison_view").set_value("Four-site scorecard").run()
             self.assertEqual(app.selectbox(key="scorecard_metric").value, "recall")
+
+    def test_best_cutoff_uses_score_breakpoints_and_keeps_a_tied_india_cutoff(self):
+        flood = np.array([False, False, True, True])
+        scores = np.array([0.00, 0.0525, 0.0526, 0.07])
+        self.assertEqual(best_cutoff(flood, scores, 0.26), 0.0525)
+        self.assertEqual(best_cutoff(flood, scores, 0.05255), 0.05255)
+
+    def test_best_accuracy_view_uses_the_saved_sweeps_and_shares_the_policy(self):
+        best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
+        released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
+        locked = scorecard_scores(released).set_index(["site", "model"]).loc[best.index]
+        self.assertEqual(len(best), 30)
+        self.assertTrue(best.index.is_unique)
+        self.assertTrue(best.accuracy.gt(locked.accuracy).all())
+        np.testing.assert_allclose(best.roc_auc, locked.roc_auc)
+        np.testing.assert_array_equal(best.n, locked.n)
+
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(panel="all-sites", cutoff="test_best")
+        with patch("dashboard.comparison_share.copy_button") as copy:
+            app.run()
+            self.assert_page_loads(app)
+            table = app.dataframe[0].value.set_index("Study area")
+            for (site, model), record in best.iterrows():
+                self.assertEqual(table.loc[ALL_SCORECARD_SITES[site], SCORECARD_MODELS[model]], record.accuracy)
+            self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                             {"panel": ["all-sites"], "metric": ["accuracy"], "cutoff": ["test_best"]})
+
+            app.radio(key="comparison_view").set_value("Four-site scorecard").run()
+            app.selectbox(key="scorecard_metric").select("cutoff").run()
+            self.assert_page_loads(app)
+            table = app.dataframe[0].value.set_index("Study area")
+            self.assertEqual(table.loc[SITES["laos"], SCORECARD_MODELS["100k"]], 0.0525)
+            self.assertTrue(pd.isna(table.loc[SITES["england"], SCORECARD_MODELS["100k"]]))
 
     def test_scorecard_rows_open_each_map_and_keep_the_metric(self):
         app = AppTest.from_file(str(ROOT / "app.py"))

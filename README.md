@@ -244,6 +244,25 @@ Bonn test. A dash marks a site without a saved Extra Trees 100k result.
 [Extra Trees 100k scores](research/flood-transfer/work/india_events_100k/results/external_scores.csv) ·
 [Bonn scores](research/flood-transfer/outputs/bonn_2021/results.csv)
 
+### Best accuracy on the test sample
+
+Both scorecards offer **Best on test sample** alongside **India-locked**.
+The sweep uses saved scores from the same trained models and evaluates the
+cutoffs at every distinct score and both endpoints. For tied maxima it
+keeps the India-locked cutoff if it reaches the maximum, or uses the
+highest evaluated cutoff otherwise. Use **Score cutoff** in the metric
+menu to see the chosen values.
+
+Every model and site with archived scores had a higher accuracy somewhere
+in the sweep. For Extra Trees 100k, the maxima were **89.43% in Laos**,
+**85.82% in Yeoju**, **74.00% in Yangon**, and **78.14% in Sylhet**.
+These cutoffs use the labeled external samples. The India-locked view
+reports performance at the cutoffs chosen before external evaluation.
+
+[Best-on-test scorecard](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?panel=all-sites&cutoff=test_best) ·
+[All cutoffs and metrics](research/flood-transfer/outputs/external_best_accuracy_cutoffs.csv) ·
+[Reproduction script](dashboard/prepare_scorecard_cutoffs.py)
+
 ## 150k A and E susceptibility maps
 
 The released Extra Trees checkpoints were run across the **Assam, Bihar, and
@@ -516,11 +535,12 @@ python -m streamlit run app.py
   score maps, cutoff agreement, evaluation metrics, and full-resolution
   GeoTIFF links. **Four-site scorecard** compares A, E, and Extra Trees 100k
   where archived, alongside the published accuracy figures. **All-site
-  scorecard** shows the saved results for all 13 sites. In the four-site
-  view, click a row to open its map, then select
-  **Four-site scorecard** to return to the same metric. **Copy this view**
-  shares a link that restores the scorecard metric or the selected site,
-  map, and test-error filters.
+  scorecard** shows the saved results for all 13 sites. Both offer a cutoff
+  policy control for the India-locked scores and the best accuracy on each
+  labeled test sample. In the four-site view, click a row to open its map,
+  then select **Four-site scorecard** to return to the same settings.
+  **Copy this view** restores the scorecard metric and cutoff policy or
+  the selected site, map, and test-error filters.
   In **A/E swipe**, drag the divider and click a cell to see
   both susceptibility scores and whether each exceeds its locked cutoff.
   The interactive score maps use sampled previews from the validated rasters.

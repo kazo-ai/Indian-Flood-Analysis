@@ -25,8 +25,10 @@ SCORECARD_METRICS = {
     "caught_flood": ("Floods caught", "localized"),
     "missed_flood": ("Missed floods", "localized"),
     "false_alarms": ("False alarms", "localized"),
+    "cutoff": ("Score cutoff", "%.4f"),
 }
 SCORECARD_PANELS = {"scorecard": "Four-site scorecard", "all-sites": "All-site scorecard"}
+SCORECARD_CUTOFFS = {"locked": "India-locked", "test_best": "Best on test sample"}
 SCORECARD_MODELS = {"A": "Model A", "E": "Model E", "100k": "Extra Trees 100k"}
 ALL_SCORECARD_SITES = SITES | {
     "yangon": "Yangon, Myanmar",
@@ -41,6 +43,7 @@ ALL_SCORECARD_SITES = SITES | {
 }
 ARCHIVE_100K = TRANSFER / "work/india_events_100k/results/external_scores.csv"
 BONN_RESULTS = TRANSFER / "outputs/bonn_2021/results.csv"
+BEST_CUTOFF_RESULTS = TRANSFER / "outputs/external_best_accuracy_cutoffs.csv"
 PUBLISHED_RESULTS = {
     "laos": "95.70% accuracy",
     "yeoju": "84.93% balanced accuracy",
@@ -118,6 +121,7 @@ def comparison_defaults():
     return {
         "comparison_view": SCORECARD_PANELS.get(query.get("panel"), "Study area"),
         "scorecard_metric": choice("metric", SCORECARD_METRICS),
+        "scorecard_cutoff": choice("cutoff", SCORECARD_CUTOFFS),
         "study_area": choice("site", SITES),
         "map_view": choice("map", MAP_VIEWS),
         "error_model_filter": choice("model", ERROR_MODELS),
@@ -146,12 +150,19 @@ def scorecard_scores(released):
 def render_scorecard(released, share, panel):
     four_sites = panel == "scorecard"
     site_names = SITES if four_sites else ALL_SCORECARD_SITES
-    metric = st.selectbox("Metric", tuple(SCORECARD_METRICS),
-                          format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric", width=240)
+    metric_control, cutoff_control = st.columns([1, 2])
+    metric = metric_control.selectbox("Metric", tuple(SCORECARD_METRICS),
+                                      format_func=lambda item: SCORECARD_METRICS[item][0], key="scorecard_metric")
+    cutoff_mode = cutoff_control.radio("Cutoff policy", tuple(SCORECARD_CUTOFFS), horizontal=True,
+                                       format_func=SCORECARD_CUTOFFS.__getitem__, key="scorecard_cutoff")
+    use_best = cutoff_mode == "test_best"
     with share:
-        copy_view(panel=panel, metric=metric)
+        params = {"panel": panel, "metric": metric}
+        if use_best:
+            params["cutoff"] = cutoff_mode
+        copy_view(**params)
 
-    metrics = scorecard_scores(released)
+    metrics = read_csv(BEST_CUTOFF_RESULTS) if use_best else scorecard_scores(released)
     table = metrics.pivot(index="site", columns="model", values=metric).loc[list(site_names), list(SCORECARD_MODELS)]
     table = table.rename(columns=SCORECARD_MODELS)
     table["Labeled test locations"] = metrics.loc[metrics.model.eq("A")].set_index("site").n.astype(int)
@@ -162,7 +173,7 @@ def render_scorecard(released, share, panel):
 
     _, number_format = SCORECARD_METRICS[metric]
     score_width = 112 if four_sites else None
-    if number_format == "localized":
+    if number_format == "localized" or metric == "cutoff":
         model_column = st.column_config.NumberColumn(format=number_format, width=score_width)
     else:
         model_column = st.column_config.ProgressColumn(format=number_format, min_value=0, max_value=1, width=score_width)
@@ -172,6 +183,9 @@ def render_scorecard(released, share, panel):
     }
     st.caption("Extra Trees 100k used 100,000 Indian training rows, 15 predictor families, and an India-selected cutoff of 0.26. "
                "Blank cells have no archived result for that run.")
+    if use_best:
+        st.caption("Each model uses the cutoff that maximized accuracy on that site’s labeled test sample. "
+                   "F1, recall, and error counts use that cutoff. Select Score cutoff to see the thresholds.")
     selection = {}
     if four_sites:
         st.caption("Click a row to open its map. Select Four-site scorecard to return to this metric.")
