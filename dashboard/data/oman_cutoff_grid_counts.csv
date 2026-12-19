@@ -1,0 +1,3 @@
+policy,a_cutoff,e_cutoff,cells,neither,a_only,e_only,both
+locked,0.24,0.25,440640,984,11670,21,427965
+test_best,0.72,0.53375,440640,259300,27134,10915,143291

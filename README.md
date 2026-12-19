@@ -471,7 +471,11 @@ For Oman, use `--regions oman` and add `--hydrorivers-africa` with the Africa
 shapefile ZIP alongside the Asia and Europe and Middle East ZIPs. The Oman
 rasters cover the April 2024 study window on a **720 × 612** grid. All
 **440,640 cells** have scores from both models. At the locked cutoffs, both
-models flag **97.1%** of that grid. The point validation reproduced both
+models flag **97.12%** of that grid. With the cutoffs chosen on the 82 labeled
+Oman points, both models flag **32.52%**. These percentages describe coverage
+across the full study grid. [Compare Oman cutoffs](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=Compare%20cutoffs)
+
+The point validation reproduced both
 checkpoints’ archived scores and flood calls at all **82** Sentinel-1 test
 locations from 19 April. [Oman swipe map](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=A%2FE%20swipe)
 
@@ -618,6 +622,8 @@ python -m streamlit run app.py
 - **Compare sites** opens A and E score maps, cutoff agreement, evaluation
   metrics, and GeoTIFF downloads for all five mapped study areas.
   **Show test errors** in Oman uses the 82 Sentinel-1 test locations.
+  **Compare cutoffs** shows Oman’s two agreement maps together and reports
+  full-grid coverage for A, E, and both models.
   **Benchmark highlights**
   compares Yeoju, Lower Severn, São Paulo, and Oman with the published accuracy
   figures. **All-site

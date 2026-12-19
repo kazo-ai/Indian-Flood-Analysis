@@ -25,6 +25,7 @@ def build_map_previews(raster_dir, sites=None):
         cols = np.arange(stride // 2, region["width"], stride)
         scores = {}
         masks = {}
+        oman_rasters = {}
         for model, record in region["models"].items():
             path = raster_dir / record["raster"]
             with path.open("rb") as stream:
@@ -34,13 +35,36 @@ def build_map_previews(raster_dir, sites=None):
                 transform = raster.transform
                 if list(transform)[:6] != region["transform"]:
                     raise ValueError(f"Unexpected grid for {path.name}")
-                values = raster.read(1, masked=True)[np.ix_(rows, cols)]
+                band = raster.read(1, masked=True)
+                if site == "oman":
+                    oman_rasters[model] = band
+                values = band[np.ix_(rows, cols)]
                 scores[model] = values.filled(np.nan)
                 masks[model] = np.ma.getmaskarray(values)
         np.testing.assert_array_equal(masks["A"], masks["E"])
         lon = transform.c + (cols + 0.5) * transform.a
         lat = transform.f + (rows + 0.5) * transform.e
         np.savez_compressed(DATA / f"{site}.npz", lon=lon, lat=lat, **scores)
+        if site == "oman":
+            build_oman_grid_counts(oman_rasters, region)
+
+
+def build_oman_grid_counts(rasters, region):
+    a, e = rasters["A"], rasters["E"]
+    np.testing.assert_array_equal(np.ma.getmaskarray(a), np.ma.getmaskarray(e))
+    a, e = a.compressed(), e.compressed()
+    assert len(a) == len(e) == region["models"]["A"]["valid_pixels"]
+    sweep = pd.read_csv(TRANSFER / "outputs" / "external_best_accuracy_cutoffs.csv", float_precision="round_trip")
+    best = sweep.query("site == 'oman'").set_index("model")
+    rows = []
+    for policy, cutoffs in (("locked", {k: region["models"][k]["cutoff"] for k in ("A", "E")}),
+                            ("test_best", best.cutoff.to_dict())):
+        flags = (a > cutoffs["A"]).astype(np.uint8) + 2 * (e > cutoffs["E"])
+        counts = dict(zip(("neither", "a_only", "e_only", "both"), np.bincount(flags, minlength=4).tolist()))
+        if policy == "locked":
+            assert counts == region["locked_cutoff_agreement_pixels"]
+        rows.append({"policy": policy, "a_cutoff": cutoffs["A"], "e_cutoff": cutoffs["E"], "cells": len(a), **counts})
+    pd.DataFrame(rows).to_csv(DATA / "oman_cutoff_grid_counts.csv", index=False)
 
 
 def build_cutoff_counts(prediction_path):

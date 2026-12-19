@@ -321,6 +321,36 @@ class DashboardTest(unittest.TestCase):
                 self.assertEqual(missed, metrics.loc[f"Model {name}", "Missed floods"])
                 self.assertEqual(f"{alarms} / 41", metrics.loc[f"Model {name}", "False alarms"])
 
+    def test_oman_cutoff_comparison_uses_full_grid_counts_and_two_preview_maps(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(site="oman", map="Compare cutoffs", cutoff="test_best")
+        with patch("dashboard.comparison_share.copy_button") as copy:
+            app.run()
+            self.assert_page_loads(app)
+            self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                             {"site": ["oman"], "map": ["Compare cutoffs"]})
+        table = app.dataframe[0].value
+        self.assertEqual(table["Cutoff policy"].tolist(), ["India-locked", "Best on test sample"])
+        np.testing.assert_allclose(table[["A flags", "E flags", "Both flag"]],
+                                   np.array([[439635, 427986, 427965], [170425, 154206, 143291]]) / 440640)
+
+        chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+        self.assertEqual(len(chart["data"]), 2)
+        self.assertEqual([trace["xaxis"] for trace in chart["data"]], ["x", "x2"])
+        cutoffs = ((.24, .25), (.72, .53375))
+        preview = load_preview("oman")
+        for trace, (a, e) in zip(chart["data"], cutoffs):
+            payload = trace["z"]
+            flags = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]).reshape(preview["A"].shape)
+            expected = (preview["A"] > a).astype(float) + 2 * (preview["E"] > e)
+            np.testing.assert_array_equal(flags, expected)
+
+        app.selectbox(key="study_area").select("laos").run()
+        self.assert_page_loads(app)
+        self.assertEqual(app.radio(key="map_view").value, "Scores")
+        self.assertNotIn("Compare cutoffs", app.radio(key="map_view").options)
+        self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
+
     def test_test_error_points_match_both_cutoff_benchmarks(self):
         for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),
                                ("test_best", BEST_CUTOFF_RESULTS)):

@@ -17,6 +17,8 @@ from dashboard.swipe_map import render_swipe_map
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure")
+COMPARE_CUTOFFS = "Compare cutoffs"
+OMAN_MAP_VIEWS = (*MAP_VIEWS[:3], COMPARE_CUTOFFS, *MAP_VIEWS[3:])
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -56,50 +58,61 @@ def load_preview(site):
 
 
 def make_map(site, view, cutoffs):
+    if view == "Cutoff agreement":
+        return make_agreement_map(site, {"": cutoffs}, view)
+
     preview = load_preview(site)
     coords = {"x": preview["lon"], "y": preview["lat"]}
-    region = external_map_region(site)
     models = MODEL_MANIFEST["models"]
-    west, south, east, north = region["bbox"]
-    ratio = 1 / np.cos(np.deg2rad((south + north) / 2))
-    if view == "Scores":
-        titles = tuple(f"Model {name} · {models[name]['predictors']} predictor families" for name in ("A", "E"))
-        figure = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.08,
-                               subplot_titles=titles)
-        for column, name in enumerate(("A", "E"), start=1):
-            figure.add_trace(go.Heatmap(
-                **coords, z=preview[name], coloraxis="coloraxis", hoverongaps=False,
-                hovertemplate=f"Model {name}: %{{z:.3f}}<br>%{{y:.4f}}°, %{{x:.4f}}°<extra></extra>",
-            ), row=1, col=column)
-        figure.update_layout(coloraxis={
-            "colorscale": "YlOrRd", "cmin": 0, "cmax": 1,
-            "colorbar": {"title": "Score", "len": 0.8, "thickness": 14},
-        })
-        figure.update_xaxes(matches="x", row=1, col=2)
-    else:
+    titles = tuple(f"Model {name} · {models[name]['predictors']} predictor families" for name in ("A", "E"))
+    figure = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.08, subplot_titles=titles)
+    for column, name in enumerate(("A", "E"), start=1):
+        figure.add_trace(go.Heatmap(
+            **coords, z=preview[name], coloraxis="coloraxis", hoverongaps=False,
+            hovertemplate=f"Model {name}: %{{z:.3f}}<br>%{{y:.4f}}°, %{{x:.4f}}°<extra></extra>",
+        ), row=1, col=column)
+    figure.update_coloraxes(colorscale="YlOrRd", cmin=0, cmax=1,
+                            colorbar={"title": "Score", "len": 0.8, "thickness": 14})
+    return style_raster_map(figure, site, view, 2)
+
+
+def make_agreement_map(site, policies, view):
+    preview = load_preview(site)
+    titles = tuple(f"{label}<br><sup>A &gt; {cutoffs['A']:g} · E &gt; {cutoffs['E']:g}</sup>" if label else ""
+                   for label, cutoffs in policies.items())
+    figure = make_subplots(rows=1, cols=len(policies), shared_yaxes=True, horizontal_spacing=0.08, subplot_titles=titles)
+    for column, cutoffs in enumerate(policies.values(), start=1):
         a, e = preview["A"], preview["E"]
         flags = (a > cutoffs["A"]).astype(float) + 2 * (e > cutoffs["E"])
         flags[~np.isfinite(a) | ~np.isfinite(e)] = np.nan
-        scale = [(edge, color) for index, color in enumerate(AGREEMENT_COLORS)
-                 for edge in (index / 4, (index + 1) / 4)]
-        figure = go.Figure(go.Heatmap(
-            **coords, z=flags, zmin=-0.5, zmax=3.5, colorscale=scale, hoverongaps=False,
-            colorbar={"tickmode": "array", "tickvals": list(range(4)), "ticktext": AGREEMENT_LABELS,
-                      "thickness": 14},
+        figure.add_trace(go.Heatmap(
+            x=preview["lon"], y=preview["lat"], z=flags, coloraxis="coloraxis", hoverongaps=False,
             customdata=np.stack((a, e), axis=-1),
             hovertemplate=(
                 "A: %{customdata[0]:.3f}<br>E: %{customdata[1]:.3f}"
                 "<br>%{y:.4f}°, %{x:.4f}°<extra></extra>"
             ),
-        ))
+        ), row=1, col=column)
+    scale = [(edge, color) for index, color in enumerate(AGREEMENT_COLORS)
+             for edge in (index / 4, (index + 1) / 4)]
+    figure.update_coloraxes(cmin=-0.5, cmax=3.5, colorscale=scale,
+                            colorbar={"tickmode": "array", "tickvals": list(range(4)), "ticktext": AGREEMENT_LABELS,
+                                      "thickness": 14})
+    return style_raster_map(figure, site, view, len(policies))
 
+
+def style_raster_map(figure, site, view, columns):
+    west, south, east, north = external_map_region(site)["bbox"]
+    ratio = 1 / np.cos(np.deg2rad((south + north) / 2))
     figure.update_xaxes(range=[west, east], title_text="Longitude", tickformat=".2f", constrain="domain",
                         showgrid=False, zeroline=False)
+    if columns > 1:
+        figure.update_xaxes(matches="x", row=1, col=2)
     figure.update_yaxes(range=[south, north], tickformat=".2f", constrain="domain",
                         showgrid=False, zeroline=False)
     figure.update_layout(
         yaxis={"scaleanchor": "x", "scaleratio": ratio, "title": "Latitude"},
-        margin={"l": 48, "r": 24, "t": 50 if view == "Scores" else 15, "b": 42},
+        margin={"l": 48, "r": 24, "t": 54 if columns > 1 else 15, "b": 42},
         height=470, dragmode="zoom",
         plot_bgcolor="#E7EDF2", uirevision=f"{site}-{view}",
     )
@@ -113,12 +126,13 @@ def comparison_defaults():
         value = query.get(key)
         return value if value in options else next(iter(options))
 
+    site = choice("site", STUDY_SITES)
     return {
         "comparison_view": SCORECARD_PANELS.get(query.get("panel"), "Study area"),
         "scorecard_metric": choice("metric", SCORECARD_METRICS),
         "scorecard_cutoff": choice("cutoff", SCORECARD_CUTOFFS),
-        "study_area": choice("site", STUDY_SITES),
-        "map_view": choice("map", MAP_VIEWS),
+        "study_area": site,
+        "map_view": choice("map", OMAN_MAP_VIEWS if site == "oman" else MAP_VIEWS),
         "error_model_filter": choice("model", ERROR_MODELS),
         "show_missed_floods": query.get("missed") != "0",
         "show_false_alarms": query.get("alarms") != "0",
@@ -289,6 +303,25 @@ def render_oman_test_errors(cutoffs, cutoff_mode):
     render_test_errors("oman", cutoff_mode, data=data)
 
 
+def render_oman_cutoff_comparison():
+    grid = read_csv(DATA / "oman_cutoff_grid_counts.csv").set_index("policy")
+    policies = {SCORECARD_CUTOFFS[key]: {"A": row.a_cutoff, "E": row.e_cutoff} for key, row in grid.iterrows()}
+    coverage = pd.DataFrame({
+        "Cutoff policy": grid.index.map(SCORECARD_CUTOFFS),
+        "A flags": (grid.a_only + grid.both) / grid.cells,
+        "E flags": (grid.e_only + grid.both) / grid.cells,
+        "Both flag": grid.both / grid.cells,
+    })
+    st.dataframe(coverage, hide_index=True, width="stretch", key="oman_grid_coverage",
+                 column_config={col: st.column_config.NumberColumn(format="percent")
+                                for col in ("A flags", "E flags", "Both flag")})
+    st.caption(f"Shares use all {grid.cells.iloc[0]:,} mapped cells. Each model total includes cells flagged by both.")
+    st.plotly_chart(make_agreement_map("oman", policies, COMPARE_CUTOFFS), width="stretch",
+                    key="oman_cutoff_comparison", config={"displaylogo": False})
+    st.caption("The maps show sampled previews. Best cutoffs were chosen on the 82 labeled Oman test points.")
+    render_map_downloads("oman")
+
+
 def render_sites():
     # Retain controls while their panel is hidden.
     for key, default in comparison_defaults().items():
@@ -307,9 +340,19 @@ def render_sites():
 
     site_control, cutoff_control = st.columns([1, 2])
     site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
+    views = OMAN_MAP_VIEWS if site == "oman" else MAP_VIEWS
+    if st.session_state.map_view not in views:
+        st.session_state.map_view = views[0]
+    view = st.radio("Map view", views, horizontal=True, key="map_view")
+    if view == COMPARE_CUTOFFS:
+        with share:
+            copy_view(site=site, map=view)
+        st.subheader(STUDY_SITES[site])
+        render_oman_cutoff_comparison()
+        return
+
     cutoff_mode = select_cutoff(cutoff_control)
     use_best = cutoff_mode == "test_best"
-    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
 
     share_params = {"site": site, "map": view}
     if use_best:
@@ -366,14 +409,16 @@ def render_sites():
     st.markdown(f"[See the comparison with published studies]({REPOSITORY}#all-site-scorecard)")
 
 
-def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
-    cells = external_map_region(site)["models"]["A"]["valid_pixels"]
-    cell_card.metric("Mapped cells per model", f"{cells:,}", border=True)
-
+def render_map_downloads(site):
     downloads = st.columns(2)
     for column, name in zip(downloads, ("A", "E")):
         column.link_button(f"Download Model {name} GeoTIFF", raster_download(site, name), width="stretch")
 
+
+def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
+    cells = external_map_region(site)["models"]["A"]["valid_pixels"]
+    cell_card.metric("Mapped cells per model", f"{cells:,}", border=True)
+    render_map_downloads(site)
     if view == "Published figure":
         if cutoff_mode == "test_best":
             st.caption("The published figure uses the India-locked cutoffs.")
