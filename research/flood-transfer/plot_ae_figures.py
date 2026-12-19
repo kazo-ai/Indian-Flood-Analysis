@@ -123,7 +123,7 @@ def detail_maps(raster_dir, audit, output):
     agreement = ListedColormap(AGREEMENT_COLORS).with_extremes(bad=MASKED)
     mask_norm = BoundaryNorm(np.arange(-0.5, 4), agreement.N)
     score_norm = Normalize(0, 1)
-    for site in EXTERNAL_REGIONS:
+    for site in audit["regions"]:
         region = audit["regions"][site]["models"]
         a, e = [check_raster(raster_dir / region[key]["raster"], region[key],
                              audit["model_sha256"][key], region[key]["cutoff"]) for key in ("A", "E")]
@@ -230,10 +230,14 @@ def main():
     parser.add_argument("--rasters", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--training-root", type=Path, help="Optional root of the archived training rosters")
+    parser.add_argument("--map-validation", type=Path, help="Render only the detailed maps in this validation record")
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
     configure_plots()
+    if args.map_validation:
+        detail_maps(args.rasters, json.loads(args.map_validation.read_text()), args.output)
+        return
     models = read_metrics(args.research)
     benchmark_figure(models, args.output / "ae_external_benchmark_metrics.png")
     benchmark_figure(models, args.output / "ae_external_error_rates.png", errors=True)

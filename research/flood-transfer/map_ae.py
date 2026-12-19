@@ -39,10 +39,15 @@ REGIONS = {
     "yeoju": ("Yeoju, South Korea", "Archived inventory grid", (127.3981, 37.1349, 127.7689, 37.4405)),
     "england": ("Lower Severn, England", "July 2007 study area", (-2.56, 51.77, -2.05, 52.31)),
     "sao_paulo": ("São Paulo, Brazil", "February 2020 study area", (-47.0, -23.72, -46.24, -23.36)),
+    "oman": ("Al Mudhaibi, Oman", "April 2024 study area", (57.85, 22.32, 58.45, 22.83)),
 }
 INDIA_REGIONS = ("assam", "bihar", "kerala")
 EXTERNAL_REGIONS = ("laos", "yeoju", "england", "sao_paulo")
-RIVER_ARCHIVES = {"england": "europe", "sao_paulo": "south_america"}
+RIVER_ARCHIVES = {
+    "england": ("europe",),
+    "sao_paulo": ("south_america",),
+    "oman": ("asia", "africa", "europe"),
+}
 
 
 def load_sources(research):
@@ -239,12 +244,7 @@ def predict_region(region, transform, width, height, paths, models, metadata,
     from stream_order import nearest
 
     _, _, bounds = REGIONS[region]
-    west, south, east, north = bounds
-    with ZipFile(hydro_rivers) as archive:
-        (shape,) = [name for name in archive.namelist() if Path(name).suffix.lower() == ".shp"]
-    layer = f"zip://{hydro_rivers.resolve()}!{shape}"
-    rivers = pyogrio.read_dataframe(layer, columns=["HYRIV_ID", "ORD_STRA"],
-                                    bbox=(west - 1, south - 1, east + 1, north + 1), use_arrow=True)
+    rivers = read_rivers(bounds, hydro_rivers)
     profile = {
         "driver": "GTiff", "height": height, "width": width, "count": 1, "dtype": "float64",
         "crs": "EPSG:4326", "transform": transform, "nodata": NODATA, "compress": "deflate",
@@ -289,11 +289,28 @@ def predict_region(region, transform, width, height, paths, models, metadata,
             "score_min": float(score.min()), "score_max": float(score.max()),
             "pixels_with_missing_predictor_by_column": missing,
         }
+        with path.open("rb") as stream:
+            stats[name]["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
         print(f"{region} Model {name}: mapped {len(score):,} valid cells", flush=True)
     with rasterio.open(output / stats["A"]["raster"]) as a, rasterio.open(output / stats["E"]["raster"]) as e:
         np.testing.assert_array_equal(a.read_masks(1), e.read_masks(1))
     return {"bbox": bounds, "width": width, "height": height, "transform": list(transform)[:6],
             "direct_raster_center_checks": checks, "models": stats}
+
+
+def read_rivers(bounds, hydro_rivers):
+    west, south, east, north = bounds
+    layers = []
+    archives = (hydro_rivers,) if isinstance(hydro_rivers, Path) else hydro_rivers
+    for path in archives:
+        with ZipFile(path) as archive:
+            (shape,) = [name for name in archive.namelist() if Path(name).suffix.lower() == ".shp"]
+        layer = f"zip://{path.resolve()}!{shape}"
+        rivers = pyogrio.read_dataframe(layer, columns=["HYRIV_ID", "ORD_STRA"],
+                                        bbox=(west - 1, south - 1, east + 1, north + 1), use_arrow=True)
+        if not rivers.empty:
+            layers.append(rivers)
+    return pd.concat(layers, ignore_index=True).drop_duplicates("HYRIV_ID")
 
 
 def display_ratio(bounds):
@@ -302,6 +319,8 @@ def display_ratio(bounds):
 
 
 def plot_group(regions):
+    if set(regions) == {"oman"}:
+        return "oman", "Al Mudhaibi study area"
     if set(regions).issubset(INDIA_REGIONS):
         return "india", "original study areas"
     if set(regions).issubset(EXTERNAL_REGIONS):
@@ -425,6 +444,7 @@ def main():
     parser.add_argument("--research", type=Path, default=ROOT, help="Published flood-transfer directory")
     parser.add_argument("--model-root", type=Path, help="Root containing model paths from models.json")
     parser.add_argument("--hydrorivers", type=Path, help="HydroRIVERS v1.0 Asia shapefile ZIP")
+    parser.add_argument("--hydrorivers-africa", type=Path, help="HydroRIVERS Africa shapefile ZIP")
     parser.add_argument("--hydrorivers-europe", type=Path, help="HydroRIVERS Europe and Middle East ZIP")
     parser.add_argument("--hydrorivers-south-america", type=Path, help="HydroRIVERS South America ZIP")
     parser.add_argument("--project", default=os.environ.get("FLOOD_GEE_PROJECT"))
@@ -441,13 +461,14 @@ def main():
         return
     if args.stage != "render" and not args.project:
         parser.error("Set FLOOD_GEE_PROJECT or pass --project")
-    river_paths = {"asia": args.hydrorivers, "europe": args.hydrorivers_europe,
+    river_paths = {"asia": args.hydrorivers, "africa": args.hydrorivers_africa, "europe": args.hydrorivers_europe,
                    "south_america": args.hydrorivers_south_america}
     if args.stage != "fetch":
         for region in args.regions:
-            archive = river_paths[RIVER_ARCHIVES.get(region, "asia")]
-            if archive is None or not archive.is_file():
-                parser.error(f"Pass the HydroRIVERS shapefile ZIP covering {REGIONS[region][0]}")
+            for name in RIVER_ARCHIVES.get(region, ("asia",)):
+                archive = river_paths[name]
+                if archive is None or not archive.is_file():
+                    parser.error(f"Pass the HydroRIVERS {name} shapefile ZIP for {REGIONS[region][0]}")
     if args.stride < 1 or not 1 <= args.tile_size <= 500 or args.workers < 1:
         parser.error("Use positive stride and workers and a tile size of 1 to 500")
 
@@ -497,9 +518,9 @@ def main():
     rasters.mkdir(exist_ok=True)
     stats = {}
     for region in args.regions:
-        archive = river_paths[RIVER_ARCHIVES.get(region, "asia")]
+        archives = [river_paths[name] for name in RIVER_ARCHIVES.get(region, ("asia",))]
         stats[region] = predict_region(region, *grid[region], windows[region], models, manifest["models"],
-                                       archive, rasters, checks[region])
+                                       archives, rasters, checks[region])
     receipt = {"crs": "EPSG:4326", "grid_arc_seconds": args.stride * 3,
                "versions": {"scikit-learn": sklearn.__version__, "rasterio": rasterio.__version__,
                             "earthengine-api": ee.__version__},

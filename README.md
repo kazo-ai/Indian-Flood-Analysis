@@ -391,11 +391,12 @@ without querying Earth Engine again.
 ## A and E susceptibility maps outside India
 
 The original 150k India-trained **Model A (17 predictor families)** and
-**Model E (19)** were applied to the four external benchmark areas. Both
+**Model E (19)** were applied to five external benchmark areas. Both
 models use the same **3 arc-second grid** within each area and the same
 mask for persistent water and missing terrain coverage. The map windows
 cover the archived Nam Ngum benchmark points, the Yeoju inventory grid,
-the Lower Severn study area, and the São Paulo event sampling area.
+the Lower Severn and São Paulo study areas, and the Al Mudhaibi study window
+in Oman (57.85–58.45° E, 22.32–22.83° N).
 [Nam Ngum inventory](https://data.mendeley.com/datasets/vhyykrs5pr/1) ·
 [Yeoju archive](https://data.kigam.re.kr/data/PA-132) ·
 [England and São Paulo point tests](#a-vs-e-vs-published-benchmarks)
@@ -409,10 +410,10 @@ the original labeled samples within the windows.
 
 ![Agreement between A and E at their locked India cutoffs across the four external sites](outputs/figures/ae_cutoff_agreement_external.png)
 
-The agreement figure applies the original India-selected cutoffs. A flags
-cells **above 0.24** and E flags cells **above 0.25** at all four sites.
-E uses the nearest HydroRIVERS reach from
-the Asia, Europe and Middle East, or South America archive, as appropriate.
+The agreement figures apply the original India-selected cutoffs. A flags
+cells **above 0.24** and E flags cells **above 0.25**. E uses the nearest
+HydroRIVERS reach. Oman uses the same Asia, Africa, and Europe and Middle East
+archives that were used for its point benchmark.
 [External raster validation and map bounds](research/flood-transfer/outputs/ae_external_map_validation.json)
 
 ### Download the external GeoTIFFs
@@ -428,11 +429,12 @@ their cutoff agreement map.
 | Yeoju, South Korea | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/yeoju_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/yeoju_model_e.tif) | [Open figure](outputs/figures/ae_external_yeoju.png) |
 | Lower Severn, England | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/england_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/england_model_e.tif) | [Open figure](outputs/figures/ae_external_england.png) |
 | São Paulo, Brazil | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/sao_paulo_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/sao_paulo_model_e.tif) | [Open figure](outputs/figures/ae_external_sao_paulo.png) |
+| Al Mudhaibi, Oman | [Download A](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/oman_model_a.tif) | [Download E](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/oman_model_e.tif) | [Open figure](outputs/figures/ae_external_oman.png) |
 
 [GitHub release with the checkpoints and GeoTIFFs](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/tag/flood-transfer-models-v1)
 
 <details>
-<summary>View detailed susceptibility and agreement maps for all four sites</summary>
+<summary>View detailed susceptibility and agreement maps for all five sites</summary>
 
 ![Nam Ngum, Laos susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_laos.png)
 
@@ -441,6 +443,8 @@ their cutoff agreement map.
 ![Lower Severn, England susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_england.png)
 
 ![São Paulo, Brazil susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_sao_paulo.png)
+
+![Al Mudhaibi, Oman susceptibility scores and locked-cutoff agreement for Models A and E](outputs/figures/ae_external_oman.png)
 
 </details>
 
@@ -462,6 +466,14 @@ python research/flood-transfer/map_ae.py \
 ```
 
 </details>
+
+For Oman, use `--regions oman` and add `--hydrorivers-africa` with the Africa
+shapefile ZIP alongside the Asia and Europe and Middle East ZIPs. The Oman
+rasters cover the April 2024 study window on a **720 × 612** grid. All
+**440,640 cells** have scores from both models. At the locked cutoffs, both
+models flag **97.1%** of that grid. The point validation reproduced both
+checkpoints’ archived scores and flood calls at all **82** Sentinel-1 test
+locations from 19 April. [Oman swipe map](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=A%2FE%20swipe)
 
 ## Predictor overlap across ten external studies
 
@@ -603,10 +615,10 @@ python -m pip install -r requirements_streamlit.txt
 python -m streamlit run app.py
 ```
 
-- **Compare sites** opens A and E score maps, cutoff agreement, and evaluation
-  metrics. The four original mapped sites include GeoTIFF links. Oman shows
-  the 82 Sentinel-1 test locations from 19 April 2024 as a point map, with
-  score layers, cutoff agreement, and test errors. **Benchmark highlights**
+- **Compare sites** opens A and E score maps, cutoff agreement, evaluation
+  metrics, and GeoTIFF downloads for all five mapped study areas.
+  **Show test errors** in Oman uses the 82 Sentinel-1 test locations.
+  **Benchmark highlights**
   compares Yeoju, Lower Severn, São Paulo, and Oman with the published accuracy
   figures. **All-site
   scorecard** shows the saved results for all 13 sites. The cutoff policy

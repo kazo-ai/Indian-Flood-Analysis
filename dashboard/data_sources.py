@@ -27,7 +27,7 @@ SCORECARD_CUTOFF_CURVES = DATA / "external_cutoff_curves.csv"
 M21 = "M21 Extra Trees"
 H2 = "H2 Soft-Voting (RF+XGB+MLP)"
 MODEL_MANIFEST = json.loads((TRANSFER / "models.json").read_text())
-EXTERNAL_MAPS = json.loads((TRANSFER / "outputs" / "ae_external_map_validation.json").read_text())
+EXTERNAL_MAP_VALIDATION = TRANSFER / "outputs" / "ae_external_map_validation.json"
 
 
 @st.cache_data(show_spinner=False)
@@ -39,6 +39,10 @@ def load_optional_csv(path):
     return read_csv(path) if Path(path).is_file() else None
 
 
+def external_map_region(site):
+    return json.loads(EXTERNAL_MAP_VALIDATION.read_text())["regions"][site]
+
+
 def raster_download(site, model):
-    filename = EXTERNAL_MAPS["regions"][site]["models"][model]["raster"]
+    filename = external_map_region(site)["models"][model]["raster"]
     return f"{RELEASE}/{filename}"

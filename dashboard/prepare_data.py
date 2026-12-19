@@ -15,9 +15,11 @@ TRANSFER = ROOT / "research" / "flood-transfer"
 DATA = Path(__file__).resolve().parent / "data"
 
 
-def build_map_previews(raster_dir):
+def build_map_previews(raster_dir, sites=None):
     validation = json.loads((TRANSFER / "outputs" / "ae_external_map_validation.json").read_text())
-    for site, region in validation["regions"].items():
+    regions = validation["regions"]
+    for site in regions if sites is None else sites:
+        region = regions[site]
         stride = math.ceil(max(region["height"], region["width"]) / 300)
         rows = np.arange(stride // 2, region["height"], stride)
         cols = np.arange(stride // 2, region["width"], stride)
@@ -79,8 +81,10 @@ def build_cutoff_counts(prediction_path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rasters", required=True, type=Path)
-    parser.add_argument("--holdout-predictions", required=True, type=Path)
+    parser.add_argument("--sites", nargs="+", help="Limit previews to these map areas")
+    parser.add_argument("--holdout-predictions", type=Path)
     args = parser.parse_args()
     DATA.mkdir(exist_ok=True)
-    build_map_previews(args.rasters)
-    build_cutoff_counts(args.holdout_predictions)
+    build_map_previews(args.rasters, args.sites)
+    if args.holdout_predictions:
+        build_cutoff_counts(args.holdout_predictions)

@@ -28,7 +28,7 @@ from dashboard.prepare_scorecard_cutoffs import best_cutoff
 from dashboard.site_errors import load_test_errors
 from dashboard.sites import (
     ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, HIGHLIGHT_SITES, SCORECARD_METRICS,
-    SCORECARD_MODELS, load_preview, make_map, scorecard_scores,
+    SCORECARD_MODELS, STUDY_SITES, load_preview, make_map, scorecard_scores,
 )
 from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
@@ -44,10 +44,10 @@ class DashboardTest(unittest.TestCase):
     def test_site_picker_uses_each_sites_published_scores_and_downloads(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
         reference = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).set_index(["site", "model"])
-        for site in SITES:
+        for site in STUDY_SITES:
             app.selectbox(key="study_area").select(site).run()
             self.assert_page_loads(app)
-            self.assertEqual(app.subheader[0].value, SITES[site])
+            self.assertEqual(app.subheader[0].value, STUDY_SITES[site])
             self.assertEqual(app.metric[0].value, f"{reference.loc[(site, 'A'), 'accuracy']:.2%}")
             self.assertEqual(app.metric[1].value, f"{reference.loc[(site, 'E'), 'accuracy']:.2%}")
             self.assertEqual([button.proto.url for button in app.get("link_button")],
@@ -242,7 +242,7 @@ class DashboardTest(unittest.TestCase):
     def test_swipe_uses_the_aligned_preview_scores_and_locked_cutoffs(self):
         app = AppTest.from_file(str(ROOT / "app.py")).run()
         app.radio(key="map_view").set_value("A/E swipe").run()
-        for site in SITES:
+        for site in STUDY_SITES:
             app.selectbox(key="study_area").select(site).run()
             self.assert_page_loads(app)
             self.assertTrue(any("Drag the divider" in item.value for item in app.caption))
@@ -264,7 +264,7 @@ class DashboardTest(unittest.TestCase):
         app.query_params.update(cutoff="test_best", map="A/E swipe")
         with patch("dashboard.comparison_share.copy_button") as copy, patch("dashboard.swipe_map.swipe_component") as swipe:
             app.run()
-            for site in SITES:
+            for site in STUDY_SITES:
                 with self.subTest(site=site):
                     app.selectbox(key="study_area").select(site).run()
                     self.assert_page_loads(app)
@@ -299,7 +299,8 @@ class DashboardTest(unittest.TestCase):
         app.query_params.update(site="oman", map="Cutoff agreement")
         app.run()
         self.assertEqual(app.selectbox(key="study_area").value, "oman")
-        self.assertFalse(app.get("link_button"))
+        self.assertEqual([button.proto.url for button in app.get("link_button")],
+                         [raster_download("oman", model) for model in ("A", "E")])
         for policy in ("locked", "test_best"):
             app.radio(key="scorecard_cutoff").set_value(policy).run()
             app.radio(key="map_view").set_value("Cutoff agreement").run()

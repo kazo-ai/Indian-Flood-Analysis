@@ -8,16 +8,15 @@ import streamlit as st
 
 from dashboard.comparison_share import copy_view
 from dashboard.data_sources import (
-    DATA, EXTERNAL_MAPS, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY,
-    SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TRANSFER, raster_download, read_csv,
+    DATA, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY,
+    SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TRANSFER, external_map_region, raster_download, read_csv,
 )
-from dashboard.site_errors import ERROR_MODELS, LABELS, point_map_layout, render_test_errors
+from dashboard.site_errors import ERROR_MODELS, render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Show test errors", "Published figure")
-POINT_MAP_VIEWS = ("Scores", "Cutoff agreement", "Show test errors")
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -59,7 +58,7 @@ def load_preview(site):
 def make_map(site, view, cutoffs):
     preview = load_preview(site)
     coords = {"x": preview["lon"], "y": preview["lat"]}
-    region = EXTERNAL_MAPS["regions"][site]
+    region = external_map_region(site)
     models = MODEL_MANIFEST["models"]
     west, south, east, north = region["bbox"]
     ratio = 1 / np.cos(np.deg2rad((south + north) / 2))
@@ -282,36 +281,12 @@ def render_scorecard(released, share, panel):
     st.markdown(f"[See the test setups and score sources]({REPOSITORY}#{section})")
 
 
-def render_oman_map(view, cutoffs, cutoff_mode):
+def render_oman_test_errors(cutoffs, cutoff_mode):
     points = pd.read_csv(DATA / "oman_test_points.csv", float_precision="round_trip")
     calls = {model: points[f"{model}_score"].to_numpy() > cutoff for model, cutoff in cutoffs.items()}
-    if view == "Show test errors":
-        data = {"lon": points.lon.to_numpy(), "lat": points.lat.to_numpy(),
-                "flood": points.flood.to_numpy(dtype=bool), **calls}
-        render_test_errors("oman", cutoff_mode, data=data)
-        return
-
-    figure = go.Figure()
-    details = points[["A_score", "E_score"]].assign(reference=points.flood.astype(bool).map(LABELS))
-    hover = "Reference: %{customdata[2]}<br>A: %{customdata[0]:.5f}<br>E: %{customdata[1]:.5f}<extra></extra>"
-    if view == "Scores":
-        model = st.radio("Score layer", ("A", "E"), format_func=SCORECARD_MODELS.__getitem__, horizontal=True)
-        figure.add_scattermap(
-            lon=points.lon, lat=points.lat, mode="markers", customdata=details, hovertemplate=hover,
-            marker={"size": 11, "color": points[f"{model}_score"], "colorscale": "YlOrRd", "cmin": 0, "cmax": 1,
-                    "showscale": True, "colorbar": {"title": "Score"}},
-        )
-    else:
-        flags = calls["A"].astype(int) + 2 * calls["E"]
-        for index, (label, color) in enumerate(zip(AGREEMENT_LABELS, AGREEMENT_COLORS)):
-            selected = flags == index
-            if selected.any():
-                figure.add_scattermap(lon=points.lon[selected], lat=points.lat[selected], mode="markers", name=label,
-                                      customdata=details[selected], hovertemplate=hover, marker={"size": 11, "color": color})
-    figure.update_layout(map=point_map_layout(points.lon.to_numpy(), points.lat.to_numpy(), st.context.theme.type == "dark"),
-                         height=440, margin={"l": 0, "r": 0, "t": 0, "b": 30}, legend={"orientation": "h"},
-                         uirevision="oman")
-    st.plotly_chart(figure, key="oman_test_points", config={"displaylogo": False})
+    data = {"lon": points.lon.to_numpy(), "lat": points.lat.to_numpy(),
+            "flood": points.flood.to_numpy(dtype=bool), **calls}
+    render_test_errors("oman", cutoff_mode, data=data)
 
 
 def render_sites():
@@ -334,10 +309,7 @@ def render_sites():
     site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
     cutoff_mode = select_cutoff(cutoff_control)
     use_best = cutoff_mode == "test_best"
-    views = POINT_MAP_VIEWS if site == "oman" else MAP_VIEWS
-    if st.session_state.map_view not in views:
-        st.session_state.map_view = views[0]
-    view = st.radio("Map view", views, horizontal=True, key="map_view")
+    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
 
     share_params = {"site": site, "map": view}
     if use_best:
@@ -365,14 +337,11 @@ def render_sites():
         change = f"{100 * (row.accuracy - locked.loc[model, 'accuracy']):+.2f} pp vs locked" if use_best else None
         column.metric(f"Model {model} accuracy", f"{row.accuracy:.2%}", delta=change, border=True)
     cards[2].metric("Labeled test locations", f"{int(a.n):,}", border=True)
-    if site == "oman":
-        cards[3].metric("Labeled floods", f"{int(a.actual_flood):,}", border=True)
-        st.caption("The map shows 82 Sentinel-1 test locations from 19 April 2024.")
-        render_oman_map(view, cutoffs, cutoff_mode)
-    else:
-        render_raster_map(site, view, cutoffs, cutoff_mode, cards[3])
+    render_raster_map(site, view, cutoffs, cutoff_mode, cards[3])
 
     st.subheader("Test metrics")
+    if site == "oman":
+        st.caption("Oman test metrics use 82 Sentinel-1 locations from 19 April 2024.")
     table = pd.DataFrame({
         "Score cutoff": rows.cutoff,
         "Accuracy": rows.accuracy,
@@ -398,7 +367,7 @@ def render_sites():
 
 
 def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
-    cells = EXTERNAL_MAPS["regions"][site]["models"]["A"]["valid_pixels"]
+    cells = external_map_region(site)["models"]["A"]["valid_pixels"]
     cell_card.metric("Mapped cells per model", f"{cells:,}", border=True)
 
     downloads = st.columns(2)
@@ -414,7 +383,10 @@ def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
                    "The map uses sampled previews. Gray cells are masked.")
         render_swipe_map(site, load_preview(site), cutoffs)
     elif view == "Show test errors":
-        render_test_errors(site, cutoff_mode)
+        if site == "oman":
+            render_oman_test_errors(cutoffs, cutoff_mode)
+        else:
+            render_test_errors(site, cutoff_mode)
     else:
         st.plotly_chart(make_map(site, view, cutoffs), width="stretch", key="external_map",
                         config={"displaylogo": False})
