@@ -736,6 +736,8 @@ python -m streamlit run app.py
   test points switched predictions between the two cutoffs. The table compares
   floods recovered, newly missed floods, and false alarms added or removed
   for all three models at the selected site.
+  **Download all-site cutoff changes CSV** exports the counts, cutoffs, and
+  labeled sample sizes for all four study areas in one file.
   Pick a **Change type** and use **Download CSV** to export matching points
   with coordinates, reference labels, and predictions at both cutoffs.
   [Open the São Paulo 100k test point changes](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=sao_paulo&map=Show%20test%20errors&error_change=100k)

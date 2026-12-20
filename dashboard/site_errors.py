@@ -144,20 +144,44 @@ def cutoff_change_masks(data):
     return {label: (flood == actual) & (best == call) for actual, call, label, _, _ in CUTOFF_CHANGES}
 
 
-def render_test_cutoff_changes(site, model, cutoff_caption):
+def cutoff_change_counts(masks):
+    return {label: int(mask.sum()) for label, mask in masks.items()}
+
+
+@st.cache_data(show_spinner=False)
+def all_site_cutoff_changes_csv(sites, cutoffs):
+    rows = []
+    for site, area in sites.items():
+        for model, label in MODEL_LABELS.items():
+            record = cutoffs.loc[(site, model)]
+            masks = cutoff_change_masks(load_test_cutoff_changes(site, model))
+            rows.append({
+                "Study area": area,
+                "Model": label,
+                "Labeled test points": int(record.n),
+                "India-locked cutoff": record.locked_cutoff,
+                "Best cutoff on test sample": record.cutoff,
+                **cutoff_change_counts(masks),
+            })
+    return pd.DataFrame(rows).to_csv(index=False)
+
+
+def render_test_cutoff_changes(site, model, sites, cutoffs):
     data_by_model = {name: load_test_cutoff_changes(site, name) for name in MODEL_LABELS}
     masks_by_model = {name: cutoff_change_masks(points) for name, points in data_by_model.items()}
-    summary = pd.DataFrame({
-        "Change": TEST_CHANGE_TYPES[1:],
-        **{MODEL_LABELS[name]: [int(mask.sum()) for mask in masks.values()] for name, masks in masks_by_model.items()},
-    })
+    summary = pd.DataFrame({MODEL_LABELS[name]: cutoff_change_counts(masks) for name, masks in masks_by_model.items()})
+    summary = summary.rename_axis("Change").reset_index()
     st.dataframe(summary, hide_index=True, width="stretch", key="test_cutoff_change_counts",
                  column_config={label: st.column_config.NumberColumn(format="localized") for label in MODEL_LABELS.values()})
     st.caption("Counts use each model’s own cutoffs. The change filter applies to the map and CSV.")
+    st.download_button("Download all-site cutoff changes CSV", data=all_site_cutoff_changes_csv(sites, cutoffs),
+                       file_name="all_site_test_cutoff_changes.csv", mime="text/csv", on_click="ignore")
 
     data = data_by_model[model]
     flood, best = data["flood"], data["test_best"]
-    st.caption(cutoff_caption)
+    record = cutoffs.loc[(site, model)]
+    st.caption(f"India-locked cutoff **{record.locked_cutoff:g}** → Best on test sample **{record.cutoff:g}** "
+               f"· {int(record.n):,} labeled test points")
     controls, download = st.columns([2, 1], vertical_alignment="bottom")
     change_type = controls.selectbox("Change type", TEST_CHANGE_TYPES, key="test_cutoff_change_type")
     groups = [(label, light, dark, masks_by_model[model][label])

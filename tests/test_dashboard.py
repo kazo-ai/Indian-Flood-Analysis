@@ -34,6 +34,13 @@ from dashboard.swipe_map import swipe_payload
 from dashboard.training import ADDED_PIN_COLOR, EARLIER_PIN_COLOR, FOCUSED_PIN_COLOR
 
 ROOT = Path(__file__).resolve().parents[1]
+TEST_CUTOFF_CHANGE_COUNTS = {
+    "yeoju": {"A": (9854, 0, 6175, 0), "E": (17761, 0, 8724, 0), "100k": (0, 1194, 0, 1440)},
+    "england": {"A": (0, 40, 0, 49), "E": (0, 22, 0, 31), "100k": (0, 0, 0, 2)},
+    "sao_paulo": {"A": (2, 0, 0, 0), "E": (15, 0, 10, 0), "100k": (21, 0, 18, 0)},
+    "oman": {"A": (0, 6, 0, 31), "E": (0, 6, 0, 34), "100k": (0, 8, 0, 27)},
+}
+TEST_CUTOFF_CHANGE_LABELS = ["Floods recovered", "Newly missed floods", "False alarms added", "False alarms removed"]
 
 
 class DashboardTest(unittest.TestCase):
@@ -685,13 +692,7 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.radio(key="error_model_filter").value, "All errors")
 
     def test_test_point_cutoff_changes_match_archived_predictions_for_every_site_and_model(self):
-        counts = {
-            "yeoju": {"A": (9854, 0, 6175, 0), "E": (17761, 0, 8724, 0), "100k": (0, 1194, 0, 1440)},
-            "england": {"A": (0, 40, 0, 49), "E": (0, 22, 0, 31), "100k": (0, 0, 0, 2)},
-            "sao_paulo": {"A": (2, 0, 0, 0), "E": (15, 0, 10, 0), "100k": (21, 0, 18, 0)},
-            "oman": {"A": (0, 6, 0, 31), "E": (0, 6, 0, 34), "100k": (0, 8, 0, 27)},
-        }
-        labels = ["Floods recovered", "Newly missed floods", "False alarms added", "False alarms removed"]
+        labels = TEST_CUTOFF_CHANGE_LABELS
         best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
         app = AppTest.from_file(str(ROOT / "app.py"))
         app.query_params.update(map="Show test errors", pair="e-100k", cutoff="test_best")
@@ -702,7 +703,8 @@ class DashboardTest(unittest.TestCase):
             for site in STUDY_SITES:
                 app.selectbox(key="study_area").select(site).run()
                 expected = pd.DataFrame({"Change": labels,
-                                         **{SCORECARD_MODELS[model]: values for model, values in counts[site].items()}})
+                                         **{SCORECARD_MODELS[model]: values
+                                            for model, values in TEST_CUTOFF_CHANGE_COUNTS[site].items()}})
                 for model in SCORECARD_MODELS:
                     with self.subTest(site=site, model=model):
                         app.radio(key="test_cutoff_change_model").set_value(model).run()
@@ -780,8 +782,8 @@ class DashboardTest(unittest.TestCase):
                     payload = trace["customdata"]
                     np.testing.assert_array_equal(np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]),
                                                   np.flatnonzero(mask))
-                    download.assert_called_once()
-                    args = download.call_args.kwargs
+                    [points_download] = [call for call in download.call_args_list if call.args == ("Download CSV",)]
+                    args = points_download.kwargs
                     suffix = change.lower().replace(" ", "_")
                     self.assertEqual(args["file_name"], f"{site}_{model.lower()}_test_cutoff_changes_{suffix}.csv")
                     pd.testing.assert_frame_equal(
@@ -798,11 +800,12 @@ class DashboardTest(unittest.TestCase):
             self.assert_page_loads(app)
             pd.testing.assert_frame_equal(app.dataframe[0].value, comparison)
             self.assertFalse(app.get("plotly_chart"))
-            download.assert_not_called()
+            self.assertEqual([call.args for call in download.call_args_list], [("Download all-site cutoff changes CSV",)])
 
+            download.reset_mock()
             app.selectbox(key="test_cutoff_change_type").select("All changes").run()
-            download.assert_called_once()
-            all_points = pd.read_csv(StringIO(download.call_args.kwargs["data"]))
+            [points_download] = [call for call in download.call_args_list if call.args == ("Download CSV",)]
+            all_points = pd.read_csv(StringIO(points_download.kwargs["data"]))
             self.assertEqual(all_points.change_type.value_counts().to_dict(), {"Newly missed floods": 6, "False alarms removed": 31})
 
         shared = AppTest.from_file(str(ROOT / "app.py"))
@@ -812,6 +815,37 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(shared)
         self.assertEqual(shared.selectbox(key="test_cutoff_change_type").value, "False alarms removed")
         self.assertEqual(shared.dataframe[0].value["Extra Trees 100k"].tolist(), [0, 0, 0, 2])
+
+    def test_all_site_test_cutoff_changes_csv_includes_every_model_and_site(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(site="oman", map="Show test errors", error_change="100k", change_type="Floods recovered")
+        label = "Download all-site cutoff changes CSV"
+        with patch("streamlit.download_button", wraps=st.download_button) as download:
+            app.run()
+            self.assert_page_loads(app)
+            download.assert_called_once()
+            self.assertEqual(download.call_args.args, (label,))
+            args = download.call_args.kwargs
+            self.assertEqual(args["file_name"], "all_site_test_cutoff_changes.csv")
+            self.assertEqual(args["mime"], "text/csv")
+            csv = pd.read_csv(StringIO(args["data"]), float_precision="round_trip")
+            self.assertEqual(len(csv), 12)
+            pairs = [(site, model) for site in STUDY_SITES for model in SCORECARD_MODELS]
+            self.assertEqual(list(zip(csv["Study area"], csv["Model"])),
+                             [(STUDY_SITES[site], SCORECARD_MODELS[model]) for site, model in pairs])
+            self.assertEqual(list(csv[TEST_CUTOFF_CHANGE_LABELS].itertuples(index=False, name=None)),
+                             [TEST_CUTOFF_CHANGE_COUNTS[site][model] for site, model in pairs])
+            cutoff_rows = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"]).loc[pairs]
+            np.testing.assert_array_equal(csv["Labeled test points"], cutoff_rows.n)
+            np.testing.assert_array_equal(csv["India-locked cutoff"], cutoff_rows.locked_cutoff)
+            np.testing.assert_array_equal(csv["Best cutoff on test sample"], cutoff_rows.cutoff)
+
+            app.selectbox(key="study_area").select("sao_paulo").run()
+            app.radio(key="test_cutoff_change_model").set_value("A").run()
+            download.reset_mock()
+            app.selectbox(key="test_cutoff_change_type").select("All changes").run()
+            [all_sites] = [call for call in download.call_args_list if call.args == (label,)]
+            self.assertEqual(all_sites.kwargs["data"], args["data"])
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (
