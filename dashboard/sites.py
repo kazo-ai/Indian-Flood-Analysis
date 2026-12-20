@@ -458,6 +458,7 @@ def render_sites():
             copy_view(**params)
         st.subheader(STUDY_SITES[site])
         cutoffs = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
+        cutoffs["locked_f1"] = scorecard_scores(metrics).set_index(["site", "model"]).f1
         render_test_cutoff_changes(site, model, STUDY_SITES, cutoffs)
         return
 

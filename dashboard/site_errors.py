@@ -161,6 +161,12 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
                 "Labeled test points": int(record.n),
                 "India-locked cutoff": record.locked_cutoff,
                 "Best cutoff on test sample": record.cutoff,
+                "India-locked accuracy (%)": 100 * record.locked_accuracy,
+                "Accuracy at best test cutoff (%)": 100 * record.accuracy,
+                "Accuracy change (pp)": 100 * (record.accuracy - record.locked_accuracy),
+                "India-locked flood F1": record.locked_f1,
+                "Flood F1 at best test cutoff": record.f1,
+                "Flood F1 change": record.f1 - record.locked_f1,
                 **cutoff_change_counts(masks),
             })
     return pd.DataFrame(rows).to_csv(index=False)

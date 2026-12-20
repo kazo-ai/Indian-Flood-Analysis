@@ -839,6 +839,15 @@ class DashboardTest(unittest.TestCase):
             np.testing.assert_array_equal(csv["Labeled test points"], cutoff_rows.n)
             np.testing.assert_array_equal(csv["India-locked cutoff"], cutoff_rows.locked_cutoff)
             np.testing.assert_array_equal(csv["Best cutoff on test sample"], cutoff_rows.cutoff)
+            np.testing.assert_allclose(csv["India-locked accuracy (%)"], 100 * cutoff_rows.locked_accuracy)
+            np.testing.assert_allclose(csv["Accuracy at best test cutoff (%)"], 100 * cutoff_rows.accuracy)
+            np.testing.assert_allclose(csv["Accuracy change (pp)"], 100 * (cutoff_rows.accuracy - cutoff_rows.locked_accuracy))
+            locked_caught = cutoff_rows.caught_flood.to_numpy() - csv["Floods recovered"] + csv["Newly missed floods"]
+            locked_alarms = cutoff_rows.false_alarms.to_numpy() - csv["False alarms added"] + csv["False alarms removed"]
+            locked_f1 = 2 * locked_caught / (cutoff_rows.actual_flood.to_numpy() + locked_caught + locked_alarms)
+            np.testing.assert_allclose(csv["India-locked flood F1"], locked_f1)
+            np.testing.assert_allclose(csv["Flood F1 at best test cutoff"], cutoff_rows.f1)
+            np.testing.assert_allclose(csv["Flood F1 change"], cutoff_rows.f1.to_numpy() - locked_f1, atol=1e-12)
 
             app.selectbox(key="study_area").select("sao_paulo").run()
             app.radio(key="test_cutoff_change_model").set_value("A").run()
