@@ -19,7 +19,7 @@ CHANGE_COLORS = ("#A13D66", "#DCE6EC", "#147078")
 COMPARE_CUTOFFS = "Compare cutoffs"
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Show test errors", "Published figure")
 MAP_PAIRS = {"ae": ("A", "E"), "a-100k": ("A", "100k"), "e-100k": ("E", "100k")}
-PAIR_MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Published figure")
+PAIR_MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Show test errors", "Published figure")
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -332,14 +332,6 @@ def render_scorecard(released, share, panel):
     st.markdown(f"[See the test setups and score sources]({REPOSITORY}#{section})")
 
 
-def render_oman_test_errors(cutoffs, cutoff_mode):
-    points = pd.read_csv(DATA / "oman_test_points.csv", float_precision="round_trip")
-    calls = {model: points[f"{model}_score"].to_numpy() > cutoff for model, cutoff in cutoffs.items()}
-    data = {"lon": points.lon.to_numpy(), "lat": points.lat.to_numpy(),
-            "flood": points.flood.to_numpy(dtype=bool), **calls}
-    render_test_errors("oman", cutoff_mode, data=data)
-
-
 def cutoff_comparison_grid(site, models):
     left, right = models
     if right == "100k":
@@ -352,7 +344,7 @@ def cutoff_comparison_grid(site, models):
     return grid.set_index("policy")
 
 
-def render_cutoff_comparison(site, models):
+def render_cutoff_comparison(site, models, metrics):
     left, right = models
     grid = cutoff_comparison_grid(site, models)
     policies = {SCORECARD_CUTOFFS[row.Index]: {left: row.left_cutoff, right: row.right_cutoff}
@@ -372,6 +364,29 @@ def render_cutoff_comparison(site, models):
                     key=f"{site}_cutoff_comparison", config={"displaylogo": False})
     st.caption("The maps show sampled previews. Best cutoffs were chosen on this site's labeled test sample.")
     render_map_downloads(site, models)
+    download_comparison_summary(site, models, grid, metrics)
+
+
+def download_comparison_summary(site, models, grid, metrics):
+    locked = scorecard_scores(metrics)
+    best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")
+    fields = ["n", "actual_flood", "actual_dry", "accuracy", "roc_auc", "f1", "recall",
+              "caught_flood", "missed_flood", "false_alarms"]
+    summary = []
+    for policy, results in (("locked", locked), ("test_best", best)):
+        rows = results.loc[results.site.eq(site)].set_index("model").loc[list(models), fields]
+        row = grid.loc[policy]
+        model_totals = np.array([row.left_only + row.both, row.right_only + row.both])
+        coverage = pd.DataFrame({
+            "site": site, "study_area": STUDY_SITES[site], "cutoff_policy": SCORECARD_CUTOFFS[policy],
+            "model": models, "cutoff": [row.left_cutoff, row.right_cutoff], "mapped_cells": int(row.cells),
+            "flagged_cells": model_totals, "grid_percent_flagged": 100 * model_totals / row.cells,
+            "both_flagged_cells": int(row.both), "grid_percent_both_flagged": 100 * row.both / row.cells,
+        })
+        summary.append(coverage.join(rows.reset_index(drop=True).rename(columns={"n": "test_locations"})))
+    pair = "-".join(model.lower() for model in models)
+    st.download_button("Download comparison summary CSV", data=pd.concat(summary).to_csv(index=False),
+                       file_name=f"{site}_{pair}_cutoff_comparison.csv", mime="text/csv", on_click="ignore")
 
 
 def render_cutoff_changes(site, model):
@@ -443,14 +458,17 @@ def render_sites():
         with share:
             copy_view(**share_params)
         st.subheader(STUDY_SITES[site])
-        render_cutoff_comparison(site, models)
+        render_cutoff_comparison(site, models, metrics)
         return
 
-    cutoff_mode = "locked" if pair != "ae" else select_cutoff(cutoff_control)
+    cutoff_mode = select_cutoff(cutoff_control) if pair == "ae" or view == "Show test errors" else "locked"
     use_best = cutoff_mode == "test_best"
     if use_best:
         share_params["cutoff"] = cutoff_mode
     if view == "Show test errors":
+        who = st.session_state.error_model_filter
+        if who.startswith("Only ") and who.removeprefix("Only ") not in models:
+            st.session_state.error_model_filter = "All errors"
         share_params.update(model=st.session_state.error_model_filter,
                             missed=int(st.session_state.show_missed_floods),
                             alarms=int(st.session_state.show_false_alarms))
@@ -526,11 +544,12 @@ def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
                    "The map uses sampled previews. Gray cells are masked.")
         render_swipe_map(site, load_preview(site, include_baseline), cutoffs)
     elif view == "Show test errors":
-        if site == "oman":
-            render_oman_test_errors(cutoffs, cutoff_mode)
-        else:
-            render_test_errors(site, cutoff_mode)
+        render_test_errors(site, cutoff_mode, tuple(cutoffs))
     else:
         st.plotly_chart(make_map(site, view, cutoffs), width="stretch", key="external_map",
                         config={"displaylogo": False})
         st.caption("Hover for scores and drag to zoom. The browser view samples the score raster. Gray areas are masked.")
+
+
+if __name__ == "__main__":
+    render_sites()

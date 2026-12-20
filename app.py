@@ -4,7 +4,6 @@ from dashboard.appearance import theme_toggle
 from dashboard.figures import render_figures
 from dashboard.methods import render_cutoffs, render_models
 from dashboard.predictors import render_predictors
-from dashboard.sites import render_sites
 from dashboard.training import render_training
 
 st.set_page_config(page_title="Flood Susceptibility Research", layout="wide")
@@ -15,7 +14,7 @@ st.markdown(
 
 page = st.navigation(
     [
-        st.Page(render_sites, title="Compare sites", default=True),
+        st.Page("dashboard/sites.py", title="Compare sites", default=True),
         st.Page(render_models, title="Model selection", url_path="model-selection"),
         st.Page(render_predictors, title="Predictors", url_path="predictors-and-cutoffs"),
         st.Page(render_cutoffs, title="Cutoffs", url_path="cutoffs"),

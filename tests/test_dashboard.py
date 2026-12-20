@@ -506,6 +506,38 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(shared.radio(key="cutoff_change_model").value, "100k")
         self.assertEqual(shared.dataframe[0].value["Cells"].tolist(), [0, 469])
 
+    def test_comparison_summary_csv_contains_selected_pair_for_both_policies(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(map="Compare cutoffs", pair="a-100k")
+        app.run()
+        best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
+        released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
+        locked = scorecard_scores(released).set_index(["site", "model"])
+        with patch("streamlit.download_button", wraps=st.download_button) as download:
+            for site in STUDY_SITES:
+                app.selectbox(key="study_area").select(site).run()
+                for pair, models in MAP_PAIRS.items():
+                    with self.subTest(site=site, pair=pair):
+                        download.reset_mock()
+                        app.selectbox(key="map_pair").select(pair).run()
+                        self.assert_page_loads(app)
+                        download.assert_called_once()
+                        args = download.call_args.kwargs
+                        csv = pd.read_csv(StringIO(args["data"]), float_precision="round_trip")
+                        self.assertEqual(args["file_name"], f"{site}_{'-'.join(models).lower()}_cutoff_comparison.csv")
+                        self.assertEqual(csv.site.tolist(), [site] * 4)
+                        self.assertEqual(csv.model.tolist(), list(models) * 2)
+                        self.assertEqual(csv.cutoff_policy.tolist(), ["India-locked"] * 2 + ["Best on test sample"] * 2)
+                        coverage = app.dataframe[0].value
+                        np.testing.assert_allclose(csv.grid_percent_flagged,
+                                                   coverage[[f"{model} flags" for model in models]].to_numpy().ravel() * 100)
+                        np.testing.assert_allclose(csv.grid_percent_both_flagged, coverage["Both flag"].repeat(2) * 100)
+                        np.testing.assert_allclose(csv.flagged_cells / csv.mapped_cells * 100, csv.grid_percent_flagged)
+                        np.testing.assert_allclose(csv.both_flagged_cells / csv.mapped_cells * 100, csv.grid_percent_both_flagged)
+                        fields = ["cutoff", "accuracy", "roc_auc", "f1", "caught_flood", "missed_flood", "false_alarms"]
+                        keys = [(site, model) for model in models]
+                        np.testing.assert_allclose(csv[fields], pd.concat([locked.loc[keys], best.loc[keys]])[fields])
+
     def test_test_error_points_match_both_cutoff_benchmarks(self):
         for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),
                                ("test_best", BEST_CUTOFF_RESULTS)):
@@ -610,6 +642,47 @@ class DashboardTest(unittest.TestCase):
                             "model_a_prediction": np.where(points["A"][indices], "Flood", "Dry"),
                             "model_e_prediction": np.where(points["E"][indices], "Flood", "Dry"),
                         }))
+
+    def test_test_errors_support_100k_pairs_and_export_selected_predictions(self):
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(map="Show test errors", pair="e-100k", model="Only 100k", cutoff="test_best")
+        app.run()
+        self.assertEqual(app.radio(key="error_model_filter").value, "Only 100k")
+        self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
+        best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
+        released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
+        locked = scorecard_scores(released).set_index(["site", "model"])
+        with patch("streamlit.download_button", wraps=st.download_button) as download:
+            for site in STUDY_SITES:
+                app.selectbox(key="study_area").select(site).run()
+                for pair in ("a-100k", "e-100k"):
+                    models = MAP_PAIRS[pair]
+                    app.selectbox(key="map_pair").select(pair).run()
+                    for policy, reference in (("locked", locked), ("test_best", best)):
+                        with self.subTest(site=site, pair=pair, policy=policy):
+                            points = load_test_errors(site, policy, models)
+                            truth = points["flood"]
+                            for model in models:
+                                row = reference.loc[(site, model)]
+                                self.assertEqual((int((truth & ~points[model]).sum()), int((~truth & points[model]).sum())),
+                                                 (row.missed_flood, row.false_alarms))
+                            rows = (truth != points["100k"]) & (truth == points[models[0]])
+                            download.reset_mock()
+                            app.radio(key="scorecard_cutoff").set_value(policy).run()
+                            self.assert_page_loads(app)
+                            self.assertIn("Only 100k", app.radio(key="error_model_filter").options)
+                            if not rows.any():
+                                download.assert_not_called()
+                                continue
+                            download.assert_called_once()
+                            csv = pd.read_csv(StringIO(download.call_args.kwargs["data"]), float_precision="round_trip")
+                            self.assertEqual(len(csv), rows.sum())
+                            self.assertTrue(csv.reference_label.ne(csv.model_100k_prediction).all())
+                            self.assertTrue(csv.reference_label.eq(csv[f"model_{models[0].lower()}_prediction"]).all())
+
+        app.radio(key="error_model_filter").set_value("Only E").run()
+        app.selectbox(key="map_pair").select("a-100k").run()
+        self.assertEqual(app.radio(key="error_model_filter").value, "All errors")
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (

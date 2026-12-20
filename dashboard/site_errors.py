@@ -1,29 +1,28 @@
-"""Inspect labeled test locations misclassified by either released model."""
+"""Inspect labeled test locations misclassified by the selected pair."""
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from dashboard.data_sources import DATA
+from dashboard.data_sources import DATA, MODEL_LABELS
 
 ERROR_TYPES = (
     (True, "Missed floods", "#B74823", "#FF9D72"),
     (False, "False alarms", "#12578D", "#7EC3F1"),
 )
 LABELS = {True: "Flood", False: "Dry"}
-ERROR_MODELS = ("All errors", "Only A", "Only E", "Both")
+ERROR_MODELS = ("All errors", "Only A", "Only E", "Only 100k", "Both")
 
 
 @st.cache_data(show_spinner=False)
-def load_test_errors(site, cutoff_mode="locked"):
+def load_test_errors(site, cutoff_mode="locked", models=("A", "E")):
     suffix = "_test_best" if cutoff_mode == "test_best" else ""
     with np.load(DATA / f"test_errors_{site}.npz", allow_pickle=False) as archive:
         flood = archive["flood"]
-        a = archive[f"A{suffix}"]
-        e = archive[f"E{suffix}"]
-        errors = (flood != a) | (flood != e)
-        points = {"lon": archive["lon"], "lat": archive["lat"], "flood": flood, "A": a, "E": e}
+        calls = {model: archive[f"{model}{suffix}"] for model in models}
+        errors = np.logical_or.reduce([flood != call for call in calls.values()])
+        points = {"lon": archive["lon"], "lat": archive["lat"], "flood": flood, **calls}
         return {key: values[errors] for key, values in points.items()}
 
 
@@ -35,20 +34,20 @@ def point_map_layout(lon, lat, dark):
             "center": center, "zoom": np.log2(205 * cosine / span)}
 
 
-def render_test_errors(site, cutoff_mode, data=None):
-    if data is None:
-        data = load_test_errors(site, cutoff_mode)
+def render_test_errors(site, cutoff_mode, models):
+    data = load_test_errors(site, cutoff_mode, models)
     lon, lat, flood = data["lon"], data["lat"], data["flood"]
     st.caption("Markers show labeled test points misclassified at the selected cutoffs.")
-    a_wrong = data["A"] != flood
-    e_wrong = data["E"] != flood
+    left, right = models
+    left_wrong = data[left] != flood
+    right_wrong = data[right] != flood
     by_model = {
-        "All errors": a_wrong | e_wrong,
-        "Only A": a_wrong & ~e_wrong,
-        "Only E": e_wrong & ~a_wrong,
-        "Both": a_wrong & e_wrong,
+        "All errors": left_wrong | right_wrong,
+        f"Only {left}": left_wrong & ~right_wrong,
+        f"Only {right}": right_wrong & ~left_wrong,
+        "Both": left_wrong & right_wrong,
     }
-    choice = st.radio("Who got it wrong?", ERROR_MODELS, horizontal=True, key="error_model_filter")
+    choice = st.radio("Who got it wrong?", list(by_model), horizontal=True, key="error_model_filter")
     model_errors = by_model[choice]
     with st.container(horizontal=True, gap="medium"):
         show_misses = st.checkbox(f"Missed floods ({(model_errors & flood).sum():,})", key="show_missed_floods")
@@ -81,13 +80,14 @@ def render_test_errors(site, cutoff_mode, data=None):
         "latitude": lat[visible],
         "longitude": lon[visible],
         "reference_label": np.where(flood[visible], LABELS[True], LABELS[False]),
-        "model_a_prediction": np.where(data["A"][visible], LABELS[True], LABELS[False]),
-        "model_e_prediction": np.where(data["E"][visible], LABELS[True], LABELS[False]),
+        **{f"model_{model.lower()}_prediction": np.where(data[model][visible], LABELS[True], LABELS[False])
+           for model in models},
     })
+    pair_suffix = f"_{left.lower()}-100k" if right == "100k" else ""
     with download:
         suffix = "_best_cutoff" if cutoff_mode == "test_best" else ""
         st.download_button(
-            "Download CSV", data=export.to_csv(index=False), file_name=f"{site}_test_errors{suffix}.csv",
+            "Download CSV", data=export.to_csv(index=False), file_name=f"{site}_test_errors{pair_suffix}{suffix}.csv",
             mime="text/csv", on_click="ignore",
         )
 
@@ -98,18 +98,16 @@ def render_test_errors(site, cutoff_mode, data=None):
         legend={"orientation": "h", "x": 0.02, "y": 0.99, "itemclick": False, "itemdoubleclick": False},
         showlegend=True, uirevision=site, clickmode="event+select",
     )
-    key = f"error_points_{site}_best" if cutoff_mode == "test_best" else f"error_points_{site}"
+    policy_suffix = "_best" if cutoff_mode == "test_best" else ""
+    key = f"error_points_{site}{pair_suffix}{policy_suffix}"
     selection = st.plotly_chart(
         figure, width="stretch", key=key, on_select="rerun",
         selection_mode="points", config={"displaylogo": False},
     )
     points = selection["selection"]["points"]
     index = int(points[-1]["customdata"]) if points else None
-    if index is None or not visible[index]:
+    if index is None or not 0 <= index < len(visible) or not visible[index]:
         detail.markdown("Click a marker to see the reference label and both predictions.")
     else:
-        detail.markdown(
-            f"**Reference label** {LABELS[flood[index]]} · "
-            f"**Model A** {LABELS[data['A'][index]]} · **Model E** {LABELS[data['E'][index]]} "
-            f"· {lat[index]:.5f}°, {lon[index]:.5f}°"
-        )
+        predictions = " · ".join(f"**{MODEL_LABELS[model]}** {LABELS[data[model][index]]}" for model in models)
+        detail.markdown(f"**Reference label** {LABELS[flood[index]]} · {predictions} · {lat[index]:.5f}°, {lon[index]:.5f}°")

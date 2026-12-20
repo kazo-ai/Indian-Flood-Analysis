@@ -493,6 +493,10 @@ from the India-locked cutoff to the best test-sample cutoff. The counts and
 percentages use the full mapped grid. **Copy this view** saves the site and
 model selection. [Open the 100k change map for Oman](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=Compare%20cutoffs&change=100k)
 
+**Download comparison summary CSV** exports the selected site and pair at
+both cutoff settings, with full-grid coverage and metrics from the labeled
+test sample. The CSV keeps those two denominators in separate columns.
+
 | Study area | Cutoff setting | Cutoff A / E | Mapped cells | A flags | E flags | Both flag |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | [Yeoju, South Korea](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 160,409 | 16.51% | 14.84% | 13.73% |
@@ -724,11 +728,10 @@ python -m streamlit run app.py
   Use **Include Extra Trees 100k** and **Map pair** for the optional 100k
   comparison and its GeoTIFFs at the India-locked cutoffs.
   The interactive score maps use sampled previews from the validated rasters.
-  In **Show test errors**, toggle missed floods and false alarms and filter
-  to points where only A, only E, or both were wrong. Click a point to see
-  its reference label and both predictions at the selected cutoffs. Use
-  **Download CSV** to export the matching points with latitude, longitude,
-  reference labels, and both predictions.
+  **Show test errors** supports A / E, A / 100k, and E / 100k under either
+  cutoff policy. Filter to missed floods, false alarms, or errors made by
+  one or both models in the selected pair. Click a point to see the reference
+  label and both predictions. **Download CSV** exports the matching points.
 - **Model selection** ranks all 26 models from each saved evaluation run.
   Open **Model index** for the configuration codes, ranking labels, and a
   description of each model. M21 is Extra Trees, and H2 (M07) is the
