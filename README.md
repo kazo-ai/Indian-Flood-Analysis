@@ -487,6 +487,12 @@ on the left and its own best test-sample cutoff on the right. The table
 reports the share flagged by each selected model and by both.
 [Open Yeoju with A and 100k](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Compare%20cutoffs&pair=a-100k)
 
+Turn on **Show what changed** and select A, E, or Extra Trees 100k. The map
+highlights cells that were newly flagged or no longer flagged when moving
+from the India-locked cutoff to the best test-sample cutoff. The counts and
+percentages use the full mapped grid. **Copy this view** saves the site and
+model selection. [Open the 100k change map for Oman](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=oman&map=Compare%20cutoffs&change=100k)
+
 | Study area | Cutoff setting | Cutoff A / E | Mapped cells | A flags | E flags | Both flag |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | [Yeoju, South Korea](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 160,409 | 16.51% | 14.84% | 13.73% |

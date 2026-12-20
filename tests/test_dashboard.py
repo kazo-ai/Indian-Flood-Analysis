@@ -452,6 +452,60 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(app.selectbox(key="map_pair").value, "e-100k")
         self.assertEqual(app.dataframe[0].value.columns.tolist(), ["Cutoff policy", "E flags", "100k flags", "Both flag"])
 
+    def test_cutoff_changes_use_full_grid_counts_and_map_each_transition(self):
+        expected = {
+            "yeoju": (160409, {"A": (6968, 0), "E": (10077, 0), "100k": (0, 1449)}),
+            "england": (394505, {"A": (0, 27668), "E": (0, 14619), "100k": (0, 469)}),
+            "sao_paulo": (386400, {"A": (3786, 0), "E": (27792, 0), "100k": (35116, 0)}),
+            "oman": (440640, {"A": (0, 269210), "E": (0, 273780), "100k": (0, 273963)}),
+        }
+        best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(map="Compare cutoffs", pair="e-100k")
+        app.run()
+        self.assertFalse(app.toggle(key="show_cutoff_changes").value)
+        app.toggle(key="show_cutoff_changes").set_value(True).run()
+        with patch("dashboard.comparison_share.copy_button") as copy:
+            for site, (cells, counts) in expected.items():
+                app.selectbox(key="study_area").select(site).run()
+                for model, (new, removed) in counts.items():
+                    with self.subTest(site=site, model=model):
+                        app.radio(key="cutoff_change_model").set_value(model).run()
+                        self.assert_page_loads(app)
+                        self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                                         {"site": [site], "map": ["Compare cutoffs"], "change": [model]})
+                        table = app.dataframe[0].value
+                        self.assertEqual(table["Change"].tolist(), ["Newly flagged", "No longer flagged"])
+                        self.assertEqual(table["Cells"].tolist(), [new, removed])
+                        np.testing.assert_allclose(table["Share of grid"], np.array([new, removed]) / cells)
+                        self.assertEqual(app.get("link_button")[0].proto.url, raster_download(site, model))
+
+                        record = best.loc[(site, model)]
+                        self.assertIn(f"India-locked cutoff **{record.locked_cutoff:g}** → "
+                                      f"Best on test sample **{record.cutoff:g}**", [cap.value for cap in app.caption])
+                        scores = load_preview(site, model == "100k")[model]
+                        chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+                        [trace] = chart["data"]
+                        self.assertEqual(trace["colorbar"]["ticktext"], ["No longer flagged", "Unchanged", "Newly flagged"])
+                        payload = trace["z"]
+                        actual = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]).reshape(scores.shape)
+                        previous, current = scores > float(record.locked_cutoff), scores > float(record.cutoff)
+                        changes = np.select([current & ~previous, previous & ~current], [1.0, -1.0])
+                        changes[~np.isfinite(scores)] = np.nan
+                        np.testing.assert_array_equal(actual, changes)
+
+        app.toggle(key="show_cutoff_changes").set_value(False).run()
+        self.assertEqual(app.selectbox(key="map_pair").value, "e-100k")
+        self.assertEqual(len(json.loads(app.get("plotly_chart")[0].proto.spec)["data"]), 2)
+
+        shared = AppTest.from_file(str(ROOT / "app.py"))
+        shared.query_params.update(site="england", map="Compare cutoffs", change="100k")
+        shared.run()
+        self.assert_page_loads(shared)
+        self.assertTrue(shared.toggle(key="show_cutoff_changes").value)
+        self.assertEqual(shared.radio(key="cutoff_change_model").value, "100k")
+        self.assertEqual(shared.dataframe[0].value["Cells"].tolist(), [0, 469])
+
     def test_test_error_points_match_both_cutoff_benchmarks(self):
         for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),
                                ("test_best", BEST_CUTOFF_RESULTS)):

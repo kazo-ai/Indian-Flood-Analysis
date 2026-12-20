@@ -15,6 +15,7 @@ from dashboard.site_errors import ERROR_MODELS, render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
+CHANGE_COLORS = ("#A13D66", "#DCE6EC", "#147078")
 COMPARE_CUTOFFS = "Compare cutoffs"
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Show test errors", "Published figure")
 MAP_PAIRS = {"ae": ("A", "E"), "a-100k": ("A", "100k"), "e-100k": ("E", "100k")}
@@ -61,6 +62,10 @@ def load_preview(site, include_baseline=False):
     return preview
 
 
+def categorical_scale(colors):
+    return [(edge / len(colors), color) for index, color in enumerate(colors) for edge in (index, index + 1)]
+
+
 def make_map(site, view, cutoffs):
     if view == "Cutoff agreement":
         return make_agreement_map(site, {"": cutoffs}, view)
@@ -101,12 +106,25 @@ def make_agreement_map(site, policies, view):
         ), row=1, col=column)
     colors = AGREEMENT_COLORS if right == "E" else (AGREEMENT_COLORS[0], SCORECARD_COLORS[left],
                                                      SCORECARD_COLORS[right], "#253342")
-    scale = [(edge, color) for index, color in enumerate(colors)
-             for edge in (index / 4, (index + 1) / 4)]
-    figure.update_coloraxes(cmin=-0.5, cmax=3.5, colorscale=scale,
+    figure.update_coloraxes(cmin=-0.5, cmax=3.5, colorscale=categorical_scale(colors),
                             colorbar={"tickmode": "array", "tickvals": list(range(4)), "thickness": 14,
                                       "ticktext": ("Neither", f"{left} only", f"{right} only", "Both")})
     return style_raster_map(figure, site, f"{view}-{left}-{right}", len(policies))
+
+
+def make_cutoff_change_map(site, model, locked, best):
+    preview = load_preview(site, model == "100k")
+    scores = preview[model]
+    changes = (scores > best).astype(float) - (scores > locked)
+    changes[~np.isfinite(scores)] = np.nan
+    figure = go.Figure(go.Heatmap(
+        x=preview["lon"], y=preview["lat"], z=changes, customdata=scores, hoverongaps=False,
+        colorscale=categorical_scale(CHANGE_COLORS), zmin=-1.5, zmax=1.5,
+        colorbar={"tickmode": "array", "tickvals": (-1, 0, 1), "thickness": 14,
+                  "ticktext": ("No longer flagged", "Unchanged", "Newly flagged")},
+        hovertemplate="Score: %{customdata:.5f}<br>%{y:.4f}°, %{x:.4f}°<extra></extra>",
+    ))
+    return style_raster_map(figure, site, f"cutoff-change-{model}", 1)
 
 
 def style_raster_map(figure, site, view, columns):
@@ -144,6 +162,8 @@ def comparison_defaults():
         "map_view": choice("map", MAP_VIEWS),
         "map_pair": pair,
         "show_100k_maps": pair != "ae",
+        "show_cutoff_changes": query.get("change") in MODEL_LABELS,
+        "cutoff_change_model": choice("change", MODEL_LABELS),
         "error_model_filter": choice("model", ERROR_MODELS),
         "show_missed_floods": query.get("missed") != "0",
         "show_false_alarms": query.get("alarms") != "0",
@@ -320,7 +340,7 @@ def render_oman_test_errors(cutoffs, cutoff_mode):
     render_test_errors("oman", cutoff_mode, data=data)
 
 
-def render_cutoff_comparison(site, models):
+def cutoff_comparison_grid(site, models):
     left, right = models
     if right == "100k":
         grid = pd.read_csv(DATA / f"{site}_100k_grid_counts.csv", float_precision="round_trip")
@@ -329,7 +349,12 @@ def render_cutoff_comparison(site, models):
         grid = pd.read_csv(DATA / f"{site}_cutoff_grid_counts.csv", float_precision="round_trip")
         grid = grid.rename(columns={"a_cutoff": "left_cutoff", "e_cutoff": "right_cutoff",
                                     "a_only": "left_only", "e_only": "right_only"})
-    grid = grid.set_index("policy")
+    return grid.set_index("policy")
+
+
+def render_cutoff_comparison(site, models):
+    left, right = models
+    grid = cutoff_comparison_grid(site, models)
     policies = {SCORECARD_CUTOFFS[row.Index]: {left: row.left_cutoff, right: row.right_cutoff}
                 for row in grid.itertuples()}
     left_label, right_label = f"{left} flags", f"{right} flags"
@@ -347,6 +372,29 @@ def render_cutoff_comparison(site, models):
                     key=f"{site}_cutoff_comparison", config={"displaylogo": False})
     st.caption("The maps show sampled previews. Best cutoffs were chosen on this site's labeled test sample.")
     render_map_downloads(site, models)
+
+
+def render_cutoff_changes(site, model):
+    models = MAP_PAIRS["a-100k" if model == "100k" else "ae"]
+    grid = cutoff_comparison_grid(site, models)
+    side = "left" if model == models[0] else "right"
+    locked, best = grid.loc[["locked", "test_best"], f"{side}_cutoff"].tolist()
+    flagged = grid[f"{side}_only"] + grid.both
+    # On one score grid, changing the threshold can only add cells or remove cells.
+    change = int(flagged.loc["test_best"] - flagged.loc["locked"])
+    cells = int(grid.loc["locked", "cells"])
+    counts = [max(change, 0), max(-change, 0)]
+    summary = pd.DataFrame({"Change": ["Newly flagged", "No longer flagged"], "Cells": counts,
+                            "Share of grid": np.array(counts) / cells})
+    st.caption(f"India-locked cutoff **{locked:g}** → Best on test sample **{best:g}**")
+    st.dataframe(summary, hide_index=True, width="stretch", key="cutoff_changes_summary", column_config={
+        "Cells": st.column_config.NumberColumn(format="localized"),
+        "Share of grid": st.column_config.NumberColumn(format="percent"),
+    })
+    st.caption(f"Shares use all {cells:,} mapped cells. The map shows a sampled preview.")
+    st.plotly_chart(make_cutoff_change_map(site, model, locked, best), width="stretch",
+                    key="cutoff_changes_map", config={"displaylogo": False})
+    st.link_button(f"Download {MODEL_LABELS[model]} score GeoTIFF", raster_download(site, model))
 
 
 def render_sites():
@@ -371,6 +419,15 @@ def render_sites():
     site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
     view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view",
                     format_func=lambda name: "Swipe" if name == "A/E swipe" else name)
+    if view == COMPARE_CUTOFFS and cutoff_control.toggle("Show what changed", key="show_cutoff_changes"):
+        model = st.radio("Model for cutoff changes", list(MODEL_LABELS), horizontal=True,
+                         format_func=MODEL_LABELS.__getitem__, key="cutoff_change_model")
+        with share:
+            copy_view(site=site, map=view, change=model)
+        st.subheader(STUDY_SITES[site])
+        render_cutoff_changes(site, model)
+        return
+
     pair = "ae"
     if view in PAIR_MAP_VIEWS:
         baseline_control, pair_control = st.columns([1, 2], vertical_alignment="center")
