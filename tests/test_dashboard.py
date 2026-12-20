@@ -25,7 +25,7 @@ from dashboard.model_index import MODELS
 from dashboard.predictor_audit import RELEASED_INPUTS, STUDIES, STUDY_INPUTS, study_counts
 from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
 from dashboard.prepare_scorecard_cutoffs import best_cutoff
-from dashboard.site_errors import load_test_errors
+from dashboard.site_errors import load_test_cutoff_changes, load_test_errors
 from dashboard.sites import (
     ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, HIGHLIGHT_SITES, MAP_PAIRS, SCORECARD_METRICS,
     SCORECARD_MODELS, STUDY_SITES, load_preview, make_map, scorecard_scores,
@@ -683,6 +683,67 @@ class DashboardTest(unittest.TestCase):
         app.radio(key="error_model_filter").set_value("Only E").run()
         app.selectbox(key="map_pair").select("a-100k").run()
         self.assertEqual(app.radio(key="error_model_filter").value, "All errors")
+
+    def test_test_point_cutoff_changes_match_archived_predictions_for_every_site_and_model(self):
+        counts = {
+            "yeoju": {"A": (9854, 0, 6175, 0), "E": (17761, 0, 8724, 0), "100k": (0, 1194, 0, 1440)},
+            "england": {"A": (0, 40, 0, 49), "E": (0, 22, 0, 31), "100k": (0, 0, 0, 2)},
+            "sao_paulo": {"A": (2, 0, 0, 0), "E": (15, 0, 10, 0), "100k": (21, 0, 18, 0)},
+            "oman": {"A": (0, 6, 0, 31), "E": (0, 6, 0, 34), "100k": (0, 8, 0, 27)},
+        }
+        labels = ["Floods recovered", "Newly missed floods", "False alarms added", "False alarms removed"]
+        best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(map="Show test errors", pair="e-100k", cutoff="test_best")
+        app.run()
+        self.assertFalse(app.toggle(key="show_test_cutoff_changes").value)
+        app.toggle(key="show_test_cutoff_changes").set_value(True).run()
+        with patch("dashboard.comparison_share.copy_button") as copy:
+            for site in STUDY_SITES:
+                app.selectbox(key="study_area").select(site).run()
+                for model in SCORECARD_MODELS:
+                    with self.subTest(site=site, model=model):
+                        app.radio(key="test_cutoff_change_model").set_value(model).run()
+                        self.assert_page_loads(app)
+                        self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                                         {"site": [site], "map": ["Show test errors"], "error_change": [model]})
+                        table = app.dataframe[0].value
+                        self.assertEqual(table["Change"].tolist(), labels)
+                        self.assertEqual(tuple(table["Test points"]), counts[site][model])
+                        record = best.loc[(site, model)]
+                        self.assertIn(f"India-locked cutoff **{record.locked_cutoff:g}** → Best on test sample "
+                                      f"**{record.cutoff:g}** · {int(record.n):,} labeled test points",
+                                      [cap.value for cap in app.caption])
+                        data = load_test_cutoff_changes(site, model)
+                        self.assertTrue(np.all(data["locked"] != data["test_best"]))
+                        cases = zip(labels, [True, True, False, False], [True, False, True, False])
+                        mapped = {label: np.flatnonzero((data["flood"] == actual) & (data["test_best"] == call))
+                                  for label, actual, call in cases}
+                        chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+                        self.assertEqual([trace["name"] for trace in chart["data"]],
+                                         [label for label, points in mapped.items() if len(points)])
+                        for trace in chart["data"]:
+                            payload = trace["customdata"]
+                            indices = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"])
+                            np.testing.assert_array_equal(indices, mapped[trace["name"]])
+
+        data = load_test_cutoff_changes("oman", "100k")
+        chosen = int(np.flatnonzero(~data["flood"])[0])
+        app.session_state["test_cutoff_changes_oman_100k"] = {"selection": {"points": [{"customdata": chosen}]}}
+        app.run()
+        self.assertTrue(any("**Reference label** Dry · **India-locked** Flood · **Best on test sample** Dry" in item.value
+                            for item in app.markdown))
+        app.toggle(key="show_test_cutoff_changes").set_value(False).run()
+        self.assertEqual(app.selectbox(key="map_pair").value, "e-100k")
+        self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
+
+        shared = AppTest.from_file(str(ROOT / "app.py"))
+        shared.query_params.update(site="england", map="Show test errors", error_change="100k")
+        shared.run()
+        self.assert_page_loads(shared)
+        self.assertTrue(shared.toggle(key="show_test_cutoff_changes").value)
+        self.assertEqual(shared.radio(key="test_cutoff_change_model").value, "100k")
+        self.assertEqual(shared.dataframe[0].value["Test points"].tolist(), [0, 0, 0, 2])
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (

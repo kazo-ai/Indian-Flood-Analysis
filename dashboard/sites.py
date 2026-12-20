@@ -11,7 +11,7 @@ from dashboard.data_sources import (
     DATA, EXTENDED_100K_RESULTS, FIGURES, MODEL_LABELS, MODEL_MANIFEST, REPOSITORY,
     SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TRANSFER, external_map_region, raster_download, read_csv,
 )
-from dashboard.site_errors import ERROR_MODELS, render_test_errors
+from dashboard.site_errors import ERROR_MODELS, render_test_cutoff_changes, render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
@@ -164,6 +164,8 @@ def comparison_defaults():
         "show_100k_maps": pair != "ae",
         "show_cutoff_changes": query.get("change") in MODEL_LABELS,
         "cutoff_change_model": choice("change", MODEL_LABELS),
+        "show_test_cutoff_changes": query.get("error_change") in MODEL_LABELS,
+        "test_cutoff_change_model": choice("error_change", MODEL_LABELS),
         "error_model_filter": choice("model", ERROR_MODELS),
         "show_missed_floods": query.get("missed") != "0",
         "show_false_alarms": query.get("alarms") != "0",
@@ -441,6 +443,19 @@ def render_sites():
             copy_view(site=site, map=view, change=model)
         st.subheader(STUDY_SITES[site])
         render_cutoff_changes(site, model)
+        return
+
+    if view == "Show test errors" and cutoff_control.toggle("Show cutoff changes", key="show_test_cutoff_changes"):
+        model = st.radio("Model for test point changes", list(MODEL_LABELS), horizontal=True,
+                         format_func=MODEL_LABELS.__getitem__, key="test_cutoff_change_model")
+        with share:
+            copy_view(site=site, map=view, error_change=model)
+        st.subheader(STUDY_SITES[site])
+        sweep = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")
+        row = sweep.loc[sweep.site.eq(site) & sweep.model.eq(model)].iloc[0]
+        st.caption(f"India-locked cutoff **{row.locked_cutoff:g}** → Best on test sample **{row.cutoff:g}** "
+                   f"· {int(row.n):,} labeled test points")
+        render_test_cutoff_changes(site, model)
         return
 
     pair = "ae"
