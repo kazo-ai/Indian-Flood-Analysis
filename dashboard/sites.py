@@ -459,9 +459,9 @@ def render_sites():
         st.subheader(STUDY_SITES[site])
         sweep = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")
         row = sweep.loc[sweep.site.eq(site) & sweep.model.eq(model)].iloc[0]
-        st.caption(f"India-locked cutoff **{row.locked_cutoff:g}** → Best on test sample **{row.cutoff:g}** "
-                   f"· {int(row.n):,} labeled test points")
-        render_test_cutoff_changes(site, model)
+        cutoff_caption = (f"India-locked cutoff **{row.locked_cutoff:g}** → Best on test sample **{row.cutoff:g}** "
+                          f"· {int(row.n):,} labeled test points")
+        render_test_cutoff_changes(site, model, cutoff_caption)
         return
 
     pair = "ae"

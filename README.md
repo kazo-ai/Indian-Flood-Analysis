@@ -733,8 +733,9 @@ python -m streamlit run app.py
   one or both models in the selected pair. Click a point to see the reference
   label and both predictions. **Download CSV** exports the matching points.
   Turn on **Show cutoff changes** and pick A, E, or 100k to see which labeled
-  test points switched predictions between the two cutoffs. The map and
-  counts show floods recovered or newly missed and false alarms added or removed.
+  test points switched predictions between the two cutoffs. The table compares
+  floods recovered, newly missed floods, and false alarms added or removed
+  for all three models at the selected site.
   Pick a **Change type** and use **Download CSV** to export matching points
   with coordinates, reference labels, and predictions at both cutoffs.
   [Open the São Paulo 100k test point changes](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=sao_paulo&map=Show%20test%20errors&error_change=100k)

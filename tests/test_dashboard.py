@@ -701,15 +701,15 @@ class DashboardTest(unittest.TestCase):
         with patch("dashboard.comparison_share.copy_button") as copy:
             for site in STUDY_SITES:
                 app.selectbox(key="study_area").select(site).run()
+                expected = pd.DataFrame({"Change": labels,
+                                         **{SCORECARD_MODELS[model]: values for model, values in counts[site].items()}})
                 for model in SCORECARD_MODELS:
                     with self.subTest(site=site, model=model):
                         app.radio(key="test_cutoff_change_model").set_value(model).run()
                         self.assert_page_loads(app)
                         self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
                                          {"site": [site], "map": ["Show test errors"], "error_change": [model]})
-                        table = app.dataframe[0].value
-                        self.assertEqual(table["Change"].tolist(), labels)
-                        self.assertEqual(tuple(table["Test points"]), counts[site][model])
+                        pd.testing.assert_frame_equal(app.dataframe[0].value, expected)
                         record = best.loc[(site, model)]
                         self.assertIn(f"India-locked cutoff **{record.locked_cutoff:g}** → Best on test sample "
                                       f"**{record.cutoff:g}** · {int(record.n):,} labeled test points",
@@ -743,7 +743,7 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(shared)
         self.assertTrue(shared.toggle(key="show_test_cutoff_changes").value)
         self.assertEqual(shared.radio(key="test_cutoff_change_model").value, "100k")
-        self.assertEqual(shared.dataframe[0].value["Test points"].tolist(), [0, 0, 0, 2])
+        self.assertEqual(shared.dataframe[0].value["Extra Trees 100k"].tolist(), [0, 0, 0, 2])
 
     def test_filtered_test_point_changes_export_the_same_points_shown_on_the_map(self):
         cases = [
@@ -764,10 +764,12 @@ class DashboardTest(unittest.TestCase):
                 with self.subTest(site=site, model=model):
                     app.selectbox(key="study_area").select(site).run()
                     app.radio(key="test_cutoff_change_model").set_value(model).run()
+                    comparison = app.dataframe[0].value
                     download.reset_mock()
                     app.selectbox(key="test_cutoff_change_type").select(change).run()
                     self.assert_page_loads(app)
-                    self.assertEqual(app.dataframe[0].value.to_dict("records"), [{"Change": change, "Test points": count}])
+                    pd.testing.assert_frame_equal(app.dataframe[0].value, comparison)
+                    self.assertEqual(comparison.set_index("Change").loc[change, SCORECARD_MODELS[model]], count)
                     self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
                                      {"site": [site], "map": ["Show test errors"], "error_change": [model],
                                       "change_type": [change]})
@@ -794,7 +796,7 @@ class DashboardTest(unittest.TestCase):
             download.reset_mock()
             app.selectbox(key="test_cutoff_change_type").select("Floods recovered").run()
             self.assert_page_loads(app)
-            self.assertEqual(app.dataframe[0].value["Test points"].tolist(), [0])
+            pd.testing.assert_frame_equal(app.dataframe[0].value, comparison)
             self.assertFalse(app.get("plotly_chart"))
             download.assert_not_called()
 
@@ -809,7 +811,7 @@ class DashboardTest(unittest.TestCase):
         shared.run()
         self.assert_page_loads(shared)
         self.assertEqual(shared.selectbox(key="test_cutoff_change_type").value, "False alarms removed")
-        self.assertEqual(shared.dataframe[0].value["Test points"].tolist(), [2])
+        self.assertEqual(shared.dataframe[0].value["Extra Trees 100k"].tolist(), [0, 0, 0, 2])
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (

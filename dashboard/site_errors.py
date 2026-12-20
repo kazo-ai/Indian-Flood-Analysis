@@ -139,13 +139,29 @@ def render_test_errors(site, cutoff_mode, models):
         detail.markdown(f"**Reference label** {LABELS[flood[index]]} · {predictions} · {lat[index]:.5f}°, {lon[index]:.5f}°")
 
 
-def render_test_cutoff_changes(site, model):
-    data = load_test_cutoff_changes(site, model)
+def cutoff_change_masks(data):
     flood, best = data["flood"], data["test_best"]
+    return {label: (flood == actual) & (best == call) for actual, call, label, _, _ in CUTOFF_CHANGES}
+
+
+def render_test_cutoff_changes(site, model, cutoff_caption):
+    data_by_model = {name: load_test_cutoff_changes(site, name) for name in MODEL_LABELS}
+    masks_by_model = {name: cutoff_change_masks(points) for name, points in data_by_model.items()}
+    summary = pd.DataFrame({
+        "Change": TEST_CHANGE_TYPES[1:],
+        **{MODEL_LABELS[name]: [int(mask.sum()) for mask in masks.values()] for name, masks in masks_by_model.items()},
+    })
+    st.dataframe(summary, hide_index=True, width="stretch", key="test_cutoff_change_counts",
+                 column_config={label: st.column_config.NumberColumn(format="localized") for label in MODEL_LABELS.values()})
+    st.caption("Counts use each model’s own cutoffs. The change filter applies to the map and CSV.")
+
+    data = data_by_model[model]
+    flood, best = data["flood"], data["test_best"]
+    st.caption(cutoff_caption)
     controls, download = st.columns([2, 1], vertical_alignment="bottom")
     change_type = controls.selectbox("Change type", TEST_CHANGE_TYPES, key="test_cutoff_change_type")
-    groups = [(label, light, dark, (flood == actual) & (best == call))
-              for actual, call, label, light, dark in CUTOFF_CHANGES if change_type in (ALL_TEST_CHANGES, label)]
+    groups = [(label, light, dark, masks_by_model[model][label])
+              for _, _, label, light, dark in CUTOFF_CHANGES if change_type in (ALL_TEST_CHANGES, label)]
     labels = [label for label, _, _, _ in groups]
     masks = [mask for _, _, _, mask in groups]
     visible = np.logical_or.reduce(masks)
@@ -164,9 +180,6 @@ def render_test_cutoff_changes(site, model):
                                file_name=f"{site}_{model.lower()}_test_cutoff_changes{suffix}.csv",
                                mime="text/csv", on_click="ignore")
 
-    summary = pd.DataFrame({"Change": labels, "Test points": [int(mask.sum()) for mask in masks]})
-    st.dataframe(summary, hide_index=True, width="stretch", key="test_cutoff_change_counts",
-                 column_config={"Test points": st.column_config.NumberColumn(format="localized")})
     if not has_matches:
         st.caption("No changed test points match this filter.")
         return
