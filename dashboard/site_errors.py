@@ -17,6 +17,8 @@ CUTOFF_CHANGES = (
     (False, True, "False alarms added", "#853E96", "#DDB5F0"),
     (False, False, "False alarms removed", "#12578D", "#7EC3F1"),
 )
+ALL_TEST_CHANGES = "All changes"
+TEST_CHANGE_TYPES = (ALL_TEST_CHANGES, *(label for _, _, label, _, _ in CUTOFF_CHANGES))
 LABELS = {True: "Flood", False: "Dry"}
 ERROR_MODELS = ("All errors", "Only A", "Only E", "Only 100k", "Both")
 
@@ -140,18 +142,37 @@ def render_test_errors(site, cutoff_mode, models):
 def render_test_cutoff_changes(site, model):
     data = load_test_cutoff_changes(site, model)
     flood, best = data["flood"], data["test_best"]
+    controls, download = st.columns([2, 1], vertical_alignment="bottom")
+    change_type = controls.selectbox("Change type", TEST_CHANGE_TYPES, key="test_cutoff_change_type")
     groups = [(label, light, dark, (flood == actual) & (best == call))
-              for actual, call, label, light, dark in CUTOFF_CHANGES]
-    summary = pd.DataFrame({"Change": [label for label, _, _, _ in groups],
-                            "Test points": [int(mask.sum()) for _, _, _, mask in groups]})
+              for actual, call, label, light, dark in CUTOFF_CHANGES if change_type in (ALL_TEST_CHANGES, label)]
+    labels = [label for label, _, _, _ in groups]
+    masks = [mask for _, _, _, mask in groups]
+    visible = np.logical_or.reduce(masks)
+    has_matches = visible.any()
+    if has_matches:
+        export = pd.DataFrame({
+            "latitude": data["lat"][visible], "longitude": data["lon"][visible],
+            "reference_label": np.where(flood[visible], LABELS[True], LABELS[False]),
+            "india_locked_prediction": np.where(data["locked"][visible], LABELS[True], LABELS[False]),
+            "best_test_prediction": np.where(best[visible], LABELS[True], LABELS[False]),
+            "change_type": np.select(masks, labels, default="")[visible],
+        })
+        suffix = "" if change_type == ALL_TEST_CHANGES else "_" + change_type.lower().replace(" ", "_")
+        with download:
+            st.download_button("Download CSV", data=export.to_csv(index=False),
+                               file_name=f"{site}_{model.lower()}_test_cutoff_changes{suffix}.csv",
+                               mime="text/csv", on_click="ignore")
+
+    summary = pd.DataFrame({"Change": labels, "Test points": [int(mask.sum()) for mask in masks]})
     st.dataframe(summary, hide_index=True, width="stretch", key="test_cutoff_change_counts",
                  column_config={"Test points": st.column_config.NumberColumn(format="localized")})
-    if not len(flood):
-        st.caption("No labeled test points switched predictions at these cutoffs.")
+    if not has_matches:
+        st.caption("No changed test points match this filter.")
         return
 
     detail = st.empty()
-    index = select_test_point(site, data, groups, np.ones(len(flood), dtype=bool), f"test_cutoff_changes_{site}_{model}")
+    index = select_test_point(site, data, groups, visible, f"test_cutoff_changes_{site}_{model}")
     if index is None:
         detail.caption("Click a marker to see the reference label and the prediction at each cutoff.")
     else:

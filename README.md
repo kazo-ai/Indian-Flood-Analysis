@@ -735,6 +735,8 @@ python -m streamlit run app.py
   Turn on **Show cutoff changes** and pick A, E, or 100k to see which labeled
   test points switched predictions between the two cutoffs. The map and
   counts show floods recovered or newly missed and false alarms added or removed.
+  Pick a **Change type** and use **Download CSV** to export matching points
+  with coordinates, reference labels, and predictions at both cutoffs.
   [Open the São Paulo 100k test point changes](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=sao_paulo&map=Show%20test%20errors&error_change=100k)
 - **Model selection** ranks all 26 models from each saved evaluation run.
   Open **Model index** for the configuration codes, ranking labels, and a

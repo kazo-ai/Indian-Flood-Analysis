@@ -745,6 +745,72 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(shared.radio(key="test_cutoff_change_model").value, "100k")
         self.assertEqual(shared.dataframe[0].value["Test points"].tolist(), [0, 0, 0, 2])
 
+    def test_filtered_test_point_changes_export_the_same_points_shown_on_the_map(self):
+        cases = [
+            ("yeoju", "E", "Floods recovered", True, True, 17761),
+            ("england", "100k", "False alarms removed", False, False, 2),
+            ("sao_paulo", "100k", "False alarms added", False, True, 18),
+            ("oman", "A", "Newly missed floods", True, False, 6),
+        ]
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(map="Show test errors", error_change="100k")
+        app.run()
+        self.assertEqual(app.selectbox(key="test_cutoff_change_type").value, "All changes")
+        with (
+            patch("streamlit.download_button", wraps=st.download_button) as download,
+            patch("dashboard.comparison_share.copy_button") as copy,
+        ):
+            for site, model, change, actual, call, count in cases:
+                with self.subTest(site=site, model=model):
+                    app.selectbox(key="study_area").select(site).run()
+                    app.radio(key="test_cutoff_change_model").set_value(model).run()
+                    download.reset_mock()
+                    app.selectbox(key="test_cutoff_change_type").select(change).run()
+                    self.assert_page_loads(app)
+                    self.assertEqual(app.dataframe[0].value.to_dict("records"), [{"Change": change, "Test points": count}])
+                    self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                                     {"site": [site], "map": ["Show test errors"], "error_change": [model],
+                                      "change_type": [change]})
+                    data = load_test_cutoff_changes(site, model)
+                    mask = (data["flood"] == actual) & (data["test_best"] == call)
+                    [trace] = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+                    self.assertEqual(trace["name"], change)
+                    payload = trace["customdata"]
+                    np.testing.assert_array_equal(np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]),
+                                                  np.flatnonzero(mask))
+                    download.assert_called_once()
+                    args = download.call_args.kwargs
+                    suffix = change.lower().replace(" ", "_")
+                    self.assertEqual(args["file_name"], f"{site}_{model.lower()}_test_cutoff_changes_{suffix}.csv")
+                    pd.testing.assert_frame_equal(
+                        pd.read_csv(StringIO(args["data"]), float_precision="round_trip"),
+                        pd.DataFrame({"latitude": data["lat"][mask], "longitude": data["lon"][mask],
+                                      "reference_label": np.where(data["flood"][mask], "Flood", "Dry"),
+                                      "india_locked_prediction": np.where(data["locked"][mask], "Flood", "Dry"),
+                                      "best_test_prediction": np.where(data["test_best"][mask], "Flood", "Dry"),
+                                      "change_type": change}),
+                    )
+
+            download.reset_mock()
+            app.selectbox(key="test_cutoff_change_type").select("Floods recovered").run()
+            self.assert_page_loads(app)
+            self.assertEqual(app.dataframe[0].value["Test points"].tolist(), [0])
+            self.assertFalse(app.get("plotly_chart"))
+            download.assert_not_called()
+
+            app.selectbox(key="test_cutoff_change_type").select("All changes").run()
+            download.assert_called_once()
+            all_points = pd.read_csv(StringIO(download.call_args.kwargs["data"]))
+            self.assertEqual(all_points.change_type.value_counts().to_dict(), {"Newly missed floods": 6, "False alarms removed": 31})
+
+        shared = AppTest.from_file(str(ROOT / "app.py"))
+        shared.query_params.update(site="england", map="Show test errors", error_change="100k",
+                                   change_type="False alarms removed")
+        shared.run()
+        self.assert_page_loads(shared)
+        self.assertEqual(shared.selectbox(key="test_cutoff_change_type").value, "False alarms removed")
+        self.assertEqual(shared.dataframe[0].value["Test points"].tolist(), [2])
+
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (
             ("Original · Held-out events", "M21 Extra Trees"),
