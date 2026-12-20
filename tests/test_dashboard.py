@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.data_sources import EXTENDED_100K_RESULTS, FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
-from dashboard.data_sources import DATA, SCORECARD_CUTOFF_CURVES
+from dashboard.data_sources import BASELINE_MAP_VALIDATION, DATA, SCORECARD_CUTOFF_CURVES
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import (
     ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
@@ -145,11 +145,14 @@ class DashboardTest(unittest.TestCase):
         app.run()
         app.selectbox(key="scorecard_curve_site").select("oman").run()
         app.select_slider(key="shared_score_cutoff").set_value(0.53375).run()
+        self.assertEqual(app.dataframe[1].value.columns.tolist(), ["Model A", "Model E"])
+        app.toggle(key="scorecard_cutoff_100k").set_value(True).run()
         self.assert_page_loads(app)
         spec = json.loads(app.get("plotly_chart")[0].proto.spec)
         traces = spec["data"]
         self.assertEqual([trace["name"] for trace in traces[::2]], list(SCORECARD_MODELS.values()))
         self.assertEqual(traces[3]["x"], [0.25, 0.53375])
+        self.assertEqual(traces[5]["x"][0], 0.26)
         self.assertEqual(spec["layout"]["shapes"][0]["x0"], 0.53375)
         result = app.dataframe[1].value
         for model, label in SCORECARD_MODELS.items():
@@ -158,6 +161,15 @@ class DashboardTest(unittest.TestCase):
                                                      f"{expected.caught_flood:,.0f}", f"{expected.false_alarms:,.0f}"])
         self.assertIn("**Model E** · 150,000 Indian training rows · 19 predictor families", [item.value for item in app.caption])
         self.assertFalse(any("India-locked cutoff 0." in item.value for item in app.caption))
+
+    def test_cutoffs_page_offers_the_same_optional_external_overlay(self):
+        app = AppTest.from_string("from dashboard.methods import render_cutoffs\nrender_cutoffs()").run()
+        self.assertFalse(app.toggle(key="cutoffs_cutoff_100k").value)
+        app.toggle(key="cutoffs_cutoff_100k").set_value(True).run()
+        self.assert_page_loads(app)
+        plot = json.loads(app.get("plotly_chart")[-1].proto.spec)
+        self.assertEqual([trace["name"] for trace in plot["data"][::2]], list(SCORECARD_MODELS.values()))
+        self.assertEqual(app.slider(key="trial_cutoff_A").value, 0.24)
 
     def test_best_accuracy_view_uses_the_saved_sweeps_and_shares_the_policy(self):
         best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
@@ -258,6 +270,47 @@ class DashboardTest(unittest.TestCase):
                 scores = np.frombuffer(b64decode(payload["scores"][model]), dtype="<f8")
                 np.testing.assert_array_equal(scores.reshape(preview[model].shape), preview[model])
                 self.assertEqual(payload["cutoffs"][model], MODEL_MANIFEST["models"][model]["cutoff"])
+
+    def test_study_area_100k_pairs_use_aligned_scores_and_lock_the_cutoffs(self):
+        audit = json.loads(BASELINE_MAP_VALIDATION.read_text())["regions"]
+        expected_coverage = {"yeoju": 39_132, "england": 104_431, "sao_paulo": 65_177, "oman": 440_275}
+        app = AppTest.from_file(str(ROOT / "app.py")).run()
+        self.assertFalse(app.toggle(key="show_100k_maps").value)
+        app.toggle(key="show_100k_maps").set_value(True).run()
+        self.assertEqual(app.selectbox(key="map_pair").value, "ae")
+        app.radio(key="map_view").set_value("A/E swipe").run()
+        with patch("dashboard.comparison_share.copy_button") as copy, patch("dashboard.swipe_map.swipe_component") as swipe:
+            for site in STUDY_SITES:
+                app.selectbox(key="study_area").select(site).run()
+                preview = load_preview(site, True)
+                self.assertEqual(audit[site]["above_cutoff"], expected_coverage[site])
+                self.assertEqual(audit[site]["cutoff"], 0.26)
+                np.testing.assert_array_equal(np.isfinite(preview["100k"]), np.isfinite(preview["A"]))
+                for pair, name, cutoff in (("a-100k", "A", 0.24), ("e-100k", "E", 0.25)):
+                    with self.subTest(site=site, pair=pair):
+                        app.selectbox(key="map_pair").select(pair).run()
+                        self.assert_page_loads(app)
+                        self.assertEqual(app.dataframe[0].value["Score cutoff"].tolist(), [cutoff, 0.26])
+                        self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
+                                         {"site": [site], "map": ["A/E swipe"], "pair": [pair]})
+                        self.assertEqual([button.proto.url for button in app.get("link_button")],
+                                         [raster_download(site, model) for model in (name, "100k")])
+                        payload = swipe.call_args.kwargs["data"]
+                        self.assertEqual(payload["cutoffs"], {name: cutoff, "100k": 0.26})
+                        scores = np.frombuffer(b64decode(payload["scores"]["100k"]), dtype="<f8")
+                        np.testing.assert_array_equal(scores.reshape(preview[name].shape), preview["100k"])
+                        agreement = make_map(site, "Cutoff agreement", payload["cutoffs"])
+                        flags = (preview[name] > cutoff).astype(float) + 2 * (preview["100k"] > 0.26)
+                        flags[~np.isfinite(preview["100k"])] = np.nan
+                        np.testing.assert_array_equal(agreement.data[0].z, flags)
+
+        link = AppTest.from_file(str(ROOT / "app.py"))
+        link.query_params.update(site="england", map="Scores", pair="e-100k", cutoff="test_best")
+        link.run()
+        self.assert_page_loads(link)
+        self.assertTrue(link.toggle(key="show_100k_maps").value)
+        self.assertEqual(link.selectbox(key="map_pair").value, "e-100k")
+        self.assertEqual(link.dataframe[0].value["Score cutoff"].tolist(), [0.25, 0.26])
 
     def test_study_area_best_cutoffs_drive_the_shared_view_and_map(self):
         best = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
@@ -646,6 +699,18 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(app)
         detail = app.expander[1].dataframe[1].value
         self.assertEqual(detail["Study predictor"].tolist(), list(STUDIES[-1]["inputs"].values()))
+
+    def test_predictor_family_overlap_uses_the_100k_training_lock(self):
+        app = AppTest.from_string("from dashboard.predictors import render_predictors\nrender_predictors()").run()
+        self.assertNotIn("Extra Trees 100k", app.expander[0].dataframe[0].value.columns)
+        app.toggle(key="predictor_baseline").set_value(True).run()
+        app.radio(key="predictor_membership").set_value("Used by 100k").run()
+        self.assert_page_loads(app)
+        table = app.expander[0].dataframe[0].value
+        self.assertEqual(len(table), 15)
+        self.assertEqual(table["Model A"].eq("Yes").sum(), 15)
+        self.assertEqual(table["Model E"].eq("Yes").sum(), 12)
+        self.assertEqual(table["Predictor family"].eq("Slope aspect").sum(), 1)
 
     def test_gallery_covers_the_published_figure_files(self):
         files = {

@@ -20,6 +20,7 @@ from map_ae import EXTERNAL_REGIONS, REGIONS, format_latitude, format_longitude
 ROOT = Path(__file__).resolve().parent
 SITE_LABELS = ["Nam Ngum", "Yeoju", "Lower Severn", "São Paulo"]
 MODEL_COLORS = {"A": "#b45128", "E": "#147078"}
+BASELINE_COLOR = "#7750a0"
 AGREEMENT_COLORS = ["#dce6ec", "#cf6625", "#177f83", "#342458"]
 AGREEMENT_LABELS = ["Neither above cutoff", "A only", "E only", "Both above cutoff"]
 INK = "#17283a"
@@ -214,6 +215,66 @@ def cutoff_comparison_maps(raster_dir, audit, counts_dir, output):
         save_figure(fig, output / f"ae_cutoff_comparison_{site}.png")
 
 
+def baseline_figures(raster_dir, audit, counts_dir, output):
+    model = audit["model"]
+    cutoff = model["cutoff"]
+    score_colors = plt.get_cmap("Purples").with_extremes(bad=MASKED)
+    flag_colors = ListedColormap(["#e3ddeb", BASELINE_COLOR]).with_extremes(bad=MASKED)
+    coverage = {}
+    for site, record in audit["regions"].items():
+        scores, bounds, _ = check_raster(raster_dir / record["raster"], record, model["sha256"], cutoff)
+        flags = scores > cutoff
+        assert scores.count() == record["valid_pixels"] and flags.sum() == record["above_cutoff"]
+        extent = (bounds.left, bounds.right, bounds.bottom, bounds.top)
+        aspect = 1 / np.cos(np.deg2rad((bounds.top + bounds.bottom) / 2))
+        locked = pd.read_csv(counts_dir / f"{site}_cutoff_grid_counts.csv").set_index("policy").loc["locked"]
+        assert locked.cells == record["valid_pixels"]
+        coverage[site] = [(locked.a_only + locked.both) / locked.cells, (locked.e_only + locked.both) / locked.cells,
+                          record["above_cutoff"] / locked.cells]
+
+        fig, axes = plt.subplots(1, 2, figsize=(10.6, 6.0), sharex=True, sharey=True)
+        fig.subplots_adjust(left=0.09, right=0.96, top=0.77, bottom=0.23, wspace=0.08)
+        header(fig, REGIONS[site][0], "Extra Trees 100k · 15 predictor families · 3 arc-second grid", left=0.09)
+        for ax, values, colors, title in zip(axes, (scores, flags), (score_colors, flag_colors),
+                                             ("Susceptibility score", f"Flagged above {cutoff:.2f}"), strict=True):
+            ax.imshow(values, cmap=colors, vmin=0, vmax=1, extent=extent, aspect=aspect, interpolation="nearest")
+            ax.set_title(title, color=INK, fontweight="bold", pad=8)
+            ax.xaxis.set_major_locator(MaxNLocator(4))
+            ax.yaxis.set_major_locator(MaxNLocator(4))
+            ax.xaxis.set_major_formatter(FuncFormatter(format_longitude))
+            ax.yaxis.set_major_formatter(FuncFormatter(format_latitude))
+            ax.tick_params(length=2, labelsize=9)
+        colorbar = fig.colorbar(plt.cm.ScalarMappable(norm=Normalize(0, 1), cmap=score_colors),
+                               cax=fig.add_axes((0.14, 0.125, 0.33, 0.024)), orientation="horizontal")
+        colorbar.set_ticks([0, cutoff, 0.5, 0.75, 1])
+        legend = [Patch(facecolor=color, edgecolor="#9a8ca7", linewidth=0.4, label=label)
+                  for color, label in zip(["#e3ddeb", BASELINE_COLOR, MASKED], ("Unflagged", "Flagged", "Masked"))]
+        fig.legend(handles=legend, loc="lower center", frameon=False, ncol=3, bbox_to_anchor=(0.75, 0.101))
+        fig.text(0.09, 0.04, f"{coverage[site][2]:.2%} of {record['valid_pixels']:,} mapped cells are flagged "
+                 f"at the India-locked {cutoff:.2f} cutoff.", fontsize=10, color=MUTED)
+        save_figure(fig, output / f"extra_trees_100k_{site}.png")
+
+    fig, ax = plt.subplots(figsize=(10.6, 5.2))
+    fig.subplots_adjust(left=0.18, right=0.97, top=0.75, bottom=0.17)
+    header(fig, "How much of each site is flagged?", "Share of the common mapped grid at each model’s India-locked cutoff",
+           left=0.09)
+    positions = np.arange(len(coverage))
+    for index, (label, color) in enumerate(zip(("Model A · 0.24", "Model E · 0.25", f"Extra Trees 100k · {cutoff:.2f}"),
+                                               (*MODEL_COLORS.values(), BASELINE_COLOR), strict=True)):
+        values = [shares[index] for shares in coverage.values()]
+        bars = ax.barh(positions + (index - 1) * 0.22, values, height=0.17, color=color, label=label)
+        ax.bar_label(bars, labels=[f"{value:.1%}" for value in values], padding=5, fontsize=9, color=INK)
+    ax.set(yticks=positions, yticklabels=[REGIONS[site][0].split(",")[0] for site in coverage], xlim=(0, 1.10))
+    ax.invert_yaxis()
+    ax.xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    ax.xaxis.set_major_locator(MultipleLocator(0.25))
+    ax.tick_params(axis="both", length=0)
+    ax.set_axisbelow(True)
+    ax.grid(axis="x", alpha=0.25)
+    fig.legend(loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.52, 0.035))
+    save_figure(fig, output / "extra_trees_100k_grid_coverage.png")
+
+
 def training_figure(training_root, research, output):
     work = research / "work"
     for sub in ("river_predictor_trial", "locked_transfer", "laos_shared"):
@@ -276,10 +337,15 @@ def main():
     parser.add_argument("--training-root", type=Path, help="Optional root of the archived training rosters")
     parser.add_argument("--map-validation", type=Path, help="Render only the detailed maps in this validation record")
     parser.add_argument("--cutoff-comparisons", type=Path, help="Render cutoff comparisons from the grid-count CSV directory")
+    parser.add_argument("--baseline-validation", type=Path, help="Render the 100k maps and locked coverage comparison")
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
     configure_plots()
+    if args.baseline_validation:
+        counts_dir = args.research.resolve().parents[1] / "dashboard/data"
+        baseline_figures(args.rasters, json.loads(args.baseline_validation.read_text()), counts_dir, args.output)
+        return
     if args.cutoff_comparisons:
         path = args.map_validation or args.research / "outputs/ae_external_map_validation.json"
         cutoff_comparison_maps(args.rasters, json.loads(path.read_text()), args.cutoff_comparisons, args.output)

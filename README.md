@@ -519,6 +519,33 @@ python research/flood-transfer/plot_ae_figures.py --rasters /path/to/rasters \
 
 </details>
 
+### Extra Trees 100k susceptibility maps
+
+Extra Trees 100k uses **100,000 Indian training rows**, **15 predictor families**,
+and a **0.26 India-locked cutoff**. A uses all 15 of those families and adds
+two. E shares 12 and uses seven other families. In **Predictors → Explore
+model inputs**, turn on **Include Extra Trees 100k** to compare the inputs.
+
+Turn on **Include Extra Trees 100k** in **Study area** and pick **A / 100k**
+or **E / 100k** to compare scores, swipe the aligned maps, or see which
+cells each model flags at its India-locked cutoff. The archived 100k refit
+reproduced the saved test scores and cutoff decisions at all four sites.
+The new GeoTIFFs use the same grid and mask as A and E.
+[Open a 100k comparison](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Scores&pair=a-100k)
+
+| Study area | Grid flagged by A / E / 100k | Extra Trees 100k map |
+| --- | --- | --- |
+| Yeoju, South Korea | 16.51% / 14.84% / 24.40% | [Figure](outputs/figures/extra_trees_100k_yeoju.png) · [GeoTIFF](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/yeoju_model_100k.tif) |
+| Lower Severn, England | 20.68% / 22.28% / 26.47% | [Figure](outputs/figures/extra_trees_100k_england.png) · [GeoTIFF](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/england_model_100k.tif) |
+| São Paulo, Brazil | 13.94% / 11.58% / 16.87% | [Figure](outputs/figures/extra_trees_100k_sao_paulo.png) · [GeoTIFF](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/sao_paulo_model_100k.tif) |
+| Al Mudhaibi, Oman | 99.77% / 97.13% / 99.92% | [Figure](outputs/figures/extra_trees_100k_oman.png) · [GeoTIFF](https://github.com/kazo-ai/Indian-Flood-Analysis/releases/download/flood-transfer-models-v1/oman_model_100k.tif) |
+
+![Percentage of each mapped grid flagged by A, E, and Extra Trees 100k at India-locked cutoffs](outputs/figures/extra_trees_100k_grid_coverage.png)
+
+[Map validation and checksums](research/flood-transfer/outputs/extra_trees_100k_map_validation.json) ·
+[Map generator](dashboard/prepare_baseline_maps.py) ·
+[Figure generator](research/flood-transfer/plot_ae_figures.py)
+
 ## Predictor overlap across ten external studies
 
 The ten retained comparison studies used **45 distinct predictor concepts**
@@ -676,8 +703,10 @@ python -m streamlit run app.py
   open its map, then select **Benchmark highlights** to return to the same settings.
   **Copy this view** restores the cutoff policy with the scorecard metric or
   the selected site, map, and test-error filters.
-  In **A/E swipe**, drag the divider and click a cell to see
+  In **Swipe**, drag the divider and click a cell to see
   both susceptibility scores and whether each exceeds the selected cutoff.
+  Use **Include Extra Trees 100k** and **Map pair** for the optional 100k
+  comparison and its GeoTIFFs at the India-locked cutoffs.
   The interactive score maps use sampled previews from the validated rasters.
   In **Show test errors**, toggle missed floods and false alarms and filter
   to points where only A, only E, or both were wrong. Click a point to see
@@ -693,7 +722,8 @@ python -m streamlit run app.py
   held-out Indian floods. The comparison uses the selected event run or the
   original event scores alongside spatial-block rankings.
 - **Predictors** compares A and E with held-out permutation importance and
-  lists their shared and model-specific inputs. Open the ten-study comparison
+  lists their shared and model-specific inputs, with optional 100k overlap.
+  Open the ten-study comparison
   to inspect the published inputs and see which ones overlap. The trial explorer filters
   saved predictor combinations and shows how accuracy, ROC-AUC and flood F1
   changed on the selected evaluation set.
@@ -701,7 +731,9 @@ python -m streamlit run app.py
   Indian event groups or any one event. Five folds hold out whole events,
   keep the Assam years together, and exclude nearby training points within
   30 km. The original Assam, Bihar and Kerala cutoff-selection run is also
-  available. [Fold assignments](dashboard/data/india_event_validation.json)
+  available. Open **External cutoff curves** and turn on **Show Extra Trees
+  100k** to add its scores and cutoff markers to the four external plots.
+  [Fold assignments](dashboard/data/india_event_validation.json)
 - **Research figures** groups the saved maps and charts into thumbnail
   galleries. Select a figure to enlarge it, read a short guide, or download
   the available PNG or PDF. Use the arrows or the left and right arrow keys

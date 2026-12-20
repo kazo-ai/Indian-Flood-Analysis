@@ -1,7 +1,7 @@
 <div class="swipe-compare">
   <div class="swipe-map" tabindex="0" role="group" aria-label="Inspect map location">
-    <canvas data-layer="E" aria-hidden="true"></canvas>
-    <canvas data-layer="A" aria-hidden="true"></canvas>
+    <canvas data-layer="right" aria-hidden="true"></canvas>
+    <canvas data-layer="left" aria-hidden="true"></canvas>
     <span class="swipe-label swipe-left">Model A</span>
     <span class="swipe-label swipe-right">Model E</span>
     <div class="swipe-line" aria-hidden="true"></div>
@@ -14,7 +14,7 @@
   </div>
   <div class="swipe-readout" role="status">
     <span data-location>Click the map to inspect a cell.</span>
-    <span><strong>A</strong> <span data-score="A">—</span></span>
-    <span><strong>E</strong> <span data-score="E">—</span></span>
+    <span><strong data-model="left">A</strong> <span data-score="left">—</span></span>
+    <span><strong data-model="right">E</strong> <span data-score="right">—</span></span>
   </div>
 </div>

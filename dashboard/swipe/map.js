@@ -20,19 +20,26 @@ function drawGrid(canvas, scores, width, height, palette) {
 }
 
 export default function({ parentElement, data }) {
-  const { lon, lat, palette, cutoffs } = data;
+  const { lon, lat, palette, cutoffs, labels } = data;
   const width = lon.length;
   const height = lat.length;
   const map = parentElement.querySelector(".swipe-map");
   const divider = parentElement.querySelector(".swipe-handle");
   const probe = parentElement.querySelector(".swipe-probe");
   const location = parentElement.querySelector("[data-location]");
-  const layers = Object.keys(cutoffs).map(model => ({
-    scores: decodeScores(data.scores[model]),
-    canvas: parentElement.querySelector(`[data-layer="${model}"]`),
-    output: parentElement.querySelector(`[data-score="${model}"]`),
-    cutoff: cutoffs[model],
-  }));
+  const layers = Object.keys(cutoffs).map((model, index) => {
+    const side = index === 0 ? "left" : "right";
+    parentElement.querySelector(`.swipe-${side}`).textContent = labels[model];
+    parentElement.querySelector(`[data-model="${side}"]`).textContent = model;
+    return {
+      label: labels[model],
+      scores: decodeScores(data.scores[model]),
+      canvas: parentElement.querySelector(`[data-layer="${side}"]`),
+      output: parentElement.querySelector(`[data-score="${side}"]`),
+      cutoff: cutoffs[model],
+    };
+  });
+  divider.setAttribute("aria-label", `${layers[0].label} / ${layers[1].label} swipe divider`);
   map.style.setProperty("--map-aspect", data.aspect);
   for (const layer of layers) {
     drawGrid(layer.canvas, layer.scores, width, height, palette);
@@ -46,7 +53,7 @@ export default function({ parentElement, data }) {
     split = Math.round(Math.min(100, Math.max(0, value)));
     map.style.setProperty("--split", `${split}%`);
     divider.setAttribute("aria-valuenow", split);
-    divider.setAttribute("aria-valuetext", `${split}% Model A, ${100 - split}% Model E`);
+    divider.setAttribute("aria-valuetext", `${split}% ${layers[0].label}, ${100 - split}% ${layers[1].label}`);
   }
   moveDivider(split);
   divider.onpointerdown = event => {

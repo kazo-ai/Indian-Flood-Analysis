@@ -8,16 +8,17 @@ import streamlit as st
 
 from dashboard.comparison_share import copy_view
 from dashboard.data_sources import (
-    DATA, EXTENDED_100K_RESULTS, FIGURES, MODEL_MANIFEST, REPOSITORY,
+    DATA, EXTENDED_100K_RESULTS, FIGURES, MODEL_LABELS, MODEL_MANIFEST, REPOSITORY,
     SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TRANSFER, external_map_region, raster_download, read_csv,
 )
 from dashboard.site_errors import ERROR_MODELS, render_test_errors
 from dashboard.swipe_map import render_swipe_map
 
-AGREEMENT_LABELS = ("Neither", "A only", "E only", "Both")
 AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
 COMPARE_CUTOFFS = "Compare cutoffs"
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Show test errors", "Published figure")
+MAP_PAIRS = {"ae": ("A", "E"), "a-100k": ("A", "100k"), "e-100k": ("E", "100k")}
+PAIR_MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Published figure")
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -30,7 +31,7 @@ SCORECARD_METRICS = {
 }
 SCORECARD_PANELS = {"scorecard": "Benchmark highlights", "all-sites": "All-site scorecard"}
 SCORECARD_CUTOFFS = {"locked": "India-locked", "test_best": "Best on test sample"}
-SCORECARD_MODELS = {"A": "Model A", "E": "Model E", "100k": "Extra Trees 100k"}
+SCORECARD_MODELS = MODEL_LABELS
 ALL_SCORECARD_SITES = SITES | {
     "yangon": "Yangon, Myanmar",
     "sylhet": "Sylhet, Bangladesh",
@@ -51,24 +52,29 @@ PUBLISHED_BENCHMARKS = DATA / "external_benchmarks.csv"
 
 
 @st.cache_data(show_spinner=False)
-def load_preview(site):
+def load_preview(site, include_baseline=False):
     with np.load(DATA / f"{site}.npz", allow_pickle=False) as archive:
-        return {name: archive[name] for name in ("lon", "lat", "A", "E")}
+        preview = {name: archive[name] for name in ("lon", "lat", "A", "E")}
+    if include_baseline:
+        with np.load(DATA / f"{site}_100k.npz", allow_pickle=False) as archive:
+            preview["100k"] = archive["scores"]
+    return preview
 
 
 def make_map(site, view, cutoffs):
     if view == "Cutoff agreement":
         return make_agreement_map(site, {"": cutoffs}, view)
 
-    preview = load_preview(site)
+    preview = load_preview(site, "100k" in cutoffs)
     coords = {"x": preview["lon"], "y": preview["lat"]}
     models = MODEL_MANIFEST["models"]
-    titles = tuple(f"Model {name} · {models[name]['predictors']} predictor families" for name in ("A", "E"))
+    titles = tuple(f"{MODEL_LABELS[name]} · {models[name]['predictors'] if name in models else 15} predictor families"
+                   for name in cutoffs)
     figure = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.08, subplot_titles=titles)
-    for column, name in enumerate(("A", "E"), start=1):
+    for column, name in enumerate(cutoffs, start=1):
         figure.add_trace(go.Heatmap(
             **coords, z=preview[name], coloraxis="coloraxis", hoverongaps=False,
-            hovertemplate=f"Model {name}: %{{z:.3f}}<br>%{{y:.4f}}°, %{{x:.4f}}°<extra></extra>",
+            hovertemplate=f"{MODEL_LABELS[name]}: %{{z:.3f}}<br>%{{y:.4f}}°, %{{x:.4f}}°<extra></extra>",
         ), row=1, col=column)
     figure.update_coloraxes(colorscale="YlOrRd", cmin=0, cmax=1,
                             colorbar={"title": "Score", "len": 0.8, "thickness": 14})
@@ -76,28 +82,32 @@ def make_map(site, view, cutoffs):
 
 
 def make_agreement_map(site, policies, view):
-    preview = load_preview(site)
-    titles = tuple(f"{label}<br><sup>A &gt; {cutoffs['A']:g} · E &gt; {cutoffs['E']:g}</sup>" if label else ""
-                   for label, cutoffs in policies.items())
+    left, right = next(iter(policies.values()))
+    preview = load_preview(site, "100k" in (left, right))
+    titles = tuple(f"{label}<br><sup>{left} &gt; {cutoffs[left]:g} · {right} &gt; {cutoffs[right]:g}</sup>"
+                   if label else "" for label, cutoffs in policies.items())
     figure = make_subplots(rows=1, cols=len(policies), shared_yaxes=True, horizontal_spacing=0.08, subplot_titles=titles)
     for column, cutoffs in enumerate(policies.values(), start=1):
-        a, e = preview["A"], preview["E"]
-        flags = (a > cutoffs["A"]).astype(float) + 2 * (e > cutoffs["E"])
+        a, e = preview[left], preview[right]
+        flags = (a > cutoffs[left]).astype(float) + 2 * (e > cutoffs[right])
         flags[~np.isfinite(a) | ~np.isfinite(e)] = np.nan
         figure.add_trace(go.Heatmap(
             x=preview["lon"], y=preview["lat"], z=flags, coloraxis="coloraxis", hoverongaps=False,
             customdata=np.stack((a, e), axis=-1),
             hovertemplate=(
-                "A: %{customdata[0]:.3f}<br>E: %{customdata[1]:.3f}"
+                f"{left}: %{{customdata[0]:.3f}}<br>{right}: %{{customdata[1]:.3f}}"
                 "<br>%{y:.4f}°, %{x:.4f}°<extra></extra>"
             ),
         ), row=1, col=column)
-    scale = [(edge, color) for index, color in enumerate(AGREEMENT_COLORS)
+    colors = AGREEMENT_COLORS if right == "E" else (AGREEMENT_COLORS[0], SCORECARD_COLORS[left],
+                                                     SCORECARD_COLORS[right], "#253342")
+    scale = [(edge, color) for index, color in enumerate(colors)
              for edge in (index / 4, (index + 1) / 4)]
     figure.update_coloraxes(cmin=-0.5, cmax=3.5, colorscale=scale,
-                            colorbar={"tickmode": "array", "tickvals": list(range(4)), "ticktext": AGREEMENT_LABELS,
-                                      "thickness": 14})
-    return style_raster_map(figure, site, view, len(policies))
+                            colorbar={"tickmode": "array", "tickvals": list(range(4)), "thickness": 14,
+                                      "ticktext": ("Neither", f"{left} only", f"{right} only", "Both")})
+    figure.update_coloraxes(colorbar={"ticktext": ("Neither", f"{left} only", f"{right} only", "Both")})
+    return style_raster_map(figure, site, f"{view}-{left}-{right}", len(policies))
 
 
 def style_raster_map(figure, site, view, columns):
@@ -126,12 +136,15 @@ def comparison_defaults():
         return value if value in options else next(iter(options))
 
     site = choice("site", STUDY_SITES)
+    pair = choice("pair", MAP_PAIRS)
     return {
         "comparison_view": SCORECARD_PANELS.get(query.get("panel"), "Study area"),
         "scorecard_metric": choice("metric", SCORECARD_METRICS),
         "scorecard_cutoff": choice("cutoff", SCORECARD_CUTOFFS),
         "study_area": site,
         "map_view": choice("map", MAP_VIEWS),
+        "map_pair": pair,
+        "show_100k_maps": pair != "ae",
         "error_model_filter": choice("model", ERROR_MODELS),
         "show_missed_floods": query.get("missed") != "0",
         "show_false_alarms": query.get("alarms") != "0",
@@ -148,11 +161,11 @@ def open_scorecard_site(sites):
 def scorecard_scores(released):
     old = read_csv(ARCHIVE_100K)
     old = old.loc[old.model_key.eq("more") & old.cutoff_policy.eq("india_locked")]
-    old = old.rename(columns={"region": "site"}).assign(model="100k")
+    old = old.rename(columns={"region": "site"}).assign(model="100k", actual_dry=old.n - old.actual_flood)
     additional = read_csv(EXTENDED_100K_RESULTS)
     bonn = read_csv(BONN_RESULTS).rename(columns={"flood_f1": "f1"})
     bonn = bonn.assign(site="bonn", recall=bonn.caught_flood / bonn.actual_flood)
-    fields = ["site", "model", "n", *SCORECARD_METRICS]
+    fields = ["site", "model", "n", "actual_flood", "actual_dry", *SCORECARD_METRICS]
     return pd.concat([frame[fields] for frame in (released, old, additional, bonn)], ignore_index=True)
 
 
@@ -185,16 +198,21 @@ def select_cutoff(container):
                            format_func=SCORECARD_CUTOFFS.__getitem__, key="scorecard_cutoff")
 
 
-def render_cutoff_curves(site_names, metrics):
-    with st.expander("Cutoff curves"):
-        site = st.selectbox("Study area", list(site_names), format_func=site_names.__getitem__,
-                            key="scorecard_curve_site")
+def render_cutoff_curves(site_names, metrics=None, *, panel="scorecard"):
+    if metrics is None:
+        metrics = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")
+    with st.expander("Cutoff curves" if panel == "scorecard" else "External cutoff curves"):
+        site_control, overlay = st.columns([2, 1], vertical_alignment="bottom")
+        site = site_control.selectbox("Study area", list(site_names), format_func=site_names.__getitem__,
+                                      key=f"{panel}_curve_site")
+        show_baseline = overlay.toggle("Show Extra Trees 100k", key=f"{panel}_cutoff_100k")
+        models = tuple(SCORECARD_MODELS) if show_baseline else ("A", "E")
         curves = read_csv(SCORECARD_CUTOFF_CURVES)
         curves = curves.loc[curves.site.eq(site)].set_index(["model", "cutoff"])
         cutoffs = sorted(curves.index.unique("cutoff"))
         shared_cutoff = st.select_slider("Shared cutoff", options=cutoffs, value=0.25,
                                          format_func=lambda value: f"{value:g}", key="shared_score_cutoff")
-        comparison = curves.xs(shared_cutoff, level="cutoff").loc[list(SCORECARD_MODELS)]
+        comparison = curves.xs(shared_cutoff, level="cutoff").loc[list(models)]
         results = pd.DataFrame({
             "Accuracy": comparison.accuracy.map("{:.2%}".format),
             "Flood F1": comparison.f1.map("{:.3f}".format),
@@ -204,7 +222,8 @@ def render_cutoff_curves(site_names, metrics):
         st.dataframe(results, width="stretch", key="shared_cutoff_metrics")
         peaks = metrics.loc[metrics.site.eq(site)].set_index("model")
         figure = go.Figure()
-        for model, label in SCORECARD_MODELS.items():
+        for model in models:
+            label = MODEL_LABELS[model]
             points = curves.loc[model]
             peak = peaks.loc[model]
             color = SCORECARD_COLORS[model]
@@ -341,7 +360,8 @@ def render_sites():
     if st.session_state.study_area not in STUDY_SITES:
         st.session_state.study_area = next(iter(STUDY_SITES))
     site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
-    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view")
+    view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view",
+                    format_func=lambda name: "Swipe" if name == "A/E swipe" else name)
     if view == COMPARE_CUTOFFS:
         with share:
             copy_view(site=site, map=view)
@@ -349,10 +369,20 @@ def render_sites():
         render_cutoff_comparison(site)
         return
 
-    cutoff_mode = select_cutoff(cutoff_control)
+    pair = "ae"
+    if view in PAIR_MAP_VIEWS:
+        baseline_control, pair_control = st.columns([1, 2], vertical_alignment="center")
+        if baseline_control.toggle("Include Extra Trees 100k", key="show_100k_maps"):
+            pair = pair_control.selectbox("Map pair", list(MAP_PAIRS),
+                                         format_func=lambda key: " / ".join(MODEL_LABELS[m] for m in MAP_PAIRS[key]),
+                                         key="map_pair")
+    models = list(MAP_PAIRS[pair])
+    cutoff_mode = "locked" if pair != "ae" else select_cutoff(cutoff_control)
     use_best = cutoff_mode == "test_best"
 
     share_params = {"site": site, "map": view}
+    if pair != "ae":
+        share_params["pair"] = pair
     if use_best:
         share_params["cutoff"] = cutoff_mode
     if view == "Show test errors":
@@ -362,22 +392,23 @@ def render_sites():
     with share:
         copy_view(**share_params)
 
-    locked = metrics.loc[metrics.site.eq(site)].set_index("model").loc[["A", "E"]]
+    if pair != "ae":
+        metrics = scorecard_scores(metrics)
+    locked = metrics.loc[metrics.site.eq(site)].set_index("model").loc[models]
     rows = locked
     if use_best:
         sweep = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")
         rows = sweep.loc[sweep.site.eq(site)].set_index("model").loc[locked.index]
     cutoffs = rows.cutoff.to_dict()
-    a, e = rows.loc["A"], rows.loc["E"]
-
     st.subheader(STUDY_SITES[site])
     basis = "Chosen on this site’s labeled test sample." if use_best else "Chosen on Indian holdouts."
-    st.caption(f"Model A cutoff **{a.cutoff:g}** · Model E cutoff **{e.cutoff:g}** · {basis}")
+    active_cutoffs = " · ".join(f"{MODEL_LABELS[name]} cutoff **{cutoff:g}**" for name, cutoff in cutoffs.items())
+    st.caption(f"{active_cutoffs} · {basis}")
     cards = st.columns(4)
     for column, (model, row) in zip(cards, rows.iterrows()):
         change = f"{100 * (row.accuracy - locked.loc[model, 'accuracy']):+.2f} pp vs locked" if use_best else None
-        column.metric(f"Model {model} accuracy", f"{row.accuracy:.2%}", delta=change, border=True)
-    cards[2].metric("Labeled test locations", f"{int(a.n):,}", border=True)
+        column.metric(f"{MODEL_LABELS[model]} accuracy", f"{row.accuracy:.2%}", delta=change, border=True)
+    cards[2].metric("Labeled test locations", f"{int(rows.n.iloc[0]):,}", border=True)
     render_raster_map(site, view, cutoffs, cutoff_mode, cards[3])
 
     st.subheader("Test metrics")
@@ -392,7 +423,7 @@ def render_sites():
         "Floods caught": [f"{int(row.caught_flood):,} / {int(row.actual_flood):,}" for row in rows.itertuples()],
         "Missed floods": rows.missed_flood.astype(int),
         "False alarms": [f"{int(row.false_alarms):,} / {int(row.actual_dry):,}" for row in rows.itertuples()],
-    }).rename(index={"A": "Model A", "E": "Model E"})
+    }).rename(index=MODEL_LABELS)
     st.dataframe(
         table, width="stretch",
         column_config={
@@ -407,24 +438,28 @@ def render_sites():
     st.markdown(f"[See the comparison with published studies]({REPOSITORY}#all-site-scorecard)")
 
 
-def render_map_downloads(site):
+def render_map_downloads(site, models=("A", "E")):
     downloads = st.columns(2)
-    for column, name in zip(downloads, ("A", "E")):
-        column.link_button(f"Download Model {name} GeoTIFF", raster_download(site, name), width="stretch")
+    for column, name in zip(downloads, models, strict=True):
+        column.link_button(f"Download {MODEL_LABELS[name]} GeoTIFF", raster_download(site, name), width="stretch")
 
 
 def render_raster_map(site, view, cutoffs, cutoff_mode, cell_card):
+    include_baseline = "100k" in cutoffs
     cells = external_map_region(site)["models"]["A"]["valid_pixels"]
     cell_card.metric("Mapped cells per model", f"{cells:,}", border=True)
-    render_map_downloads(site)
+    render_map_downloads(site, cutoffs)
     if view == "Published figure":
-        if cutoff_mode == "test_best":
-            st.caption("The published figure uses the India-locked cutoffs.")
-        st.image(FIGURES / f"ae_external_{site}.png", width="stretch")
+        if include_baseline:
+            st.image(FIGURES / f"extra_trees_100k_{site}.png", width="stretch")
+        else:
+            if cutoff_mode == "test_best":
+                st.caption("The published figure uses the India-locked cutoffs.")
+            st.image(FIGURES / f"ae_external_{site}.png", width="stretch")
     elif view == "A/E swipe":
         st.caption("Drag the divider to reveal each model. Click a cell to see both scores and flood flags. "
                    "The map uses sampled previews. Gray cells are masked.")
-        render_swipe_map(site, load_preview(site), cutoffs)
+        render_swipe_map(site, load_preview(site, include_baseline), cutoffs)
     elif view == "Show test errors":
         if site == "oman":
             render_oman_test_errors(cutoffs, cutoff_mode)

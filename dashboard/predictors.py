@@ -8,7 +8,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from dashboard.data_sources import DATA, MODEL_COLORS, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER, read_csv
+from dashboard.data_sources import BASELINE_LOCK, DATA, MODEL_COLORS, MODEL_LABELS, MODEL_MANIFEST, REPOSITORY, SITES, TRANSFER, read_csv
 from dashboard.predictor_audit import A_INPUTS, E_INPUTS, RELEASED_INPUTS, STUDIES, STUDY_INPUTS, study_counts
 
 PREDICTORS = {
@@ -231,24 +231,30 @@ def render_predictor_comparison():
 
 
 def render_inputs():
-    with st.expander("Explore the exact A and E inputs"):
-        a = set(MODEL_MANIFEST["models"]["A"]["columns"])
-        e = set(MODEL_MANIFEST["models"]["E"]["columns"])
+    with st.expander("Explore model inputs"):
+        inputs = {model: set(MODEL_MANIFEST["models"][model]["columns"]) & PREDICTORS.keys() for model in ("A", "E")}
+        a, e = inputs.values()
         groups = {
             "All families": a | e, "Shared": a & e,
             "A only": a - e, "E only": e - a,
         }
+        if st.toggle("Include Extra Trees 100k", key="predictor_baseline"):
+            baseline = set(json.loads(BASELINE_LOCK.read_text())["features"]) & PREDICTORS.keys()
+            inputs["100k"] = baseline
+            groups = {"All families": a | e | baseline, "Shared by all": a & e & baseline,
+                      "Used by 100k": baseline, "A adds vs 100k": a - baseline, "E adds vs 100k": e - baseline}
+            st.caption(f"Extra Trees 100k uses {len(baseline)} families. It shares {len(a & baseline)} with A "
+                       f"and {len(e & baseline)} with E.")
         group = st.radio("Predictor membership", list(groups), horizontal=True, key="predictor_membership")
         input_ids = [key for key in PREDICTORS if key in groups[group]]
         rows = [
             {"Predictor family": PREDICTORS[key][0],
-             "Model A": "Yes" if key in a else "—",
-             "Model E": "Yes" if key in e else "—",
+             **{MODEL_LABELS[model]: "Yes" if key in families else "—" for model, families in inputs.items()},
              "What it measures": PREDICTORS[key][1]}
             for key in input_ids
         ]
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-        st.caption("Aspect is one predictor family encoded as separate east and north components in Model A.")
+        st.caption("Aspect counts once where it is encoded as separate east and north components.")
     with st.expander("Compare inputs across 10 external studies"):
         st.caption(
             f"The 10 studies use {len(STUDY_INPUTS)} distinct predictor concepts. "

@@ -9,6 +9,7 @@ from dashboard.data_sources import (
     read_csv,
 )
 from dashboard.model_index import MODELS
+from dashboard.sites import STUDY_SITES, render_cutoff_curves
 
 LEADERBOARDS = {
     "Original · Held-out events": "combined_event_leaderboard.csv",
@@ -284,3 +285,4 @@ def render_cutoffs():
         event_scores = read_csv(DATA / "india_event_auc.csv").query("model == @model").set_index("event")
         area_auc = event_scores.roc_auc.mean() if region == ALL_EVENTS else event_scores.loc[region, "roc_auc"]
         st.caption(f"ROC-AUC for this selection is {area_auc:.3f}. Moving the cutoff changes the flood calls.")
+    render_cutoff_curves(STUDY_SITES, panel="cutoffs")

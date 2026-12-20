@@ -42,13 +42,11 @@ def read_new_site(work, site, load_features, digest):
     return frame, points.flood.to_numpy(dtype=bool)
 
 
-def generate(work, output):
+def refit_100k(work):
     assert sklearn.__version__ == MODEL_MANIFEST["versions"]["scikit-learn"]
     sys.path[:0] = [str(work / "india_events_100k"), str(work)]
     from run_100k import load_100k
-    from run_more import digest, estimator, load_features
-    from extract_common import yeoju_points
-    from h2_external.run import external_data
+    from run_more import digest, estimator
 
     archive = work / "india_events_100k" / "results"
     locks = json.loads((archive / "india_model_lock.json").read_text())
@@ -65,7 +63,17 @@ def generate(work, output):
         joblib.dump(model, path, compress=3)
         model_sha256 = digest(path)
     print(f"Refit checkpoint matches the archived hash: {model_sha256 == record['model_sha256']}", flush=True)
+    return model, model_sha256, columns, cutoff
 
+
+def generate(work, output):
+    model, model_sha256, columns, cutoff = refit_100k(work)
+    from run_more import digest, load_features
+    from extract_common import yeoju_points
+    from h2_external.run import external_data
+
+    archive = work / "india_events_100k" / "results"
+    record = json.loads((archive / "india_model_lock.json").read_text())["models"]["more"]
     older_sites = ("laos", "yeoju", "yangon", "sylhet")
     for site in older_sites:
         if site == "yeoju":

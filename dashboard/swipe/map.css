@@ -24,7 +24,7 @@
   pointer-events: none;
 }
 
-.swipe-map [data-layer="A"] { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.swipe-map [data-layer="left"] { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
 
 .swipe-label, .swipe-handle {
   position: absolute;

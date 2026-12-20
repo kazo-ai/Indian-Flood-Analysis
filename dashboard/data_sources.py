@@ -11,6 +11,8 @@ OUTPUTS = ROOT / "outputs"
 FIGURES = OUTPUTS / "figures"
 TRANSFER = ROOT / "research" / "flood-transfer"
 EXTENDED_100K_RESULTS = TRANSFER / "outputs" / "extra_trees_100k_additional_sites.csv"
+BASELINE_LOCK = TRANSFER / "work/india_events_100k/results/india_model_lock.json"
+BASELINE_MAP_VALIDATION = TRANSFER / "outputs" / "extra_trees_100k_map_validation.json"
 DATA = Path(__file__).resolve().parent / "data"
 REPOSITORY = "https://github.com/kazo-ai/Indian-Flood-Analysis"
 RELEASE = f"{REPOSITORY}/releases/download/flood-transfer-models-v1"
@@ -23,6 +25,7 @@ SITES = {
 }
 MODEL_COLORS = {"A": "#B45128", "E": "#147078"}
 SCORECARD_COLORS = {**MODEL_COLORS, "100k": "#7750A0"}
+MODEL_LABELS = {"A": "Model A", "E": "Model E", "100k": "Extra Trees 100k"}
 SCORECARD_CUTOFF_CURVES = DATA / "external_cutoff_curves.csv"
 M21 = "M21 Extra Trees"
 H2 = "H2 Soft-Voting (RF+XGB+MLP)"
@@ -44,5 +47,8 @@ def external_map_region(site):
 
 
 def raster_download(site, model):
-    filename = external_map_region(site)["models"][model]["raster"]
+    if model == "100k":
+        filename = json.loads(BASELINE_MAP_VALIDATION.read_text())["regions"][site]["raster"]
+    else:
+        filename = external_map_region(site)["models"][model]["raster"]
     return f"{RELEASE}/{filename}"

@@ -241,10 +241,11 @@ def load_models(research, model_root, manifest):
 
 def predict_region(region, transform, width, height, paths, models, metadata,
                    hydro_rivers, output, checks):
-    from stream_order import nearest
-
     _, _, bounds = REGIONS[region]
-    rivers = read_rivers(bounds, hydro_rivers)
+    if any("stream_order" in spec["columns"] for spec in metadata.values()):
+        from stream_order import nearest
+
+        rivers = read_rivers(bounds, hydro_rivers)
     profile = {
         "driver": "GTiff", "height": height, "width": width, "count": 1, "dtype": "float64",
         "crs": "EPSG:4326", "transform": transform, "nodata": NODATA, "compress": "deflate",
@@ -292,8 +293,9 @@ def predict_region(region, transform, width, height, paths, models, metadata,
         with path.open("rb") as stream:
             stats[name]["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
         print(f"{region} Model {name}: mapped {len(score):,} valid cells", flush=True)
-    with rasterio.open(output / stats["A"]["raster"]) as a, rasterio.open(output / stats["E"]["raster"]) as e:
-        np.testing.assert_array_equal(a.read_masks(1), e.read_masks(1))
+    if "A" in stats and "E" in stats:
+        with rasterio.open(output / stats["A"]["raster"]) as a, rasterio.open(output / stats["E"]["raster"]) as e:
+            np.testing.assert_array_equal(a.read_masks(1), e.read_masks(1))
     return {"bbox": bounds, "width": width, "height": height, "transform": list(transform)[:6],
             "direct_raster_center_checks": checks, "models": stats}
 
