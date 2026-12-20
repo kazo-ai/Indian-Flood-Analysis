@@ -19,6 +19,8 @@ CUTOFF_CHANGES = (
 )
 ALL_TEST_CHANGES = "All changes"
 TEST_CHANGE_TYPES = (ALL_TEST_CHANGES, *(label for _, _, label, _, _ in CUTOFF_CHANGES))
+ACCURACY_CHANGE = "Accuracy change (pp)"
+FLOOD_F1_CHANGE = "Flood F1 change"
 LABELS = {True: "Flood", False: "Dry"}
 ERROR_MODELS = ("All errors", "Only A", "Only E", "Only 100k", "Both")
 
@@ -148,6 +150,10 @@ def cutoff_change_counts(masks):
     return {label: int(mask.sum()) for label, mask in masks.items()}
 
 
+def cutoff_metric_changes(record):
+    return 100 * (record.accuracy - record.locked_accuracy), record.f1 - record.locked_f1
+
+
 @st.cache_data(show_spinner=False)
 def all_site_cutoff_changes_csv(sites, cutoffs):
     rows = []
@@ -155,6 +161,7 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
         for model, label in MODEL_LABELS.items():
             record = cutoffs.loc[(site, model)]
             masks = cutoff_change_masks(load_test_cutoff_changes(site, model))
+            accuracy_change, f1_change = cutoff_metric_changes(record)
             rows.append({
                 "Study area": area,
                 "Model": label,
@@ -163,10 +170,10 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
                 "Best cutoff on test sample": record.cutoff,
                 "India-locked accuracy (%)": 100 * record.locked_accuracy,
                 "Accuracy at best test cutoff (%)": 100 * record.accuracy,
-                "Accuracy change (pp)": 100 * (record.accuracy - record.locked_accuracy),
+                ACCURACY_CHANGE: accuracy_change,
                 "India-locked flood F1": record.locked_f1,
                 "Flood F1 at best test cutoff": record.f1,
-                "Flood F1 change": record.f1 - record.locked_f1,
+                FLOOD_F1_CHANGE: f1_change,
                 **cutoff_change_counts(masks),
             })
     return pd.DataFrame(rows).to_csv(index=False)
@@ -175,17 +182,29 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
 def render_test_cutoff_changes(site, model, sites, cutoffs):
     data_by_model = {name: load_test_cutoff_changes(site, name) for name in MODEL_LABELS}
     masks_by_model = {name: cutoff_change_masks(points) for name, points in data_by_model.items()}
-    summary = pd.DataFrame({MODEL_LABELS[name]: cutoff_change_counts(masks) for name, masks in masks_by_model.items()})
-    summary = summary.rename_axis("Change").reset_index()
-    st.dataframe(summary, hide_index=True, width="stretch", key="test_cutoff_change_counts",
-                 column_config={label: st.column_config.NumberColumn(format="localized") for label in MODEL_LABELS.values()})
-    st.caption("Counts use each model’s own cutoffs. The change filter applies to the map and CSV.")
+    site_cutoffs = cutoffs.loc[site]
+    results, tradeoffs = {}, []
+    for name, label in MODEL_LABELS.items():
+        accuracy_change, f1_change = cutoff_metric_changes(site_cutoffs.loc[name])
+        results[label] = {**cutoff_change_counts(masks_by_model[name]),
+                          ACCURACY_CHANGE: accuracy_change, FLOOD_F1_CHANGE: f1_change}
+        if accuracy_change > 0 and f1_change < 0:
+            tradeoffs.append(label)
+    summary = pd.DataFrame(results).rename_axis("Change").reset_index()
+    columns = list(results)
+    formatted = (summary.style.format("{:,.0f}", subset=columns)
+                 .format("{:+.2f}", subset=(summary["Change"].eq(ACCURACY_CHANGE), columns))
+                 .format("{:+.4f}", subset=(summary["Change"].eq(FLOOD_F1_CHANGE), columns)))
+    st.dataframe(formatted, hide_index=True, width="stretch", key="test_cutoff_change_counts")
+    if tradeoffs:
+        st.caption(f"Accuracy rose while flood F1 fell for **{', '.join(tradeoffs)}**.")
+    st.caption("Changes are best test minus India-locked. The change filter applies to the map and point CSV.")
     st.download_button("Download all-site cutoff changes CSV", data=all_site_cutoff_changes_csv(sites, cutoffs),
                        file_name="all_site_test_cutoff_changes.csv", mime="text/csv", on_click="ignore")
 
     data = data_by_model[model]
     flood, best = data["flood"], data["test_best"]
-    record = cutoffs.loc[(site, model)]
+    record = site_cutoffs.loc[model]
     st.caption(f"India-locked cutoff **{record.locked_cutoff:g}** → Best on test sample **{record.cutoff:g}** "
                f"· {int(record.n):,} labeled test points")
     controls, download = st.columns([2, 1], vertical_alignment="bottom")

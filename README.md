@@ -734,8 +734,9 @@ python -m streamlit run app.py
   label and both predictions. **Download CSV** exports the matching points.
   Turn on **Show cutoff changes** and pick A, E, or 100k to see which labeled
   test points switched predictions between the two cutoffs. The table compares
-  floods recovered, newly missed floods, and false alarms added or removed
-  for all three models at the selected site.
+  floods recovered, newly missed floods, false alarms added or removed, and
+  accuracy and flood F1 changes for all three models at the selected site.
+  It flags models whose accuracy rises while flood F1 falls.
   **Download all-site cutoff changes CSV** exports the counts, cutoffs,
   labeled sample sizes, accuracy, and flood F1 for all four study areas.
   Changes are best test cutoff minus India-locked, in percentage points

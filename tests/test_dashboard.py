@@ -694,6 +694,9 @@ class DashboardTest(unittest.TestCase):
     def test_test_point_cutoff_changes_match_archived_predictions_for_every_site_and_model(self):
         labels = TEST_CUTOFF_CHANGE_LABELS
         best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
+        released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
+        locked = scorecard_scores(released).set_index(["site", "model"])
+        tradeoffs = {"yeoju": "Extra Trees 100k", "england": "Model A"}
         app = AppTest.from_file(str(ROOT / "app.py"))
         app.query_params.update(map="Show test errors", pair="e-100k", cutoff="test_best")
         app.run()
@@ -702,9 +705,12 @@ class DashboardTest(unittest.TestCase):
         with patch("dashboard.comparison_share.copy_button") as copy:
             for site in STUDY_SITES:
                 app.selectbox(key="study_area").select(site).run()
-                expected = pd.DataFrame({"Change": labels,
-                                         **{SCORECARD_MODELS[model]: values
-                                            for model, values in TEST_CUTOFF_CHANGE_COUNTS[site].items()}})
+                expected = {"Change": [*labels, "Accuracy change (pp)", "Flood F1 change"]}
+                for model, name in SCORECARD_MODELS.items():
+                    before, after = locked.loc[(site, model)], best.loc[(site, model)]
+                    expected[name] = [*TEST_CUTOFF_CHANGE_COUNTS[site][model],
+                                      100 * (after.accuracy - before.accuracy), after.f1 - before.f1]
+                expected = pd.DataFrame(expected)
                 for model in SCORECARD_MODELS:
                     with self.subTest(site=site, model=model):
                         app.radio(key="test_cutoff_change_model").set_value(model).run()
@@ -712,6 +718,9 @@ class DashboardTest(unittest.TestCase):
                         self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
                                          {"site": [site], "map": ["Show test errors"], "error_change": [model]})
                         pd.testing.assert_frame_equal(app.dataframe[0].value, expected)
+                        notices = [cap.value for cap in app.caption if cap.value.startswith("Accuracy rose while flood F1 fell")]
+                        self.assertEqual(notices, [f"Accuracy rose while flood F1 fell for **{tradeoffs[site]}**."]
+                                         if site in tradeoffs else [])
                         record = best.loc[(site, model)]
                         self.assertIn(f"India-locked cutoff **{record.locked_cutoff:g}** → Best on test sample "
                                       f"**{record.cutoff:g}** · {int(record.n):,} labeled test points",
@@ -745,7 +754,7 @@ class DashboardTest(unittest.TestCase):
         self.assert_page_loads(shared)
         self.assertTrue(shared.toggle(key="show_test_cutoff_changes").value)
         self.assertEqual(shared.radio(key="test_cutoff_change_model").value, "100k")
-        self.assertEqual(shared.dataframe[0].value["Extra Trees 100k"].tolist(), [0, 0, 0, 2])
+        self.assertEqual(shared.dataframe[0].value.set_index("Change").loc[labels, "Extra Trees 100k"].tolist(), [0, 0, 0, 2])
 
     def test_filtered_test_point_changes_export_the_same_points_shown_on_the_map(self):
         cases = [
@@ -814,7 +823,8 @@ class DashboardTest(unittest.TestCase):
         shared.run()
         self.assert_page_loads(shared)
         self.assertEqual(shared.selectbox(key="test_cutoff_change_type").value, "False alarms removed")
-        self.assertEqual(shared.dataframe[0].value["Extra Trees 100k"].tolist(), [0, 0, 0, 2])
+        counts = shared.dataframe[0].value.set_index("Change").loc[TEST_CUTOFF_CHANGE_LABELS, "Extra Trees 100k"]
+        self.assertEqual(counts.tolist(), [0, 0, 0, 2])
 
     def test_all_site_test_cutoff_changes_csv_includes_every_model_and_site(self):
         app = AppTest.from_file(str(ROOT / "app.py"))
