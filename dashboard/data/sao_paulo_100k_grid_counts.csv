@@ -1,0 +1,5 @@
+policy,left_cutoff,right_cutoff,cells,neither,left_only,right_only,both,partner
+locked,0.24,0.26,386400,313332,7891,19210,45967,A
+test_best,0.23,0.2,386400,282477,3630,46279,54014,A
+locked,0.25,0.26,386400,312051,9172,29599,35578,E
+test_best,0.1825,0.2,386400,271124,14983,42734,57559,E

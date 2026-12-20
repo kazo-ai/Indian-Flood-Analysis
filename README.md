@@ -481,6 +481,12 @@ maximized accuracy on the site's labeled test sample. Each coverage percentage
 uses every grid cell with scores from both models. The A and E totals each
 include the cells flagged by both models.
 
+For **A / 100k** or **E / 100k**, turn on **Include Extra Trees 100k** and
+choose a **Map pair**. The 100k model uses its India-locked **0.26** cutoff
+on the left and its own best test-sample cutoff on the right. The table
+reports the share flagged by each selected model and by both.
+[Open Yeoju with A and 100k](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Compare%20cutoffs&pair=a-100k)
+
 | Study area | Cutoff setting | Cutoff A / E | Mapped cells | A flags | E flags | Both flag |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | [Yeoju, South Korea](https://indian-flood-analysis-v4mxe287izqy7b98dcgxmm.streamlit.app/?site=yeoju&map=Compare%20cutoffs) | India-locked | 0.24 / 0.25 | 160,409 | 16.51% | 14.84% | 13.73% |
@@ -516,6 +522,9 @@ python dashboard/prepare_data.py --rasters /path/to/rasters --sites yeoju englan
 python research/flood-transfer/plot_ae_figures.py --rasters /path/to/rasters \
   --output outputs/figures --cutoff-comparisons dashboard/data
 ```
+
+To generate the 100k pair counts too, add `--baseline-rasters /path/to/100k-rasters`
+to the `prepare_data.py` command.
 
 </details>
 
@@ -692,7 +701,8 @@ python -m streamlit run app.py
   are in **Research figures** and the GitHub release.
   **Show test errors** in Oman uses the 82 Sentinel-1 test locations.
   **Compare cutoffs** shows both cutoff settings side by side for each
-  selectable study area, with full-grid coverage for A, E, and both models.
+  selectable study area, with full-grid coverage for each model in the
+  selected pair and their overlap.
   **Benchmark highlights**
   compares Yeoju, Lower Severn, São Paulo, and Oman with the published accuracy
   figures. **All-site

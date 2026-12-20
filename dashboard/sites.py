@@ -18,7 +18,7 @@ AGREEMENT_COLORS = ("#DCE6EC", "#CF6625", "#177F83", "#342458")
 COMPARE_CUTOFFS = "Compare cutoffs"
 MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Show test errors", "Published figure")
 MAP_PAIRS = {"ae": ("A", "E"), "a-100k": ("A", "100k"), "e-100k": ("E", "100k")}
-PAIR_MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", "Published figure")
+PAIR_MAP_VIEWS = ("Scores", "A/E swipe", "Cutoff agreement", COMPARE_CUTOFFS, "Published figure")
 SCORECARD_METRICS = {
     "accuracy": ("Accuracy", "percent"),
     "roc_auc": ("ROC-AUC", "%.3f"),
@@ -88,12 +88,12 @@ def make_agreement_map(site, policies, view):
                    if label else "" for label, cutoffs in policies.items())
     figure = make_subplots(rows=1, cols=len(policies), shared_yaxes=True, horizontal_spacing=0.08, subplot_titles=titles)
     for column, cutoffs in enumerate(policies.values(), start=1):
-        a, e = preview[left], preview[right]
-        flags = (a > cutoffs[left]).astype(float) + 2 * (e > cutoffs[right])
-        flags[~np.isfinite(a) | ~np.isfinite(e)] = np.nan
+        left_scores, right_scores = preview[left], preview[right]
+        flags = (left_scores > cutoffs[left]).astype(float) + 2 * (right_scores > cutoffs[right])
+        flags[~np.isfinite(left_scores) | ~np.isfinite(right_scores)] = np.nan
         figure.add_trace(go.Heatmap(
             x=preview["lon"], y=preview["lat"], z=flags, coloraxis="coloraxis", hoverongaps=False,
-            customdata=np.stack((a, e), axis=-1),
+            customdata=np.stack((left_scores, right_scores), axis=-1),
             hovertemplate=(
                 f"{left}: %{{customdata[0]:.3f}}<br>{right}: %{{customdata[1]:.3f}}"
                 "<br>%{y:.4f}°, %{x:.4f}°<extra></extra>"
@@ -106,7 +106,6 @@ def make_agreement_map(site, policies, view):
     figure.update_coloraxes(cmin=-0.5, cmax=3.5, colorscale=scale,
                             colorbar={"tickmode": "array", "tickvals": list(range(4)), "thickness": 14,
                                       "ticktext": ("Neither", f"{left} only", f"{right} only", "Both")})
-    figure.update_coloraxes(colorbar={"ticktext": ("Neither", f"{left} only", f"{right} only", "Both")})
     return style_raster_map(figure, site, f"{view}-{left}-{right}", len(policies))
 
 
@@ -321,23 +320,33 @@ def render_oman_test_errors(cutoffs, cutoff_mode):
     render_test_errors("oman", cutoff_mode, data=data)
 
 
-def render_cutoff_comparison(site):
-    grid = pd.read_csv(DATA / f"{site}_cutoff_grid_counts.csv", float_precision="round_trip").set_index("policy")
-    policies = {SCORECARD_CUTOFFS[row.Index]: {"A": row.a_cutoff, "E": row.e_cutoff} for row in grid.itertuples()}
+def render_cutoff_comparison(site, models):
+    left, right = models
+    if right == "100k":
+        grid = pd.read_csv(DATA / f"{site}_100k_grid_counts.csv", float_precision="round_trip")
+        grid = grid.loc[grid.partner.eq(left)]
+    else:
+        grid = pd.read_csv(DATA / f"{site}_cutoff_grid_counts.csv", float_precision="round_trip")
+        grid = grid.rename(columns={"a_cutoff": "left_cutoff", "e_cutoff": "right_cutoff",
+                                    "a_only": "left_only", "e_only": "right_only"})
+    grid = grid.set_index("policy")
+    policies = {SCORECARD_CUTOFFS[row.Index]: {left: row.left_cutoff, right: row.right_cutoff}
+                for row in grid.itertuples()}
+    left_label, right_label = f"{left} flags", f"{right} flags"
     coverage = pd.DataFrame({
         "Cutoff policy": grid.index.map(SCORECARD_CUTOFFS),
-        "A flags": (grid.a_only + grid.both) / grid.cells,
-        "E flags": (grid.e_only + grid.both) / grid.cells,
+        left_label: (grid.left_only + grid.both) / grid.cells,
+        right_label: (grid.right_only + grid.both) / grid.cells,
         "Both flag": grid.both / grid.cells,
     })
     st.dataframe(coverage, hide_index=True, width="stretch", key=f"{site}_grid_coverage",
                  column_config={col: st.column_config.NumberColumn(format="percent")
-                                for col in ("A flags", "E flags", "Both flag")})
+                                for col in (left_label, right_label, "Both flag")})
     st.caption(f"Shares use all {grid.cells.iloc[0]:,} mapped cells. Each model total includes cells flagged by both.")
     st.plotly_chart(make_agreement_map(site, policies, COMPARE_CUTOFFS), width="stretch",
                     key=f"{site}_cutoff_comparison", config={"displaylogo": False})
     st.caption("The maps show sampled previews. Best cutoffs were chosen on this site's labeled test sample.")
-    render_map_downloads(site)
+    render_map_downloads(site, models)
 
 
 def render_sites():
@@ -362,13 +371,6 @@ def render_sites():
     site = site_control.selectbox("Study area", list(STUDY_SITES), format_func=STUDY_SITES.__getitem__, key="study_area")
     view = st.radio("Map view", MAP_VIEWS, horizontal=True, key="map_view",
                     format_func=lambda name: "Swipe" if name == "A/E swipe" else name)
-    if view == COMPARE_CUTOFFS:
-        with share:
-            copy_view(site=site, map=view)
-        st.subheader(STUDY_SITES[site])
-        render_cutoff_comparison(site)
-        return
-
     pair = "ae"
     if view in PAIR_MAP_VIEWS:
         baseline_control, pair_control = st.columns([1, 2], vertical_alignment="center")
@@ -376,13 +378,19 @@ def render_sites():
             pair = pair_control.selectbox("Map pair", list(MAP_PAIRS),
                                          format_func=lambda key: " / ".join(MODEL_LABELS[m] for m in MAP_PAIRS[key]),
                                          key="map_pair")
-    models = list(MAP_PAIRS[pair])
-    cutoff_mode = "locked" if pair != "ae" else select_cutoff(cutoff_control)
-    use_best = cutoff_mode == "test_best"
-
+    models = MAP_PAIRS[pair]
     share_params = {"site": site, "map": view}
     if pair != "ae":
         share_params["pair"] = pair
+    if view == COMPARE_CUTOFFS:
+        with share:
+            copy_view(**share_params)
+        st.subheader(STUDY_SITES[site])
+        render_cutoff_comparison(site, models)
+        return
+
+    cutoff_mode = "locked" if pair != "ae" else select_cutoff(cutoff_control)
+    use_best = cutoff_mode == "test_best"
     if use_best:
         share_params["cutoff"] = cutoff_mode
     if view == "Show test errors":
@@ -394,7 +402,7 @@ def render_sites():
 
     if pair != "ae":
         metrics = scorecard_scores(metrics)
-    locked = metrics.loc[metrics.site.eq(site)].set_index("model").loc[models]
+    locked = metrics.loc[metrics.site.eq(site)].set_index("model").loc[list(models)]
     rows = locked
     if use_best:
         sweep = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip")

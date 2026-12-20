@@ -27,7 +27,7 @@ from dashboard.predictors import INDIA, SCREEN, TRIALS, predictor_trials
 from dashboard.prepare_scorecard_cutoffs import best_cutoff
 from dashboard.site_errors import load_test_errors
 from dashboard.sites import (
-    ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, HIGHLIGHT_SITES, SCORECARD_METRICS,
+    ALL_SCORECARD_SITES, ARCHIVE_100K, BEST_CUTOFF_RESULTS, BONN_RESULTS, HIGHLIGHT_SITES, MAP_PAIRS, SCORECARD_METRICS,
     SCORECARD_MODELS, STUDY_SITES, load_preview, make_map, scorecard_scores,
 )
 from dashboard.swipe_map import swipe_payload
@@ -378,44 +378,79 @@ class DashboardTest(unittest.TestCase):
     def test_cutoff_comparisons_use_full_grid_counts_and_two_preview_maps(self):
         valid_cells = {"yeoju": 160409, "england": 394505, "sao_paulo": 386400, "oman": 440640}
         flagged = {
-            "yeoju": [[26491, 23800, 22030], [33459, 33877, 30205]],
-            "england": [[81593, 87905, 70500], [53925, 73286, 49507]],
-            "sao_paulo": [[53858, 44750, 36490], [57644, 72542, 49428]],
-            "oman": [[439635, 427986, 427965], [170425, 154206, 143291]],
+            "yeoju": {
+                "ae": [[26491, 23800, 22030], [33459, 33877, 30205]],
+                "a-100k": [[26491, 39132, 25705], [33459, 37683, 30540]],
+                "e-100k": [[23800, 39132, 22695], [33877, 37683, 29441]],
+            },
+            "england": {
+                "ae": [[81593, 87905, 70500], [53925, 73286, 49507]],
+                "a-100k": [[81593, 104431, 71556], [53925, 103962, 51266]],
+                "e-100k": [[87905, 104431, 69610], [73286, 103962, 61636]],
+            },
+            "sao_paulo": {
+                "ae": [[53858, 44750, 36490], [57644, 72542, 49428]],
+                "a-100k": [[53858, 65177, 45967], [57644, 100293, 54014]],
+                "e-100k": [[44750, 65177, 35578], [72542, 100293, 57559]],
+            },
+            "oman": {
+                "ae": [[439635, 427986, 427965], [170425, 154206, 143291]],
+                "a-100k": [[439635, 440275, 439580], [170425, 166312, 124610]],
+                "e-100k": [[427986, 440275, 427965], [154206, 166312, 122518]],
+            },
         }
         best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
         app = AppTest.from_file(str(ROOT / "app.py"))
         app.query_params.update(site="oman", map="Compare cutoffs", cutoff="test_best")
         app.run()
         self.assertEqual(app.selectbox(key="study_area").value, "oman")
+        self.assertFalse(app.toggle(key="show_100k_maps").value)
         with patch("dashboard.comparison_share.copy_button") as copy:
-            for site in STUDY_SITES:
-                with self.subTest(site=site):
-                    app.selectbox(key="study_area").select(site).run()
-                    self.assert_page_loads(app)
-                    self.assertEqual(app.radio(key="map_view").value, "Compare cutoffs")
-                    self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]),
-                                     {"site": [site], "map": ["Compare cutoffs"]})
-                    self.assertEqual([button.proto.url for button in app.get("link_button")],
-                                     [raster_download(site, model) for model in ("A", "E")])
-                    table = app.dataframe[0].value
-                    self.assertEqual(table["Cutoff policy"].tolist(), ["India-locked", "Best on test sample"])
-                    np.testing.assert_allclose(table[["A flags", "E flags", "Both flag"]],
-                                               np.array(flagged[site]) / valid_cells[site])
-                    chart = json.loads(app.get("plotly_chart")[0].proto.spec)
-                    self.assertEqual([trace["xaxis"] for trace in chart["data"]], ["x", "x2"])
-                    cutoffs = ((.24, .25), tuple(float(best.loc[(site, model), "cutoff"]) for model in ("A", "E")))
-                    preview = load_preview(site)
-                    a, e = preview["A"], preview["E"]
-                    for trace, (a_cutoff, e_cutoff) in zip(chart["data"], cutoffs, strict=True):
-                        payload = trace["z"]
-                        flags = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]).reshape(a.shape)
-                        expected = (a > a_cutoff).astype(float) + 2 * (e > e_cutoff)
-                        expected[~np.isfinite(a) | ~np.isfinite(e)] = np.nan
-                        np.testing.assert_array_equal(flags, expected)
+            for pair, (left, right) in MAP_PAIRS.items():
+                if pair != "ae":
+                    app.toggle(key="show_100k_maps").set_value(True).run()
+                    app.selectbox(key="map_pair").select(pair).run()
+                for site in STUDY_SITES:
+                    with self.subTest(site=site, pair=pair):
+                        app.selectbox(key="study_area").select(site).run()
+                        self.assert_page_loads(app)
+                        self.assertEqual(app.radio(key="map_view").value, "Compare cutoffs")
+                        shared = {"site": [site], "map": ["Compare cutoffs"]}
+                        if pair != "ae":
+                            shared["pair"] = [pair]
+                        self.assertEqual(parse_qs(copy.call_args.kwargs["data"]["query"]), shared)
+                        self.assertEqual([button.proto.url for button in app.get("link_button")],
+                                         [raster_download(site, model) for model in (left, right)])
+                        table = app.dataframe[0].value
+                        self.assertEqual(table["Cutoff policy"].tolist(), ["India-locked", "Best on test sample"])
+                        np.testing.assert_allclose(table[[f"{left} flags", f"{right} flags", "Both flag"]],
+                                                   np.array(flagged[site][pair]) / valid_cells[site])
+                        chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+                        self.assertEqual([trace["xaxis"] for trace in chart["data"]], ["x", "x2"])
+                        locked = {"A": .24, "E": .25, "100k": .26}
+                        cutoffs = ((locked[left], locked[right]),
+                                   tuple(float(best.loc[(site, model), "cutoff"]) for model in (left, right)))
+                        preview = load_preview(site, right == "100k")
+                        a, b = preview[left], preview[right]
+                        for trace, (left_cutoff, right_cutoff) in zip(chart["data"], cutoffs, strict=True):
+                            payload = trace["z"]
+                            flags = np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]).reshape(a.shape)
+                            expected = (a > left_cutoff).astype(float) + 2 * (b > right_cutoff)
+                            expected[~np.isfinite(a) | ~np.isfinite(b)] = np.nan
+                            np.testing.assert_array_equal(flags, expected)
 
+        app.toggle(key="show_100k_maps").set_value(False).run()
+        self.assertEqual(app.dataframe[0].value.columns.tolist(), ["Cutoff policy", "A flags", "E flags", "Both flag"])
         app.radio(key="map_view").set_value("Scores").run()
         self.assertEqual(app.radio(key="scorecard_cutoff").value, "test_best")
+
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(site="sao_paulo", map="Compare cutoffs", pair="e-100k")
+        app.run()
+        self.assert_page_loads(app)
+        self.assertTrue(app.toggle(key="show_100k_maps").value)
+        self.assertEqual(app.selectbox(key="map_pair").value, "e-100k")
+        self.assertEqual(app.dataframe[0].value.columns.tolist(), ["Cutoff policy", "E flags", "100k flags", "Both flag"])
 
     def test_test_error_points_match_both_cutoff_benchmarks(self):
         for policy, source in (("locked", TRANSFER / MODEL_MANIFEST["reference_metrics"]),
