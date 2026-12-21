@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.data_sources import EXTENDED_100K_RESULTS, FIGURES, H2, M21, MODEL_MANIFEST, SITES, TRANSFER, raster_download
-from dashboard.data_sources import BASELINE_MAP_VALIDATION, DATA, SCORECARD_CUTOFF_CURVES
+from dashboard.data_sources import BASELINE_MAP_VALIDATION, DATA, SCORECARD_CUTOFF_CURVES, TEST_CUTOFF_TRADEOFF_CURVES
 from dashboard.figures import CAPTIONS, catalog, preview_path
 from dashboard.methods import (
     ALL_EVENTS, EVENT_HOLDOUTS, ORIGINAL_HOLDOUTS, RERUN, RERUN_FOLDS,
@@ -866,36 +866,47 @@ class DashboardTest(unittest.TestCase):
             [all_sites] = [call for call in download.call_args_list if call.args == (label,)]
             self.assertEqual(all_sites.kwargs["data"], args["data"])
 
-    def test_test_cutoff_tradeoff_charts_match_saved_sweeps_and_mark_both_cutoffs(self):
-        sweep = pd.read_csv(SCORECARD_CUTOFF_CURVES, float_precision="round_trip").set_index(["site", "model", "cutoff"])
+    def test_test_cutoff_tradeoff_respects_the_false_alarm_limit_at_all_sites(self):
+        sweep = pd.read_csv(TEST_CUTOFF_TRADEOFF_CURVES, float_precision="round_trip").set_index(["site", "model", "cutoff"])
         best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
         released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
         locked = scorecard_scores(released).set_index(["site", "model"])
         app = AppTest.from_file(str(ROOT / "app.py"))
         app.query_params.update(map="Show test errors", error_change="100k", change_type="Floods recovered")
         app.run()
+        self.assertEqual(app.slider(key="max_test_false_alarm_rate").value, 10)
         for site in STUDY_SITES:
             app.selectbox(key="study_area").select(site).run()
-            self.assert_page_loads(app)
-            self.assertEqual(app.expander[0].label, "Flood recall vs. false-alarm rate")
-            chart = json.loads(app.get("plotly_chart")[0].proto.spec)
-            self.assertEqual(chart["layout"]["xaxis"]["title"]["text"], "False-alarm rate")
-            self.assertEqual(chart["layout"]["yaxis"]["title"]["text"], "Flood recall")
-            for (model, label), line, markers in zip(SCORECARD_MODELS.items(), chart["data"][::2], chart["data"][1::2], strict=True):
-                with self.subTest(site=site, model=model):
-                    points = sweep.loc[(site, model)].sort_index(ascending=False)
-                    before, after = locked.loc[(site, model)], best.loc[(site, model)]
-                    self.assertEqual(line["name"], label)
-                    self.assertEqual(line["customdata"], points.index.tolist())
-                    np.testing.assert_allclose(line["x"], points.false_alarms / after.actual_dry)
-                    np.testing.assert_allclose(line["y"], points.caught_flood / after.actual_flood)
-                    self.assertEqual(markers["customdata"], [before.cutoff, after.cutoff])
-                    self.assertEqual(markers["text"], ["India-locked", "Best on test sample"])
-                    self.assertEqual(markers["marker"]["symbol"], ["circle-open", "diamond"])
-                    np.testing.assert_allclose(markers["x"], [before.false_alarms / before.actual_dry,
-                                                              after.false_alarms / after.actual_dry])
-                    np.testing.assert_allclose(markers["y"], [before.caught_flood / before.actual_flood,
-                                                              after.caught_flood / after.actual_flood])
+            for limit in (0, 10, 37, 100):
+                app.slider(key="max_test_false_alarm_rate").set_value(limit).run()
+                self.assert_page_loads(app)
+                self.assertEqual(app.expander[0].label, "Flood recall vs. false-alarm rate")
+                results = app.expander[0].dataframe[0].value.set_index("Model")
+                chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+                self.assertEqual(chart["layout"]["xaxis"]["title"]["text"], "False-alarm rate")
+                self.assertEqual(chart["layout"]["yaxis"]["title"]["text"], "Flood recall")
+                self.assertEqual(chart["layout"]["shapes"][0]["x0"], limit / 100)
+                traces = zip(SCORECARD_MODELS.items(), chart["data"][::2], chart["data"][1::2], strict=True)
+                for (model, label), line, markers in traces:
+                    with self.subTest(site=site, model=model, limit=limit):
+                        points = sweep.loc[(site, model)].sort_index(ascending=False)
+                        before, after = locked.loc[(site, model)], best.loc[(site, model)]
+                        self.assertEqual(line["name"], label)
+                        self.assertEqual(line["customdata"], points.index.tolist())
+                        np.testing.assert_allclose(line["x"], points.false_alarms / after.actual_dry)
+                        np.testing.assert_allclose(line["y"], points.caught_flood / after.actual_flood)
+                        eligible = points.loc[points.false_alarms <= limit * after.actual_dry // 100]
+                        selected = max(eligible.itertuples(), key=lambda row: (row.caught_flood, -row.false_alarms, row.Index))
+                        expected_recall = selected.caught_flood / after.actual_flood
+                        expected_alarm_rate = selected.false_alarms / after.actual_dry
+                        np.testing.assert_allclose(results.loc[label], [selected.Index, expected_recall, expected_alarm_rate])
+                        self.assertEqual(markers["customdata"], [before.cutoff, after.cutoff, selected.Index])
+                        self.assertEqual(markers["text"], ["India-locked", "Best on test sample", "Highest recall within limit"])
+                        self.assertEqual(markers["marker"]["symbol"], ["circle-open", "diamond", "square-open"])
+                        np.testing.assert_allclose(markers["x"], [before.false_alarms / before.actual_dry,
+                                                                  after.false_alarms / after.actual_dry, expected_alarm_rate])
+                        np.testing.assert_allclose(markers["y"], [before.caught_flood / before.actual_flood,
+                                                                  after.caught_flood / after.actual_flood, expected_recall])
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (

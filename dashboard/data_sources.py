@@ -27,6 +27,7 @@ MODEL_COLORS = {"A": "#B45128", "E": "#147078"}
 SCORECARD_COLORS = {**MODEL_COLORS, "100k": "#7750A0"}
 MODEL_LABELS = {"A": "Model A", "E": "Model E", "100k": "Extra Trees 100k"}
 SCORECARD_CUTOFF_CURVES = DATA / "external_cutoff_curves.csv"
+TEST_CUTOFF_TRADEOFF_CURVES = DATA / "test_cutoff_tradeoff_curves.csv"
 M21 = "M21 Extra Trees"
 H2 = "H2 Soft-Voting (RF+XGB+MLP)"
 MODEL_MANIFEST = json.loads((TRANSFER / "models.json").read_text())

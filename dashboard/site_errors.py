@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from dashboard.data_sources import DATA, MODEL_LABELS, SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, read_csv
+from dashboard.data_sources import DATA, MODEL_LABELS, SCORECARD_COLORS, TEST_CUTOFF_TRADEOFF_CURVES, read_csv
 
 ERROR_TYPES = (
     (True, "Missed floods", "#B74823", "#FF9D72"),
@@ -181,9 +181,12 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
 
 def render_test_cutoff_tradeoff(site, site_cutoffs):
     with st.expander("Flood recall vs. false-alarm rate"):
-        sweep = read_csv(SCORECARD_CUTOFF_CURVES)
+        limit = st.slider("Max false-alarm rate", min_value=0, max_value=100, value=10,
+                          format="%d%%", key="max_test_false_alarm_rate")
+        sweep = read_csv(TEST_CUTOFF_TRADEOFF_CURVES)
         sweep = sweep.loc[sweep.site.eq(site)].set_index(["model", "cutoff"])
         figure = go.Figure()
+        recommendations = []
         hover = ("Cutoff %{customdata:.5g}<br>Flood recall %{y:.2%}"
                  "<br>False-alarm rate %{x:.2%}<extra>%{fullData.name}</extra>")
         for model, label in MODEL_LABELS.items():
@@ -191,23 +194,36 @@ def render_test_cutoff_tradeoff(site, site_cutoffs):
             points = sweep.loc[model].sort_index(ascending=False)
             rates = pd.DataFrame({"recall": points.caught_flood / record.actual_flood,
                                   "false_alarm_rate": points.false_alarms / record.actual_dry})
+            eligible = points.loc[100 * points.false_alarms <= limit * record.actual_dry]
+            # Descending cutoffs give the most conservative cutoff when recall ties.
+            cutoff = eligible.caught_flood.idxmax()
+            selected = rates.loc[cutoff]
+            recommendations.append({"Model": label, "Cutoff": cutoff, "Flood recall": selected.recall,
+                                    "False-alarm rate": selected.false_alarm_rate})
             color = SCORECARD_COLORS[model]
             figure.add_scatter(
                 x=rates.false_alarm_rate.tolist(), y=rates.recall.tolist(), customdata=rates.index.tolist(),
                 mode="lines", name=label, legendgroup=model, line={"color": color}, hovertemplate=hover,
             )
-            marked = rates.loc[[record.locked_cutoff, record.cutoff]]
+            marked = rates.loc[[record.locked_cutoff, record.cutoff, cutoff]]
             figure.add_scatter(
                 x=marked.false_alarm_rate.tolist(), y=marked.recall.tolist(), customdata=marked.index.tolist(),
                 mode="markers", name=label, legendgroup=model, showlegend=False,
-                marker={"symbol": ["circle-open", "diamond"], "color": color, "size": [14, 8], "line": {"width": 2}},
-                text=["India-locked", "Best on test sample"], hovertemplate="%{text}<br>" + hover,
+                marker={"symbol": ["circle-open", "diamond", "square-open"], "color": color,
+                        "size": [14, 8, 18], "line": {"width": 2}},
+                text=["India-locked", "Best on test sample", "Highest recall within limit"],
+                hovertemplate="%{text}<br>" + hover,
             )
+        st.dataframe(pd.DataFrame(recommendations), hide_index=True, width="stretch", key="test_cutoff_limit_results",
+                     column_config={"Cutoff": st.column_config.NumberColumn(format="%.5f"),
+                                    "Flood recall": st.column_config.NumberColumn(format="percent"),
+                                    "False-alarm rate": st.column_config.NumberColumn(format="percent")})
+        figure.add_vline(x=limit / 100, line_dash="dot", line_color="#7A8491")
         figure.update_xaxes(title_text="False-alarm rate", tickformat=".0%", range=[-0.015, 1.015])
         figure.update_yaxes(title_text="Flood recall", tickformat=".0%", range=[-0.015, 1.015])
         figure.update_layout(height=345, margin={"l": 52, "r": 22, "t": 12, "b": 64},
                              legend={"orientation": "h", "y": -0.24}, uirevision=site)
-        st.caption("○ India-locked cutoff · ◆ Best test-sample accuracy cutoff")
+        st.caption("○ India-locked cutoff · ◆ Best test-sample accuracy cutoff · □ Highest recall within limit")
         st.plotly_chart(figure, width="stretch", key="test_cutoff_tradeoff", config={"displaylogo": False})
 
 

@@ -11,21 +11,27 @@ from matplotlib.ticker import PercentFormatter
 import numpy as np
 import pandas as pd
 
-from dashboard.data_sources import FIGURES, SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES
+from dashboard.data_sources import FIGURES, SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, SITES, TEST_CUTOFF_TRADEOFF_CURVES
 from dashboard.prepare_scorecard_cutoffs import benchmark_rows, threshold_counts
-from dashboard.sites import ALL_SCORECARD_SITES, BEST_CUTOFF_RESULTS, SCORECARD_MODELS
+from dashboard.sites import ALL_SCORECARD_SITES, BEST_CUTOFF_RESULTS, HIGHLIGHT_SITES, SCORECARD_MODELS
 
 
-def generate_curves(work, peaks):
+def generate_curves(work, peaks, *, exact_sites=None):
     results = []
     for source, score_column, locked in benchmark_rows():
+        if exact_sites is not None and locked.site not in exact_sites:
+            continue
         peak = peaks.loc[(locked.site, locked.model)]
         points = pd.read_csv(work / source, usecols=["flood", score_column], float_precision="round_trip")
         assert len(points) == peak.n == locked.n
         flood = points.flood.to_numpy(dtype=bool)
         scores = points[score_column].to_numpy()
-        site_peaks = peaks.loc[locked.site]
-        cutoffs = np.unique(np.r_[np.linspace(0, 1, 101).round(2), site_peaks.locked_cutoff, site_peaks.cutoff])
+        if exact_sites is None:
+            site_peaks = peaks.loc[locked.site]
+            cutoffs = np.r_[np.linspace(0, 1, 101).round(2), site_peaks.locked_cutoff, site_peaks.cutoff]
+        else:
+            cutoffs = np.r_[0.0, 1.0, scores, locked.cutoff, peak.cutoff]
+        cutoffs = np.unique(cutoffs)
         caught, alarms = threshold_counts(flood, scores, cutoffs)
         accuracy = (caught + (~flood).sum() - alarms) / len(flood)
         locked_index, peak_index = np.searchsorted(cutoffs, [locked.cutoff, peak.cutoff])
@@ -37,7 +43,8 @@ def generate_curves(work, peaks):
             "f1": 2 * caught / (flood.sum() + caught + alarms), "caught_flood": caught, "false_alarms": alarms,
         }))
     curves = pd.concat(results, ignore_index=True)
-    assert len(results) == len(peaks) == 39
+    expected = peaks if exact_sites is None else peaks.loc[list(exact_sites)]
+    assert len(results) == len(expected)
     return curves
 
 
@@ -109,6 +116,10 @@ if __name__ == "__main__":
     peaks = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
     curves = generate_curves(args.work.resolve(), peaks)
     curves.to_csv(SCORECARD_CUTOFF_CURVES, index=False, float_format="%.12g")
+    tradeoff_curves = generate_curves(args.work.resolve(), peaks, exact_sites=HIGHLIGHT_SITES)
+    tradeoff_curves[["site", "model", "cutoff", "caught_flood", "false_alarms"]].to_csv(
+        TEST_CUTOFF_TRADEOFF_CURVES, index=False,
+    )
     export_oman_points(args.work.resolve())
     if not args.dashboard_data_only:
         save_accuracy_gains(peaks)
