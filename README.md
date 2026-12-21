@@ -737,6 +737,9 @@ python -m streamlit run app.py
   floods recovered, newly missed floods, false alarms added or removed, and
   accuracy and flood F1 changes for all three models at the selected site.
   It flags models whose accuracy rises while flood F1 falls.
+  Open **Flood recall vs. false-alarm rate** to see how A, E, and 100k move
+  across the cutoff sweep. Circles mark the India-locked cutoffs and diamonds
+  mark the cutoffs that maximize accuracy on the labeled test sample.
   **Download all-site cutoff changes CSV** exports the counts, cutoffs,
   labeled sample sizes, accuracy, and flood F1 for all four study areas.
   Changes are best test cutoff minus India-locked, in percentage points

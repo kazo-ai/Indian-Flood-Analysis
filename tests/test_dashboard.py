@@ -730,7 +730,7 @@ class DashboardTest(unittest.TestCase):
                         cases = zip(labels, [True, True, False, False], [True, False, True, False])
                         mapped = {label: np.flatnonzero((data["flood"] == actual) & (data["test_best"] == call))
                                   for label, actual, call in cases}
-                        chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+                        chart = json.loads(app.get("plotly_chart")[-1].proto.spec)
                         self.assertEqual([trace["name"] for trace in chart["data"]],
                                          [label for label, points in mapped.items() if len(points)])
                         for trace in chart["data"]:
@@ -786,7 +786,7 @@ class DashboardTest(unittest.TestCase):
                                       "change_type": [change]})
                     data = load_test_cutoff_changes(site, model)
                     mask = (data["flood"] == actual) & (data["test_best"] == call)
-                    [trace] = json.loads(app.get("plotly_chart")[0].proto.spec)["data"]
+                    [trace] = json.loads(app.get("plotly_chart")[-1].proto.spec)["data"]
                     self.assertEqual(trace["name"], change)
                     payload = trace["customdata"]
                     np.testing.assert_array_equal(np.frombuffer(b64decode(payload["bdata"]), dtype=payload["dtype"]),
@@ -808,7 +808,7 @@ class DashboardTest(unittest.TestCase):
             app.selectbox(key="test_cutoff_change_type").select("Floods recovered").run()
             self.assert_page_loads(app)
             pd.testing.assert_frame_equal(app.dataframe[0].value, comparison)
-            self.assertFalse(app.get("plotly_chart"))
+            self.assertEqual(len(app.get("plotly_chart")), 1)
             self.assertEqual([call.args for call in download.call_args_list], [("Download all-site cutoff changes CSV",)])
 
             download.reset_mock()
@@ -865,6 +865,37 @@ class DashboardTest(unittest.TestCase):
             app.selectbox(key="test_cutoff_change_type").select("All changes").run()
             [all_sites] = [call for call in download.call_args_list if call.args == (label,)]
             self.assertEqual(all_sites.kwargs["data"], args["data"])
+
+    def test_test_cutoff_tradeoff_charts_match_saved_sweeps_and_mark_both_cutoffs(self):
+        sweep = pd.read_csv(SCORECARD_CUTOFF_CURVES, float_precision="round_trip").set_index(["site", "model", "cutoff"])
+        best = pd.read_csv(BEST_CUTOFF_RESULTS, float_precision="round_trip").set_index(["site", "model"])
+        released = pd.read_csv(TRANSFER / MODEL_MANIFEST["reference_metrics"]).query('model in ["A", "E"]')
+        locked = scorecard_scores(released).set_index(["site", "model"])
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(map="Show test errors", error_change="100k", change_type="Floods recovered")
+        app.run()
+        for site in STUDY_SITES:
+            app.selectbox(key="study_area").select(site).run()
+            self.assert_page_loads(app)
+            self.assertEqual(app.expander[0].label, "Flood recall vs. false-alarm rate")
+            chart = json.loads(app.get("plotly_chart")[0].proto.spec)
+            self.assertEqual(chart["layout"]["xaxis"]["title"]["text"], "False-alarm rate")
+            self.assertEqual(chart["layout"]["yaxis"]["title"]["text"], "Flood recall")
+            for (model, label), line, markers in zip(SCORECARD_MODELS.items(), chart["data"][::2], chart["data"][1::2], strict=True):
+                with self.subTest(site=site, model=model):
+                    points = sweep.loc[(site, model)].sort_index(ascending=False)
+                    before, after = locked.loc[(site, model)], best.loc[(site, model)]
+                    self.assertEqual(line["name"], label)
+                    self.assertEqual(line["customdata"], points.index.tolist())
+                    np.testing.assert_allclose(line["x"], points.false_alarms / after.actual_dry)
+                    np.testing.assert_allclose(line["y"], points.caught_flood / after.actual_flood)
+                    self.assertEqual(markers["customdata"], [before.cutoff, after.cutoff])
+                    self.assertEqual(markers["text"], ["India-locked", "Best on test sample"])
+                    self.assertEqual(markers["marker"]["symbol"], ["circle-open", "diamond"])
+                    np.testing.assert_allclose(markers["x"], [before.false_alarms / before.actual_dry,
+                                                              after.false_alarms / after.actual_dry])
+                    np.testing.assert_allclose(markers["y"], [before.caught_flood / before.actual_flood,
+                                                              after.caught_flood / after.actual_flood])
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (

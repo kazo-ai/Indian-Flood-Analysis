@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from dashboard.data_sources import DATA, MODEL_LABELS
+from dashboard.data_sources import DATA, MODEL_LABELS, SCORECARD_COLORS, SCORECARD_CUTOFF_CURVES, read_csv
 
 ERROR_TYPES = (
     (True, "Missed floods", "#B74823", "#FF9D72"),
@@ -179,6 +179,38 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
     return pd.DataFrame(rows).to_csv(index=False)
 
 
+def render_test_cutoff_tradeoff(site, site_cutoffs):
+    with st.expander("Flood recall vs. false-alarm rate"):
+        sweep = read_csv(SCORECARD_CUTOFF_CURVES)
+        sweep = sweep.loc[sweep.site.eq(site)].set_index(["model", "cutoff"])
+        figure = go.Figure()
+        hover = ("Cutoff %{customdata:.5g}<br>Flood recall %{y:.2%}"
+                 "<br>False-alarm rate %{x:.2%}<extra>%{fullData.name}</extra>")
+        for model, label in MODEL_LABELS.items():
+            record = site_cutoffs.loc[model]
+            points = sweep.loc[model].sort_index(ascending=False)
+            rates = pd.DataFrame({"recall": points.caught_flood / record.actual_flood,
+                                  "false_alarm_rate": points.false_alarms / record.actual_dry})
+            color = SCORECARD_COLORS[model]
+            figure.add_scatter(
+                x=rates.false_alarm_rate.tolist(), y=rates.recall.tolist(), customdata=rates.index.tolist(),
+                mode="lines", name=label, legendgroup=model, line={"color": color}, hovertemplate=hover,
+            )
+            marked = rates.loc[[record.locked_cutoff, record.cutoff]]
+            figure.add_scatter(
+                x=marked.false_alarm_rate.tolist(), y=marked.recall.tolist(), customdata=marked.index.tolist(),
+                mode="markers", name=label, legendgroup=model, showlegend=False,
+                marker={"symbol": ["circle-open", "diamond"], "color": color, "size": [14, 8], "line": {"width": 2}},
+                text=["India-locked", "Best on test sample"], hovertemplate="%{text}<br>" + hover,
+            )
+        figure.update_xaxes(title_text="False-alarm rate", tickformat=".0%", range=[-0.015, 1.015])
+        figure.update_yaxes(title_text="Flood recall", tickformat=".0%", range=[-0.015, 1.015])
+        figure.update_layout(height=345, margin={"l": 52, "r": 22, "t": 12, "b": 64},
+                             legend={"orientation": "h", "y": -0.24}, uirevision=site)
+        st.caption("○ India-locked cutoff · ◆ Best test-sample accuracy cutoff")
+        st.plotly_chart(figure, width="stretch", key="test_cutoff_tradeoff", config={"displaylogo": False})
+
+
 def render_test_cutoff_changes(site, model, sites, cutoffs):
     data_by_model = {name: load_test_cutoff_changes(site, name) for name in MODEL_LABELS}
     masks_by_model = {name: cutoff_change_masks(points) for name, points in data_by_model.items()}
@@ -201,6 +233,7 @@ def render_test_cutoff_changes(site, model, sites, cutoffs):
     st.caption("Changes are best test minus India-locked. The change filter applies to the map and point CSV.")
     st.download_button("Download all-site cutoff changes CSV", data=all_site_cutoff_changes_csv(sites, cutoffs),
                        file_name="all_site_test_cutoff_changes.csv", mime="text/csv", on_click="ignore")
+    render_test_cutoff_tradeoff(site, site_cutoffs)
 
     data = data_by_model[model]
     flood, best = data["flood"], data["test_best"]
