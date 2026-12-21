@@ -179,27 +179,41 @@ def all_site_cutoff_changes_csv(sites, cutoffs):
     return pd.DataFrame(rows).to_csv(index=False)
 
 
-def render_test_cutoff_tradeoff(site, site_cutoffs):
+def test_cutoff_limit_results(sites, cutoffs, sweep, limit):
+    results = []
+    for site, area in sites.items():
+        for model, label in MODEL_LABELS.items():
+            record = cutoffs.loc[(site, model)]
+            points = sweep.loc[(site, model)]
+            eligible = points.loc[100 * points.false_alarms <= limit * record.actual_dry]
+            # Use the highest cutoff when recall ties.
+            cutoff = eligible.index[eligible.caught_flood.eq(eligible.caught_flood.max())].max()
+            selected = points.loc[cutoff]
+            results.append({"Study area": area, "Model": label, "Cutoff": selected.name,
+                            "Flood recall": selected.caught_flood / record.actual_flood,
+                            "False-alarm rate": selected.false_alarms / record.actual_dry})
+    return pd.DataFrame(results)
+
+
+def render_test_cutoff_tradeoff(site, sites, cutoffs):
     with st.expander("Flood recall vs. false-alarm rate"):
         limit = st.slider("Max false-alarm rate", min_value=0, max_value=100, value=10,
                           format="%d%%", key="max_test_false_alarm_rate")
-        sweep = read_csv(TEST_CUTOFF_TRADEOFF_CURVES)
-        sweep = sweep.loc[sweep.site.eq(site)].set_index(["model", "cutoff"])
+        sweep = read_csv(TEST_CUTOFF_TRADEOFF_CURVES).set_index(["site", "model", "cutoff"]).sort_index()
+        all_results = test_cutoff_limit_results(sites, cutoffs, sweep, limit)
+        recommendations = all_results.loc[all_results["Study area"].eq(sites[site])]
+        recommendations = recommendations.drop(columns="Study area").set_index("Model")
+        site_sweep = sweep.loc[site]
+        site_cutoffs = cutoffs.loc[site]
         figure = go.Figure()
-        recommendations = []
         hover = ("Cutoff %{customdata:.5g}<br>Flood recall %{y:.2%}"
                  "<br>False-alarm rate %{x:.2%}<extra>%{fullData.name}</extra>")
         for model, label in MODEL_LABELS.items():
             record = site_cutoffs.loc[model]
-            points = sweep.loc[model].sort_index(ascending=False)
+            points = site_sweep.loc[model].sort_index(ascending=False)
             rates = pd.DataFrame({"recall": points.caught_flood / record.actual_flood,
                                   "false_alarm_rate": points.false_alarms / record.actual_dry})
-            eligible = points.loc[100 * points.false_alarms <= limit * record.actual_dry]
-            # Descending cutoffs give the most conservative cutoff when recall ties.
-            cutoff = eligible.caught_flood.idxmax()
-            selected = rates.loc[cutoff]
-            recommendations.append({"Model": label, "Cutoff": cutoff, "Flood recall": selected.recall,
-                                    "False-alarm rate": selected.false_alarm_rate})
+            cutoff = recommendations.loc[label, "Cutoff"]
             color = SCORECARD_COLORS[model]
             figure.add_scatter(
                 x=rates.false_alarm_rate.tolist(), y=rates.recall.tolist(), customdata=rates.index.tolist(),
@@ -214,10 +228,17 @@ def render_test_cutoff_tradeoff(site, site_cutoffs):
                 text=["India-locked", "Best on test sample", "Highest recall within limit"],
                 hovertemplate="%{text}<br>" + hover,
             )
-        st.dataframe(pd.DataFrame(recommendations), hide_index=True, width="stretch", key="test_cutoff_limit_results",
+        st.dataframe(recommendations.reset_index(), hide_index=True, width="stretch", key="test_cutoff_limit_results",
                      column_config={"Cutoff": st.column_config.NumberColumn(format="%.5f"),
                                     "Flood recall": st.column_config.NumberColumn(format="percent"),
                                     "False-alarm rate": st.column_config.NumberColumn(format="percent")})
+        export = all_results[["Study area", "Model", "Cutoff"]].assign(**{
+            "Highest flood recall (%)": 100 * all_results["Flood recall"],
+            "Actual false-alarm rate (%)": 100 * all_results["False-alarm rate"],
+        })
+        export.insert(2, "Max false-alarm rate (%)", limit)
+        st.download_button("Download all-site limit CSV", data=export.to_csv(index=False),
+                           file_name=f"false_alarm_limit_{limit}pct_all_sites.csv", mime="text/csv", on_click="ignore")
         figure.add_vline(x=limit / 100, line_dash="dot", line_color="#7A8491")
         figure.update_xaxes(title_text="False-alarm rate", tickformat=".0%", range=[-0.015, 1.015])
         figure.update_yaxes(title_text="Flood recall", tickformat=".0%", range=[-0.015, 1.015])
@@ -249,7 +270,7 @@ def render_test_cutoff_changes(site, model, sites, cutoffs):
     st.caption("Changes are best test minus India-locked. The change filter applies to the map and point CSV.")
     st.download_button("Download all-site cutoff changes CSV", data=all_site_cutoff_changes_csv(sites, cutoffs),
                        file_name="all_site_test_cutoff_changes.csv", mime="text/csv", on_click="ignore")
-    render_test_cutoff_tradeoff(site, site_cutoffs)
+    render_test_cutoff_tradeoff(site, sites, cutoffs)
 
     data = data_by_model[model]
     flood, best = data["flood"], data["test_best"]

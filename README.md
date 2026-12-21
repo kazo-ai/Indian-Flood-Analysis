@@ -743,6 +743,8 @@ python -m streamlit run app.py
   Use **Max false-alarm rate** to find each model’s highest recall within the
   limit on that sample. Squares mark those cutoffs. Ties use the highest
   evaluated cutoff.
+  **Download all-site limit CSV** exports the same limit, cutoffs, recall,
+  and actual false-alarm rates for all three models across the four sites.
   **Download all-site cutoff changes CSV** exports the counts, cutoffs,
   labeled sample sizes, accuracy, and flood F1 for all four study areas.
   Changes are best test cutoff minus India-locked, in percentage points

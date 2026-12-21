@@ -809,7 +809,8 @@ class DashboardTest(unittest.TestCase):
             self.assert_page_loads(app)
             pd.testing.assert_frame_equal(app.dataframe[0].value, comparison)
             self.assertEqual(len(app.get("plotly_chart")), 1)
-            self.assertEqual([call.args for call in download.call_args_list], [("Download all-site cutoff changes CSV",)])
+            self.assertEqual([call.args for call in download.call_args_list],
+                             [("Download all-site cutoff changes CSV",), ("Download all-site limit CSV",)])
 
             download.reset_mock()
             app.selectbox(key="test_cutoff_change_type").select("All changes").run()
@@ -833,9 +834,8 @@ class DashboardTest(unittest.TestCase):
         with patch("streamlit.download_button", wraps=st.download_button) as download:
             app.run()
             self.assert_page_loads(app)
-            download.assert_called_once()
-            self.assertEqual(download.call_args.args, (label,))
-            args = download.call_args.kwargs
+            [all_sites] = [call for call in download.call_args_list if call.args == (label,)]
+            args = all_sites.kwargs
             self.assertEqual(args["file_name"], "all_site_test_cutoff_changes.csv")
             self.assertEqual(args["mime"], "text/csv")
             csv = pd.read_csv(StringIO(args["data"]), float_precision="round_trip")
@@ -907,6 +907,38 @@ class DashboardTest(unittest.TestCase):
                                                                   after.false_alarms / after.actual_dry, expected_alarm_rate])
                         np.testing.assert_allclose(markers["y"], [before.caught_flood / before.actual_flood,
                                                                   after.caught_flood / after.actual_flood, expected_recall])
+
+    def test_all_site_limit_csv_uses_the_selected_limit_for_all_twelve_models_and_sites(self):
+        sweep = (pd.read_csv(TEST_CUTOFF_TRADEOFF_CURVES, float_precision="round_trip")
+                 .set_index(["site", "model"]).sort_index())
+        metadata = pd.read_csv(BEST_CUTOFF_RESULTS).set_index(["site", "model"])
+        app = AppTest.from_file(str(ROOT / "app.py"))
+        app.query_params.update(site="oman", map="Show test errors", error_change="100k", change_type="Floods recovered")
+        app.run()
+        pairs = [(site, model) for site in STUDY_SITES for model in SCORECARD_MODELS]
+        label = "Download all-site limit CSV"
+        with patch("streamlit.download_button", wraps=st.download_button) as download:
+            for limit in (0, 10, 37, 100):
+                with self.subTest(limit=limit):
+                    download.reset_mock()
+                    app.slider(key="max_test_false_alarm_rate").set_value(limit).run()
+                    self.assert_page_loads(app)
+                    [button] = [call for call in download.call_args_list if call.args == (label,)]
+                    args = button.kwargs
+                    self.assertEqual(args["file_name"], f"false_alarm_limit_{limit}pct_all_sites.csv")
+                    self.assertEqual(args["mime"], "text/csv")
+                    csv = pd.read_csv(StringIO(args["data"]), float_precision="round_trip")
+                    self.assertEqual(list(zip(csv["Study area"], csv["Model"])),
+                                     [(STUDY_SITES[site], SCORECARD_MODELS[model]) for site, model in pairs])
+                    self.assertEqual(csv["Max false-alarm rate (%)"].tolist(), [limit] * len(pairs))
+                    for row, (site, model) in zip(csv.to_dict("records"), pairs, strict=True):
+                        reference = metadata.loc[(site, model)]
+                        points = sweep.loc[(site, model)]
+                        eligible = points.loc[points.false_alarms <= limit * reference.actual_dry // 100]
+                        best = max(eligible.itertuples(), key=lambda point: (point.caught_flood, -point.false_alarms, point.cutoff))
+                        self.assertEqual(row["Cutoff"], best.cutoff)
+                        self.assertAlmostEqual(row["Highest flood recall (%)"], 100 * best.caught_flood / reference.actual_flood)
+                        self.assertAlmostEqual(row["Actual false-alarm rate (%)"], 100 * best.false_alarms / reference.actual_dry)
 
     def test_rankings_use_distinct_protocols(self):
         for protocol, leader in (
